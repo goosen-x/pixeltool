@@ -1,6 +1,14 @@
 'use client'
 
 import { useState, useCallback } from 'react'
+import {
+	adjustTracks,
+	countTracks,
+	generateGridCss,
+	generateGridTailwind,
+	GRID_DEFAULTS,
+	type GridSettings
+} from '@/lib/utils/css-grid'
 import { Card } from '@/components/ui/card'
 import { GridGuide } from './GridGuide'
 import { Slider } from '@/components/ui/slider'
@@ -18,18 +26,7 @@ import {
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
-interface GridProps {
-	columns: string
-	rows: string
-	gap: number
-	rowGap: number
-	columnGap: number
-	justifyItems: string
-	alignItems: string
-	justifyContent: string
-	alignContent: string
-	autoFlow: string
-}
+type GridProps = Omit<GridSettings, 'uniformGap'>
 
 const defaultProps: GridProps = {
 	columns: '1fr 1fr 1fr',
@@ -37,15 +34,66 @@ const defaultProps: GridProps = {
 	gap: 16,
 	rowGap: 16,
 	columnGap: 16,
-	justifyItems: 'stretch',
-	alignItems: 'stretch',
-	justifyContent: 'start',
-	alignContent: 'start',
-	autoFlow: 'row'
+	...GRID_DEFAULTS
 }
 
+/** Готовые раскладки: с ними понятнее, что вообще можно вписать в поля. */
+const PRESETS: {
+	label: string
+	items: number
+	props: Partial<GridProps>
+}[] = [
+	{
+		label: '3 равные колонки',
+		items: 6,
+		props: { columns: 'repeat(3, 1fr)', rows: 'auto' }
+	},
+	{
+		label: 'Сайдбар и контент',
+		items: 2,
+		props: { columns: '200px 1fr', rows: '1fr' }
+	},
+	{
+		label: 'Адаптивная галерея',
+		items: 9,
+		props: { columns: 'repeat(auto-fill, minmax(120px, 1fr))', rows: 'auto' }
+	},
+	{
+		label: 'Шапка, контент, подвал',
+		items: 3,
+		props: { columns: '1fr', rows: 'auto 1fr auto' }
+	},
+	{
+		label: 'Плитки по центру',
+		items: 4,
+		props: {
+			columns: 'repeat(2, 100px)',
+			rows: 'repeat(2, 100px)',
+			justifyContent: 'center',
+			alignContent: 'center'
+		}
+	}
+]
+
+/** Понимает ли браузер значение; на сервере считаем, что понимает. */
+function isValidTracks(value: string): boolean {
+	if (!value.trim()) return false
+	if (typeof CSS === 'undefined' || !CSS.supports) return true
+	return CSS.supports('grid-template-columns', value)
+}
+
+const CONTENT_OPTIONS = [
+	'normal',
+	'start',
+	'end',
+	'center',
+	'stretch',
+	'space-between',
+	'space-around',
+	'space-evenly'
+]
+
 export default function GridGeneratorPage() {
-	const locale = 'ru'
 	const widget = getWidgetById('grid-generator')!
 	const [props, setProps] = useState<GridProps>(defaultProps)
 	const [itemCount, setItemCount] = useState(6)
@@ -70,132 +118,42 @@ export default function GridGeneratorPage() {
 		[useUniformGap]
 	)
 
-	const generateCSS = () => {
-		const css = `.container {
-  display: grid;
-  grid-template-columns: ${props.columns};
-  grid-template-rows: ${props.rows};${
-		useUniformGap
-			? `\n  gap: ${props.gap}px;`
-			: `\n  row-gap: ${props.rowGap}px;\n  column-gap: ${props.columnGap}px;`
-	}
-  justify-items: ${props.justifyItems};
-  align-items: ${props.alignItems};
-  justify-content: ${props.justifyContent};
-  align-content: ${props.alignContent};
-  grid-auto-flow: ${props.autoFlow};
-}`
-		return css
-	}
+	const settings: GridSettings = { ...props, uniformGap: useUniformGap }
+	const columnsValid = isValidTracks(props.columns)
+	const rowsValid = isValidTracks(props.rows)
+	const codeValid = columnsValid && rowsValid
+	const generateCSS = () => generateGridCss(settings)
+	const generateTailwind = () => generateGridTailwind(settings)
 
-	const generateTailwind = () => {
-		// Map CSS grid values to Tailwind classes
-		const justifyItemsMap: Record<string, string> = {
-			start: 'justify-items-start',
-			end: 'justify-items-end',
-			center: 'justify-items-center',
-			stretch: 'justify-items-stretch'
+	const copyText = async (
+		text: string,
+		setCopied: (value: boolean) => void,
+		message: string
+	) => {
+		if (!codeValid) {
+			toast.error('Сначала исправьте columns или rows: браузер не понимает значение')
+			return
 		}
-
-		const alignItemsMap: Record<string, string> = {
-			start: 'items-start',
-			end: 'items-end',
-			center: 'items-center',
-			stretch: 'items-stretch'
-		}
-
-		const justifyContentMap: Record<string, string> = {
-			start: 'justify-start',
-			end: 'justify-end',
-			center: 'justify-center',
-			stretch: 'justify-stretch',
-			'space-between': 'justify-between',
-			'space-around': 'justify-around',
-			'space-evenly': 'justify-evenly'
-		}
-
-		const alignContentMap: Record<string, string> = {
-			start: 'content-start',
-			end: 'content-end',
-			center: 'content-center',
-			stretch: 'content-stretch',
-			'space-between': 'content-between',
-			'space-around': 'content-around',
-			'space-evenly': 'content-evenly'
-		}
-
-		const autoFlowMap: Record<string, string> = {
-			row: 'grid-flow-row',
-			column: 'grid-flow-col',
-			dense: 'grid-flow-dense',
-			'row dense': 'grid-flow-row-dense',
-			'column dense': 'grid-flow-col-dense'
-		}
-
-		// Generate grid template classes
-		const columnsClass = `grid-cols-[${props.columns}]`
-		const rowsClass = `grid-rows-[${props.rows}]`
-
-		// Generate gap classes
-		let gapClasses = ''
-		if (useUniformGap) {
-			const gapValue = props.gap
-			gapClasses =
-				gapValue % 4 === 0 && gapValue <= 96
-					? `gap-${gapValue / 4}`
-					: `gap-[${gapValue}px]`
-		} else {
-			const rowGapValue = props.rowGap
-			const colGapValue = props.columnGap
-			const rowGapClass =
-				rowGapValue % 4 === 0 && rowGapValue <= 96
-					? `gap-y-${rowGapValue / 4}`
-					: `gap-y-[${rowGapValue}px]`
-			const colGapClass =
-				colGapValue % 4 === 0 && colGapValue <= 96
-					? `gap-x-${colGapValue / 4}`
-					: `gap-x-[${colGapValue}px]`
-			gapClasses = `${rowGapClass} ${colGapClass}`
-		}
-
-		// Combine all classes
-		const classes = [
-			'grid',
-			columnsClass,
-			rowsClass,
-			gapClasses,
-			justifyItemsMap[props.justifyItems],
-			alignItemsMap[props.alignItems],
-			justifyContentMap[props.justifyContent],
-			alignContentMap[props.alignContent],
-			autoFlowMap[props.autoFlow]
-		]
-			.filter(Boolean)
-			.join(' ')
-
-		return classes
-	}
-
-	const copyToClipboard = async () => {
 		try {
-			await navigator.clipboard.writeText(generateCSS())
-			setCopiedCSS(true)
-			setTimeout(() => setCopiedCSS(false), 2000)
-			toast.success('CSS код скопирован в буфер обмена')
-		} catch (err) {
-			toast.error('Ошибка копирования')
+			await navigator.clipboard.writeText(text)
+			setCopied(true)
+			setTimeout(() => setCopied(false), 2000)
+			toast.success(message)
+		} catch {
+			toast.error('Не получилось скопировать')
 		}
 	}
 
-	const copyTailwindToClipboard = async () => {
-		try {
-			await navigator.clipboard.writeText(generateTailwind())
-			setCopiedTailwind(true)
-			setTimeout(() => setCopiedTailwind(false), 2000)
-			toast.success('Tailwind классы скопированы в буфер обмена')
-		} catch (err) {
-			toast.error('Ошибка копирования')
-		}
+	const copyToClipboard = () =>
+		copyText(generateCSS(), setCopiedCSS, 'CSS скопирован')
+
+	const copyTailwindToClipboard = () =>
+		copyText(generateTailwind(), setCopiedTailwind, 'Классы Tailwind скопированы')
+
+	const applyPreset = (preset: (typeof PRESETS)[number]) => {
+		setProps({ ...defaultProps, gap: props.gap, rowGap: props.gap, columnGap: props.gap, ...preset.props })
+		setUseUniformGap(true)
+		setItemCount(preset.items)
 	}
 
 	const resetProps = useCallback(() => {
@@ -204,35 +162,20 @@ export default function GridGeneratorPage() {
 		setItemCount(6)
 		setShowItemNumbers(true)
 		toast.success('Настройки сброшены')
-	}, [locale])
+	}, [])
 
-	const addColumn = useCallback(() => {
-		const columns = props.columns.split(' ')
-		columns.push('1fr')
-		updateProp('columns', columns.join(' '))
-	}, [props.columns, updateProp])
+	const addColumn = () => updateProp('columns', adjustTracks(props.columns, 1))
+	const removeColumn = () =>
+		updateProp('columns', adjustTracks(props.columns, -1))
+	const addRow = () => updateProp('rows', adjustTracks(props.rows, 1))
+	const removeRow = () => updateProp('rows', adjustTracks(props.rows, -1))
 
-	const removeColumn = useCallback(() => {
-		const columns = props.columns.split(' ')
-		if (columns.length > 1) {
-			columns.pop()
-			updateProp('columns', columns.join(' '))
-		}
-	}, [props.columns, updateProp])
-
-	const addRow = useCallback(() => {
-		const rows = props.rows.split(' ')
-		rows.push('1fr')
-		updateProp('rows', rows.join(' '))
-	}, [props.rows, updateProp])
-
-	const removeRow = useCallback(() => {
-		const rows = props.rows.split(' ')
-		if (rows.length > 1) {
-			rows.pop()
-			updateProp('rows', rows.join(' '))
-		}
-	}, [props.rows, updateProp])
+	// Сколько ячеек задают дорожки: если элементов меньше, часть сетки
+	// пустует, если больше — браузер достраивает неявные ряды высотой auto.
+	const columnCount = countTracks(props.columns)
+	const rowCount = countTracks(props.rows)
+	const cellCount =
+		columnCount !== null && rowCount !== null ? columnCount * rowCount : null
 
 	const containerStyle: React.CSSProperties = {
 		display: 'grid',
@@ -241,11 +184,11 @@ export default function GridGeneratorPage() {
 		...(useUniformGap
 			? { gap: `${props.gap}px` }
 			: { rowGap: `${props.rowGap}px`, columnGap: `${props.columnGap}px` }),
-		justifyItems: props.justifyItems as any,
-		alignItems: props.alignItems as any,
-		justifyContent: props.justifyContent as any,
-		alignContent: props.alignContent as any,
-		gridAutoFlow: props.autoFlow as any,
+		justifyItems: props.justifyItems,
+		alignItems: props.alignItems,
+		justifyContent: props.justifyContent,
+		alignContent: props.alignContent,
+		gridAutoFlow: props.autoFlow as React.CSSProperties['gridAutoFlow'],
 		minHeight: '400px',
 		backgroundColor: 'hsl(var(--muted))',
 		borderRadius: '8px',
@@ -256,7 +199,6 @@ export default function GridGeneratorPage() {
 		width: '100%'
 	}
 
-	// Keyboard shortcuts - matching widgetShortcuts.ts configuration
 	const SELECTS: {
 		key: keyof GridProps
 		label: string
@@ -271,6 +213,16 @@ export default function GridGeneratorPage() {
 			key: 'alignItems',
 			label: 'align-items',
 			options: ['start', 'end', 'center', 'stretch']
+		},
+		{
+			key: 'justifyContent',
+			label: 'justify-content',
+			options: CONTENT_OPTIONS
+		},
+		{
+			key: 'alignContent',
+			label: 'align-content',
+			options: CONTENT_OPTIONS
 		},
 		{
 			key: 'autoFlow',
@@ -323,6 +275,24 @@ export default function GridGeneratorPage() {
 					</div>
 				</div>
 
+				{/* Готовые раскладки: отправная точка, если не знаешь, с чего начать. */}
+				<div className='flex items-center gap-2 overflow-x-auto border-b px-5 py-3 whitespace-nowrap sm:flex-wrap sm:px-6'>
+					<span className='text-sm text-muted-foreground'>Шаблоны</span>
+					{PRESETS.map(preset => (
+						<button
+							key={preset.label}
+							type='button'
+							onClick={() => applyPreset(preset)}
+							className={toolPill(
+								props.columns === preset.props.columns &&
+									props.rows === preset.props.rows
+							)}
+						>
+							{preset.label}
+						</button>
+					))}
+				</div>
+
 				<div className='overflow-x-auto px-5 py-8 sm:px-6'>
 					<div style={containerStyle}>
 						{Array.from({ length: itemCount }).map((_, i) => (
@@ -346,7 +316,8 @@ export default function GridGeneratorPage() {
 							onChange: (value: string) => updateProp('columns', value),
 							onAdd: addColumn,
 							onRemove: removeColumn,
-							placeholder: '1fr 1fr 1fr'
+							placeholder: '1fr 1fr 1fr',
+							valid: columnsValid
 						},
 						{
 							label: 'rows',
@@ -354,7 +325,8 @@ export default function GridGeneratorPage() {
 							onChange: (value: string) => updateProp('rows', value),
 							onAdd: addRow,
 							onRemove: removeRow,
-							placeholder: '1fr 1fr'
+							placeholder: '1fr 1fr',
+							valid: rowsValid
 						}
 					].map(track => (
 						<label
@@ -367,7 +339,12 @@ export default function GridGeneratorPage() {
 								onChange={event => track.onChange(event.target.value)}
 								placeholder={track.placeholder}
 								spellCheck={false}
-								className='w-40 rounded-md border bg-background px-2 py-1 font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+								aria-invalid={!track.valid}
+								className={cn(
+									'w-48 min-w-0 rounded-md border bg-background px-2 py-1 font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-64',
+									!track.valid &&
+										'border-red-500 focus-visible:ring-red-500'
+								)}
 							/>
 							<span className='flex items-center gap-0.5'>
 								<Button
@@ -391,6 +368,18 @@ export default function GridGeneratorPage() {
 							</span>
 						</label>
 					))}
+					<p
+						className={cn(
+							'w-full text-xs',
+							codeValid ? 'text-muted-foreground' : 'text-red-600 dark:text-red-400'
+						)}
+					>
+						{!codeValid
+							? `Браузер не понимает значение ${columnsValid ? 'rows' : 'columns'}. Проверьте скобки и единицы: 1fr, 120px, 20%, auto, minmax(100px, 1fr), repeat(3, 1fr).`
+							: cellCount !== null && itemCount > cellCount
+								? `Сетка задаёт ${cellCount} ячеек, а элементов ${itemCount}: лишние браузер ставит в новые ряды высотой auto.`
+								: 'Дорожки пишутся через пробел: 1fr, 120px, 20%, auto, minmax(100px, 1fr), repeat(3, 1fr). Кнопки −/+ убирают и добавляют по одной.'}
+					</p>
 				</div>
 
 				<div className={toolFooterBar}>
@@ -514,7 +503,12 @@ export default function GridGeneratorPage() {
 									)}
 								</Button>
 							</div>
-							<pre className='overflow-x-auto px-5 pt-2 pb-5 font-mono text-xs leading-relaxed whitespace-pre-wrap sm:px-6'>
+							<pre
+								className={cn(
+									'overflow-x-auto px-5 pt-2 pb-5 font-mono text-xs leading-relaxed whitespace-pre-wrap sm:px-6',
+									!codeValid && 'opacity-40'
+								)}
+							>
 								{pane.value}
 							</pre>
 						</div>
