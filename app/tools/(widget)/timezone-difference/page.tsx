@@ -9,20 +9,23 @@ import { toolBar, toolIconButton } from '@/lib/ui/tool-pill'
 import { TIMEZONE_CITIES, getTimezoneCity } from '@/lib/data/timezones'
 import {
 	dayShift,
+	describeDifference,
+	formatUtcOffset,
+	formatZonedDate,
 	formatZonedNow,
 	formatZonedTime,
+	getOffsetMinutes,
 	offsetDifferenceMinutes,
-	wallTimeToUtc
+	wallTimeToUtc,
+	zonedHHMM
 } from '@/lib/utils/timezone'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
-import { pluralizeRu } from '@/lib/utils/pluralize'
 import { TimezoneDifferenceSeo } from './TimezoneDifferenceSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
-function nowHHMM(date: Date): string {
-	return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
-}
+const selectClass =
+	'w-full cursor-pointer rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 export default function TimezoneDifferencePage() {
 	const widget = getWidgetById('timezone-difference')!
@@ -36,21 +39,31 @@ export default function TimezoneDifferencePage() {
 	// now остаётся null до монтирования на клиенте, время сервера и
 	// браузера отличается на секунды-минуты, рендерить его при SSR означало
 	// бы почти гарантированный hydration mismatch.
+	// Поле перевода сразу заполняется текущим временем города «Откуда»
+	// (раньше оставалось пустым до смены города, и результат перевода
+	// не показывался вовсе).
 	useEffect(() => {
-		const update = () => setNow(new Date())
+		const update = () => {
+			const date = new Date()
+			setNow(date)
+			setCustomTime(prev => prev || zonedHHMM('Europe/Moscow', date))
+		}
 		update()
 		const id = setInterval(update, 30000)
 		return () => clearInterval(id)
 	}, [])
 
-	useEffect(() => {
-		if (now) setCustomTime(nowHHMM(now))
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [fromZone])
+	const changeFromZone = (zone: string) => {
+		setFromZone(zone)
+		if (now) setCustomTime(zonedHHMM(zone, now))
+	}
 
+	// При обмене городов переводимое время тоже переезжает: 10:00 в Москве
+	// становится 02:00 в Нью-Йорке, тот же момент, а не новое время.
 	const swapZones = () => {
 		setFromZone(toZone)
 		setToZone(fromZone)
+		if (converted) setCustomTime(converted.time)
 	}
 
 	const diffMinutes = now ? offsetDifferenceMinutes(fromZone, toZone, now) : 0
@@ -65,21 +78,35 @@ export default function TimezoneDifferencePage() {
 		const instant = wallTimeToUtc(h, m, fromZone, now)
 		return {
 			time: formatZonedTime(toZone, instant),
+			date: formatZonedDate(toZone, instant),
 			shift: dayShift(instant, fromZone, toZone)
 		}
 	}, [customTime, fromZone, toZone, now])
 
-	const diffHours = Math.floor(Math.abs(diffMinutes) / 60)
-	const diffRemainderMinutes = Math.abs(diffMinutes) % 60
-	const diffLabel =
-		diffRemainderMinutes === 0
-			? `${diffHours} ${pluralizeRu(diffHours, ['час', 'часа', 'часов'])}`
-			: `${diffHours} ч ${diffRemainderMinutes} мин`
+	const diffText = describeDifference(diffMinutes, toCity?.nameRu ?? toZone)
 
-	const diffText =
-		diffMinutes === 0
-			? 'В этих городах сейчас одно и то же время'
-			: `${toCity?.nameRu ?? toZone} ${diffMinutes > 0 ? 'впереди' : 'позади'} ${fromCity?.nameRu ?? fromZone} на ${diffLabel}`
+	const cityOption = (city: (typeof TIMEZONE_CITIES)[number]) => (
+		<option key={city.id} value={city.id}>
+			{city.nameRu}
+			{now ? ` (${formatUtcOffset(getOffsetMinutes(city.id, now))})` : ''}
+		</option>
+	)
+
+	const clock = (zone: string, name: string) => (
+		<div>
+			<span className='block font-mono text-4xl font-bold tracking-tight text-foreground sm:text-5xl'>
+				{now ? formatZonedTime(zone, now) : '--:--'}
+			</span>
+			<span className='mt-1 block text-sm font-medium text-foreground'>
+				{name}
+			</span>
+			<span className='block text-xs text-muted-foreground'>
+				{now
+					? `${formatZonedDate(zone, now)} · ${formatUtcOffset(getOffsetMinutes(zone, now))}`
+					: '\u00a0'}
+			</span>
+		</div>
+	)
 
 	const summaryText = now
 		? `${fromCity?.nameRu ?? fromZone}: ${formatZonedNow(fromZone, now)} · ${toCity?.nameRu ?? toZone}: ${formatZonedNow(toZone, now)}. ${diffText}.`
@@ -125,15 +152,11 @@ export default function TimezoneDifferencePage() {
 						</span>
 						<select
 							value={fromZone}
-							onChange={event => setFromZone(event.target.value)}
+							onChange={event => changeFromZone(event.target.value)}
 							aria-label='Часовой пояс отправления'
-							className='w-full cursor-pointer rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+							className={selectClass}
 						>
-							{TIMEZONE_CITIES.map(city => (
-								<option key={city.id} value={city.id}>
-									{city.nameRu}
-								</option>
-							))}
+							{TIMEZONE_CITIES.map(cityOption)}
 						</select>
 					</label>
 
@@ -155,66 +178,63 @@ export default function TimezoneDifferencePage() {
 							value={toZone}
 							onChange={event => setToZone(event.target.value)}
 							aria-label='Часовой пояс назначения'
-							className='w-full cursor-pointer rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+							className={selectClass}
 						>
-							{TIMEZONE_CITIES.map(city => (
-								<option key={city.id} value={city.id}>
-									{city.nameRu}
-								</option>
-							))}
+							{TIMEZONE_CITIES.map(cityOption)}
 						</select>
 					</label>
 				</div>
 
 				<div className='grid gap-6 px-5 py-8 text-center sm:grid-cols-2 sm:px-6'>
-					<div>
-						<span className='block font-mono text-4xl font-bold tracking-tight text-foreground sm:text-5xl'>
-							{now ? formatZonedTime(fromZone, now) : '--:--'}
-						</span>
-						<span className='mt-1 block text-sm text-muted-foreground'>
-							{fromCity?.nameRu ?? fromZone}
-						</span>
-					</div>
-					<div>
-						<span className='block font-mono text-4xl font-bold tracking-tight text-foreground sm:text-5xl'>
-							{now ? formatZonedTime(toZone, now) : '--:--'}
-						</span>
-						<span className='mt-1 block text-sm text-muted-foreground'>
-							{toCity?.nameRu ?? toZone}
-						</span>
-					</div>
+					{clock(fromZone, fromCity?.nameRu ?? fromZone)}
+					{clock(toZone, toCity?.nameRu ?? toZone)}
 				</div>
 
 				{/* Перевод конкретного времени, не только «сейчас», но и подбор
 				    времени созвона на любой час дня. */}
 				<div className='border-t px-5 py-6 sm:px-6'>
-					<label className='block max-w-xs'>
-						<span className='mb-1.5 block text-sm text-muted-foreground'>
-							Время в городе «Откуда»
-						</span>
-						<input
-							type='time'
-							value={customTime}
-							onChange={event => setCustomTime(event.target.value)}
-							aria-label='Время для перевода'
-							className='w-full cursor-pointer rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-						/>
-					</label>
+					<span className='mb-2 block text-sm text-muted-foreground'>
+						Перевести время, например чтобы назначить созвон
+					</span>
+					<div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
+						<label className='flex items-center gap-2'>
+							<span className='text-sm font-medium text-foreground'>
+								{fromCity?.nameRu ?? fromZone}
+							</span>
+							<input
+								type='time'
+								value={customTime}
+								onChange={event => setCustomTime(event.target.value)}
+								aria-label='Время для перевода'
+								className='w-32 cursor-pointer rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+							/>
+						</label>
+						<Button
+							variant='ghost'
+							size='sm'
+							disabled={!now}
+							onClick={() => now && setCustomTime(zonedHHMM(fromZone, now))}
+							className='cursor-pointer'
+						>
+							Сейчас
+						</Button>
+					</div>
 
-					{converted && (
-						<p className='mt-3 text-sm text-muted-foreground'>
-							Это{' '}
-							<span className='font-mono font-semibold text-foreground'>
-								{converted.time}
-							</span>{' '}
-							в городе «Куда»
-							{converted.shift === 1 && ', на следующий день'}
-							{converted.shift === -1 && ', днём раньше'}
-							{converted.shift !== 0 &&
-								Math.abs(converted.shift) > 1 &&
-								` (сдвиг на ${Math.abs(converted.shift)} дня)`}
-						</p>
-					)}
+					<p className='mt-3 min-h-6 text-sm text-muted-foreground'>
+						{converted ? (
+							<>
+								→{' '}
+								<span className='font-mono text-base font-semibold text-foreground'>
+									{converted.time}
+								</span>{' '}
+								{toCity?.nameRu ?? toZone}, {converted.date}
+								{converted.shift === 1 && ' (следующий день)'}
+								{converted.shift === -1 && ' (предыдущий день)'}
+							</>
+						) : (
+							now && 'Введите время, чтобы перевести его'
+						)}
+					</p>
 				</div>
 			</Card>
 

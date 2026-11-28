@@ -1,3 +1,5 @@
+import { pluralizeRu } from '@/lib/utils/pluralize'
+
 /**
  * Смещение конкретной зоны относительно UTC в минутах на заданный момент
  * времени. Через Intl.DateTimeFormat, а не через хардкод чисел, некоторые
@@ -39,11 +41,49 @@ export function offsetDifferenceMinutes(
 	return getOffsetMinutes(toZone, date) - getOffsetMinutes(fromZone, date)
 }
 
+/** Календарная дата и время на часах зоны в момент date. */
+export function zonedParts(
+	timeZone: string,
+	date: Date
+): {
+	year: number
+	month: number
+	day: number
+	hours: number
+	minutes: number
+} {
+	const parts = new Intl.DateTimeFormat('en-US', {
+		timeZone,
+		hourCycle: 'h23',
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+		hour: '2-digit',
+		minute: '2-digit'
+	}).formatToParts(date)
+	const value: Record<string, string> = {}
+	for (const part of parts) value[part.type] = part.value
+	return {
+		year: Number(value.year),
+		month: Number(value.month) - 1,
+		day: Number(value.day),
+		hours: Number(value.hour),
+		minutes: Number(value.minute)
+	}
+}
+
+/** Текущее время на часах зоны как «ЧЧ:ММ», формат input type=time. */
+export function zonedHHMM(timeZone: string, date: Date): string {
+	const { hours, minutes } = zonedParts(timeZone, date)
+	return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+}
+
 /**
- * Переводит время «ЧЧ:ММ по часам fromZone, сегодня» в момент UTC. Два
- * прохода нужны на случай, если сам момент перехода на летнее время
- * приходится ровно на эту дату, редкий край, но два часовых пояса рядом
- * почти гарантированно рано или поздно на него наткнутся.
+ * Переводит время «ЧЧ:ММ по часам timeZone, сегодня» в момент UTC. «Сегодня»
+ * берётся по календарю самой зоны, а не браузера: в 01:00 по Москве в
+ * Нью-Йорке ещё вчера, и дата браузера дала бы чужие сутки (заметно у
+ * перехода на летнее время). Два прохода нужны на случай, если переход
+ * приходится ровно на эту дату.
  */
 export function wallTimeToUtc(
 	hours: number,
@@ -51,9 +91,7 @@ export function wallTimeToUtc(
 	timeZone: string,
 	referenceDate: Date
 ): Date {
-	const y = referenceDate.getFullYear()
-	const m = referenceDate.getMonth()
-	const d = referenceDate.getDate()
+	const { year: y, month: m, day: d } = zonedParts(timeZone, referenceDate)
 
 	let guess = Date.UTC(y, m, d, hours, minutes)
 	const offset1 = getOffsetMinutes(timeZone, new Date(guess))
@@ -65,6 +103,26 @@ export function wallTimeToUtc(
 	}
 
 	return new Date(guess)
+}
+
+/** Смещение в минутах как «UTC+3», «UTC−5», «UTC+5:30». */
+export function formatUtcOffset(offsetMinutes: number): string {
+	if (offsetMinutes === 0) return 'UTC'
+	const sign = offsetMinutes > 0 ? '+' : '−'
+	const abs = Math.abs(offsetMinutes)
+	const h = Math.floor(abs / 60)
+	const m = abs % 60
+	return `UTC${sign}${h}${m ? `:${String(m).padStart(2, '0')}` : ''}`
+}
+
+/** Дата на часах зоны как «сб, 28 нояб.». */
+export function formatZonedDate(timeZone: string, date: Date): string {
+	return new Intl.DateTimeFormat('ru-RU', {
+		timeZone,
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short'
+	}).format(date)
 }
 
 /** Текущее время зоны как «ЧЧ:ММ, день недели, число месяц». */
@@ -117,4 +175,27 @@ export function dayShift(
 	}
 
 	return Math.round((dayOf(toZone) - dayOf(fromZone)) / 86400000)
+}
+
+/** «8 часов», «2 ч 30 мин». */
+export function formatDuration(totalMinutes: number): string {
+	const abs = Math.abs(totalMinutes)
+	const h = Math.floor(abs / 60)
+	const m = abs % 60
+	if (m === 0) return `${h} ${pluralizeRu(h, ['час', 'часа', 'часов'])}`
+	if (h === 0) return `${m} мин`
+	return `${h} ч ${m} мин`
+}
+
+/**
+ * Разница словами. Город стоит только в именительном падеже: склонять
+ * произвольные названия («позади Москвы», «в Нью-Йорке») без словаря форм
+ * нельзя, а «позади Москва» читается как ошибка.
+ */
+export function describeDifference(
+	diffMinutes: number,
+	toName: string
+): string {
+	if (diffMinutes === 0) return 'Разницы нет, время одинаковое'
+	return `Разница ${formatDuration(diffMinutes)}, ${toName} ${diffMinutes > 0 ? 'впереди' : 'отстаёт'}`
 }
