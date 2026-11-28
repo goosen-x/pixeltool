@@ -57,10 +57,18 @@ type TextFont = AsciiFont | FigletFontName
  * обычным текстом вместо стилизованного глифа.
  */
 const FONTS: [TextFont, string][] = [
-	['standard', 'Стандартный'],
-	['block', 'Крупный'],
+	['standard', 'Стандартный (есть русские буквы)'],
+	['block', 'Крупный (есть русские буквы)'],
 	...FIGLET_FONTS
 ]
+
+/**
+ * Русский текст в FIGlet-шрифте выходит обычной строкой, а не артом. Это
+ * самое частое разочарование: человек пишет «Привет» в шрифте по умолчанию
+ * и получает то же «Привет» мелким текстом. Ловим кириллицу и прямо
+ * предлагаем шрифт, который её рисует.
+ */
+const CYRILLIC = /[а-яё]/i
 
 export default function AsciiArtGeneratorPage() {
 	const widget = getWidgetById('ascii-art-generator')!
@@ -154,6 +162,15 @@ export default function AsciiArtGeneratorPage() {
 		}
 	}
 
+	const cyrillicInFiglet = isFigletFont(font) && CYRILLIC.test(text)
+
+	// Картинка переводится в «тёмные символы на светлом фоне» (см.
+	// pixelsToAscii), инверсия — под тёмный фон. Превью и PNG рисуем в тех же
+	// цветах, иначе в тёмной теме сайта нормальный арт выглядел бы негативом.
+	const imageColors = invert
+		? { color: '#FFFFFF', background: '#000000' }
+		: { color: '#000000', background: '#FFFFFF' }
+
 	const clearAll = () => {
 		setText('')
 		setImagePreview(null)
@@ -218,8 +235,9 @@ export default function AsciiArtGeneratorPage() {
 							onClick={() =>
 								downloadAsciiAsImage(asciiOutput, 'ascii-art.png', {
 									fontSize: 12,
-									color: '#000000',
-									background: '#FFFFFF'
+									...(mode === 'image'
+										? imageColors
+										: { color: '#000000', background: '#FFFFFF' })
 								})
 							}
 							disabled={!asciiOutput}
@@ -250,6 +268,19 @@ export default function AsciiArtGeneratorPage() {
 							aria-label='Текст для преобразования'
 							className='w-full bg-transparent text-center text-2xl placeholder:text-xl placeholder:text-muted-foreground/60 focus:outline-none sm:text-3xl'
 						/>
+						{cyrillicInFiglet && (
+							<p className='mt-3 text-center text-sm text-muted-foreground'>
+								В этом шрифте нет русских букв, поэтому они остались обычным
+								текстом.{' '}
+								<button
+									type='button'
+									onClick={() => setFont('block')}
+									className='cursor-pointer font-medium text-primary hover:underline'
+								>
+									Нарисовать шрифтом «Крупный»
+								</button>
+							</p>
+						)}
 					</div>
 				)}
 
@@ -369,7 +400,7 @@ export default function AsciiArtGeneratorPage() {
 								className='w-28 cursor-pointer'
 								aria-label='Ширина в символах'
 							/>
-							<span className='w-16 font-mono text-sm text-foreground tabular-nums'>
+							<span className='w-20 font-mono text-sm whitespace-nowrap text-foreground tabular-nums'>
 								{width} симв.
 							</span>
 						</label>
@@ -395,10 +426,10 @@ export default function AsciiArtGeneratorPage() {
 							type='button'
 							onClick={() => setInvert(!invert)}
 							aria-pressed={invert}
-							title='Для тёмных картинок на светлом фоне'
+							title='Светлые символы на тёмном фоне: для терминала и тёмной темы'
 							className={toolPill(invert)}
 						>
-							инвертировать
+							для тёмного фона
 						</button>
 					</div>
 				)}
@@ -429,7 +460,18 @@ export default function AsciiArtGeneratorPage() {
 						<pre
 							onClick={handleCopyAscii}
 							title='Нажмите, чтобы скопировать'
-							className='max-h-[28rem] cursor-pointer overflow-auto px-5 pt-2 pb-5 font-mono text-[0.625rem] leading-none whitespace-pre sm:px-6'
+							className={cn(
+								'max-h-[28rem] cursor-pointer overflow-auto px-5 pt-2 pb-5 font-mono text-[0.625rem] leading-none whitespace-pre sm:px-6',
+								mode === 'image' && 'mx-5 mb-5 rounded-lg p-3 sm:mx-6 sm:px-3'
+							)}
+							style={
+								mode === 'image'
+									? {
+											color: imageColors.color,
+											backgroundColor: imageColors.background
+										}
+									: undefined
+							}
 						>
 							{asciiOutput}
 						</pre>

@@ -163,25 +163,40 @@ export function imageToAscii(
 	ctx.drawImage(tempCanvas, 0, 0, outputWidth, outputHeight)
 
 	const resizedData = ctx.getImageData(0, 0, outputWidth, outputHeight)
-	const pixels = resizedData.data
 
+	return pixelsToAscii(resizedData.data, outputWidth, outputHeight, charArray)
+}
+
+/**
+ * Пиксели RGBA → строки символов. Наборы в asciiCharsets идут от пустого к
+ * плотному (' ' … '@'), поэтому тёмный пиксель должен давать плотный символ:
+ * арт читается тёмными знаками на светлом фоне, как в README, в письме и в
+ * скачанном PNG. Раньше было наоборот: чёрный уходил в пробел, белый в '@',
+ * и любое фото на светлом фоне выходило негативом.
+ *
+ * Прозрачные пиксели смешиваются с белым. Без этого PNG-логотип с прозрачным
+ * фоном (там RGBA 0,0,0,0) превращался в сплошную стену из '@' вокруг рисунка.
+ */
+export function pixelsToAscii(
+	pixels: ArrayLike<number>,
+	width: number,
+	height: number,
+	chars: string
+): string {
+	const charArray = Array.from(chars)
+	const last = charArray.length - 1
 	let ascii = ''
 
-	for (let y = 0; y < outputHeight; y++) {
-		for (let x = 0; x < outputWidth; x++) {
-			const i = (y * outputWidth + x) * 4
-
-			// Get RGB values
-			const r = pixels[i]
-			const g = pixels[i + 1]
-			const b = pixels[i + 2]
-
-			// Convert to grayscale
-			const brightness = (r + g + b) / 3
-
-			// Map brightness to character
-			const charIndex = Math.floor((brightness / 255) * (charArray.length - 1))
-			ascii += charArray[charIndex]
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) {
+			const i = (y * width + x) * 4
+			const alpha = pixels[i + 3] / 255
+			// Яркость по весам Rec. 601: зелёный глаз видит ярче синего,
+			// простое среднее (r+g+b)/3 делало синее небо слишком светлым.
+			const luma =
+				0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2]
+			const brightness = luma * alpha + 255 * (1 - alpha)
+			ascii += charArray[Math.round((1 - brightness / 255) * last)]
 		}
 		ascii += '\n'
 	}
