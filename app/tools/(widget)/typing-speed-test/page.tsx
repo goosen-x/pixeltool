@@ -12,6 +12,14 @@ import {
 	TYPING_SPEED_TEXTS,
 	randomTypingText
 } from '@/lib/data/typing-speed-texts'
+import {
+	charsMatch,
+	computeTypingStats,
+	countCorrectChars,
+	diffKeystrokes,
+	looksLikeWrongLayout,
+	typingLevel
+} from '@/lib/data/typing-speed-stats'
 import { TypingSpeedTestSeo } from './TypingSpeedTestSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
@@ -30,16 +38,34 @@ export default function TypingSpeedTestPage() {
 	}, [])
 	const startedAtRef = useRef<number | null>(null)
 	const [finishedAtMs, setFinishedAtMs] = useState<number | null>(null)
+	const [nowMs, setNowMs] = useState(0)
+	// Нажатия и опечатки копятся за весь заход: стёртая опечатка всё равно
+	// была, иначе можно наделать ошибок, всё исправить и получить 100%.
+	const [keystrokes, setKeystrokes] = useState(0)
+	const [mistakes, setMistakes] = useState(0)
 	const textareaRef = useRef<HTMLTextAreaElement>(null)
 
 	const finished = typed.length >= target.length
+	const started = typed.length > 0 || keystrokes > 0
+
+	// Живой таймер, пока идёт набор: раз в полсекунды обновляем время и
+	// скорость, чтобы было видно темп, а не только итог в конце.
+	useEffect(() => {
+		if (!started || finished) return
+		const id = window.setInterval(() => setNowMs(performance.now()), 500)
+		return () => window.clearInterval(id)
+	}, [started, finished])
 
 	const handleChange = (value: string) => {
 		if (finished) return
-		if (startedAtRef.current === null && value.length > 0) {
+		const next = value.replace(/\n/g, '').slice(0, target.length)
+		if (startedAtRef.current === null && next.length > 0) {
 			startedAtRef.current = performance.now()
+			setNowMs(startedAtRef.current)
 		}
-		const next = value.slice(0, target.length)
+		const delta = diffKeystrokes(typed, next, target)
+		setKeystrokes(k => k + delta.keystrokes)
+		setMistakes(m => m + delta.mistakes)
 		setTyped(next)
 		if (next.length === target.length && startedAtRef.current !== null) {
 			setFinishedAtMs(performance.now() - startedAtRef.current)
@@ -51,43 +77,54 @@ export default function TypingSpeedTestPage() {
 		setTyped('')
 		startedAtRef.current = null
 		setFinishedAtMs(null)
+		setNowMs(0)
+		setKeystrokes(0)
+		setMistakes(0)
 		textareaRef.current?.focus()
 	}
 
-	const stats = useMemo(() => {
-		let correctChars = 0
-		for (let i = 0; i < typed.length; i++) {
-			if (typed[i] === target[i]) correctChars++
-		}
-		const accuracy =
-			typed.length > 0 ? Math.round((correctChars / typed.length) * 100) : 100
+	const elapsedMs =
+		finishedAtMs ??
+		(startedAtRef.current !== null
+			? Math.max(0, nowMs - startedAtRef.current)
+			: 0)
 
-		const elapsedMs = finishedAtMs ?? 0
-		const elapsedMinutes = elapsedMs / 60000
-		const cpm =
-			elapsedMinutes > 0 ? Math.round(correctChars / elapsedMinutes) : 0
-		const wpm = elapsedMinutes > 0 ? Math.round(cpm / 5) : 0
+	const stats = useMemo(
+		() =>
+			computeTypingStats({
+				correctChars: countCorrectChars(typed, target),
+				keystrokes,
+				mistakes,
+				elapsedMs
+			}),
+		[typed, target, keystrokes, mistakes, elapsedMs]
+	)
 
-		return { correctChars, accuracy, elapsedMs, cpm, wpm }
-	}, [typed, target, finishedAtMs])
+	const lastIndex = typed.length - 1
+	const wrongLayout =
+		!finished &&
+		lastIndex >= 0 &&
+		looksLikeWrongLayout(typed[lastIndex], target[lastIndex])
+	const elapsedLabel = `${Math.floor(elapsedMs / 1000)} с`
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
 			<Card className='overflow-hidden p-0'>
 				<div className={toolBar}>
-					<span className='text-sm text-muted-foreground'>
+					<span className='min-w-0 flex-1 text-sm text-muted-foreground'>
 						{finished
 							? 'Текст напечатан'
-							: typed.length === 0
-								? 'Начните печатать — таймер запустится сам'
-								: `${typed.length} из ${target.length} символов`}
+							: !started
+								? 'Начните печатать, таймер запустится сам'
+								: `${typed.length} из ${target.length} · ${elapsedLabel} · ${stats.cpm} зн/мин · ошибок: ${mistakes}`}
 					</span>
-					<div className='ml-auto flex items-center gap-0.5'>
+					<div className='ml-auto flex shrink-0 items-center gap-0.5'>
 						<Button
 							size='icon'
 							variant='ghost'
 							onClick={restart}
 							title='Новый текст'
+							aria-label='Новый текст'
 							className={toolIconButton}
 						>
 							<RotateCcw className='h-4 w-4' />
@@ -104,7 +141,7 @@ export default function TypingSpeedTestPage() {
 						const state =
 							typedChar === undefined
 								? 'pending'
-								: typedChar === char
+								: charsMatch(typedChar, char)
 									? 'correct'
 									: 'incorrect'
 						return (
@@ -117,7 +154,7 @@ export default function TypingSpeedTestPage() {
 										'bg-red-500/20 text-red-600 dark:text-red-400',
 									index === typed.length &&
 										!finished &&
-										'border-l-2 border-primary'
+										'shadow-[inset_2px_0_0_hsl(var(--primary))]'
 								)}
 							>
 								{char}
@@ -132,6 +169,14 @@ export default function TypingSpeedTestPage() {
 						value={typed}
 						onChange={event => handleChange(event.target.value)}
 						onPaste={event => event.preventDefault()}
+						onDrop={event => event.preventDefault()}
+						onKeyDown={event => {
+							if (event.key === 'Enter') event.preventDefault()
+						}}
+						autoComplete='off'
+						autoCorrect='off'
+						autoCapitalize='off'
+						spellCheck={false}
 						disabled={finished}
 						autoFocus
 						rows={3}
@@ -139,40 +184,59 @@ export default function TypingSpeedTestPage() {
 						aria-label='Поле для набора текста'
 						className='w-full resize-none rounded-md border bg-background px-3 py-2 font-mono text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60'
 					/>
+					{wrongLayout && (
+						<p className='mt-2 text-sm text-red-600 dark:text-red-400'>
+							Похоже, включена английская раскладка. Переключите её на русскую и
+							сотрите лишние буквы.
+						</p>
+					)}
 				</div>
 
 				{finished && (
-					<div className='grid grid-cols-3 gap-4 border-t px-5 py-6 text-center sm:px-6'>
-						<div>
-							<span className='block font-mono text-2xl font-semibold text-foreground'>
-								{stats.cpm}
-							</span>
-							<span className='mt-1 block text-sm text-muted-foreground'>
-								зн/мин
-							</span>
+					<div className='border-t px-5 py-6 sm:px-6'>
+						<div className='grid grid-cols-3 gap-4 text-center'>
+							<div>
+								<span className='block font-mono text-2xl font-semibold text-foreground'>
+									{stats.cpm}
+								</span>
+								<span className='mt-1 block text-sm text-muted-foreground'>
+									зн/мин
+								</span>
+							</div>
+							<div>
+								<span className='block font-mono text-2xl font-semibold text-foreground'>
+									{stats.wpm}
+								</span>
+								<span className='mt-1 block text-sm text-muted-foreground'>
+									слов/мин
+								</span>
+							</div>
+							<div>
+								<span className='block font-mono text-2xl font-semibold text-foreground'>
+									{stats.accuracy}%
+								</span>
+								<span className='mt-1 block text-sm text-muted-foreground'>
+									точность
+								</span>
+							</div>
 						</div>
-						<div>
-							<span className='block font-mono text-2xl font-semibold text-foreground'>
-								{stats.wpm}
-							</span>
-							<span className='mt-1 block text-sm text-muted-foreground'>
-								слов/мин
-							</span>
-						</div>
-						<div>
-							<span className='block font-mono text-2xl font-semibold text-foreground'>
-								{stats.accuracy}%
-							</span>
-							<span className='mt-1 block text-sm text-muted-foreground'>
-								точность
-							</span>
+						<p className='mt-4 text-center text-sm text-muted-foreground'>
+							{typingLevel(stats.cpm)} · время {elapsedLabel} · опечаток{' '}
+							{mistakes}, включая исправленные
+						</p>
+						<div className='mt-4 flex justify-center'>
+							<Button onClick={restart} className='cursor-pointer'>
+								<RotateCcw className='mr-2 h-4 w-4' />
+								Пройти ещё раз
+							</Button>
 						</div>
 					</div>
 				)}
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Вставка текста отключена — учитывается только реальный набор
+						Вставка текста отключена, считается только набор с клавиатуры. Можно
+						писать «е» вместо «ё»
 					</span>
 				</div>
 			</Card>
