@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,7 +9,10 @@ import {
 	Copy,
 	Download,
 	AlertCircle,
-	RotateCcw
+	RotateCcw,
+	FileUp,
+	FileIcon,
+	X
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -18,8 +21,27 @@ import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { Base64EncoderSeo } from './Base64EncoderSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+import {
+	bytesToBase64,
+	bytesToText,
+	decodeBase64,
+	describeMime,
+	textToBase64,
+	toDataUrl
+} from '@/lib/utils/base64'
+import { formatBytes } from '@/lib/utils/format-bytes'
+import { downloadBlob } from '@/lib/utils/download-blob'
 
 type Field = 'plain' | 'base64'
+
+/** Файл в левой панели: загруженный пользователем или раскодированный */
+interface BinaryFile {
+	name: string
+	mime: string | null
+	bytes: Uint8Array
+	/** true — пришёл из раскодированного Base64, а не загружен */
+	decoded: boolean
+}
 
 interface HistoryItem {
 	id: string
@@ -38,12 +60,8 @@ const EXAMPLES = [
 const HISTORY_KEY = 'base64-history'
 const HISTORY_LIMIT = 8
 
-const formatBytes = (bytes: number) => {
-	if (bytes === 0) return '0 B'
-	const units = ['B', 'KB', 'MB']
-	const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), 2)
-	return `${parseFloat((bytes / Math.pow(1024, i)).toFixed(1))} ${units[i]}`
-}
+// Больше textarea с Base64 начинает ощутимо тормозить на телефоне
+const FILE_LIMIT = 15 * 1024 * 1024
 
 const sizeOf = (text: string) => new Blob([text]).size
 
@@ -58,74 +76,101 @@ export default function Base64EncoderPage() {
 	const [copied, setCopied] = useState<Field | null>(null)
 	const [history, setHistory] = useState<HistoryItem[]>([])
 	const [lastEdited, setLastEdited] = useState<Field>('plain')
+	const [file, setFile] = useState<BinaryFile | null>(null)
+	const [dataUrl, setDataUrl] = useState(true)
+	const [dragging, setDragging] = useState(false)
+	const fileInput = useRef<HTMLInputElement>(null)
 
-	const encode = useCallback(
-		(text: string) => {
-			if (!text) return ''
-			try {
-				let result = btoa(unescape(encodeURIComponent(text)))
-				if (urlSafe) {
-					result = result
-						.replace(/\+/g, '-')
-						.replace(/\//g, '_')
-						.replace(/=+$/, '')
-				}
-				if (lineBreaks) {
-					result = result.match(/.{1,76}/g)?.join('\n') || result
-				}
-				return result
-			} catch {
-				return ''
-			}
-		},
+	const options = useMemo(
+		() => ({ urlSafe, lineBreaks }),
 		[urlSafe, lineBreaks]
 	)
 
-	const decode = useCallback(
-		(value: string): { result: string; error: string | null } => {
-			if (!value.trim()) return { result: '', error: null }
-
-			let text = value.replace(/\s/g, '')
-			if (urlSafe) {
-				text = text.replace(/-/g, '+').replace(/_/g, '/')
-				const padding = text.length % 4
-				if (padding) text += '='.repeat(4 - padding)
-			}
-
-			if (!/^[A-Za-z0-9+/]*={0,2}$/.test(text)) {
-				return {
-					result: '',
-					error: 'В строке есть символы не из алфавита Base64'
-				}
-			}
-
-			try {
-				return { result: decodeURIComponent(escape(atob(text))), error: null }
-			} catch {
-				try {
-					return { result: atob(text), error: null }
-				} catch {
-					return { result: '', error: 'Строка обрывается — длина не кратна 4' }
-				}
-			}
-		},
-		[urlSafe]
-	)
-
-	// Пересчёт в ту сторону, куда пользователь печатал последней
+	// Слева текст или файл → Base64 справа
 	useEffect(() => {
+		if (lastEdited !== 'plain') return
 		const timer = setTimeout(() => {
-			if (lastEdited === 'plain') {
-				setBase64Text(encode(plainText))
-				setError(null)
+			if (file) {
+				setBase64Text(
+					dataUrl
+						? toDataUrl(bytesToBase64(file.bytes), file.mime)
+						: bytesToBase64(file.bytes, options)
+				)
 			} else {
-				const { result, error: decodeError } = decode(base64Text)
-				setPlainText(result)
-				setError(decodeError)
+				setBase64Text(textToBase64(plainText, options))
 			}
+			setError(null)
 		}, 250)
 		return () => clearTimeout(timer)
-	}, [plainText, base64Text, lastEdited, encode, decode])
+	}, [plainText, file, dataUrl, lastEdited, options])
+
+	// Base64 справа → текст или файл слева. Раньше двоичные данные (картинка,
+	// PDF) вываливались в поле «Текст» кракозябрами, и сохранить их было нельзя.
+	useEffect(() => {
+		if (lastEdited !== 'base64') return
+		const timer = setTimeout(() => {
+			if (!base64Text.trim()) {
+				setPlainText('')
+				setFile(null)
+				setError(null)
+				return
+			}
+			const result = decodeBase64(base64Text)
+			if (!result.ok) {
+				setPlainText('')
+				setFile(null)
+				setError(result.error)
+				return
+			}
+			const text = result.mime ? null : bytesToText(result.bytes)
+			if (text !== null) {
+				setPlainText(text)
+				setFile(null)
+			} else {
+				setPlainText('')
+				setFile({
+					name: `file.${describeMime(result.mime).ext}`,
+					mime: result.mime,
+					bytes: result.bytes,
+					decoded: true
+				})
+			}
+			setError(null)
+		}, 250)
+		return () => clearTimeout(timer)
+	}, [base64Text, lastEdited])
+
+	const loadFile = async (picked: File | undefined) => {
+		if (!picked) return
+		if (picked.size > FILE_LIMIT) {
+			toast.error(
+				`Файл ${formatBytes(picked.size)}: больше ${formatBytes(FILE_LIMIT)} браузер будет заметно тормозить`
+			)
+			return
+		}
+		const bytes = new Uint8Array(await picked.arrayBuffer())
+		setFile({
+			name: picked.name,
+			mime: picked.type || null,
+			bytes,
+			decoded: false
+		})
+		setPlainText('')
+		setLastEdited('plain')
+	}
+
+	const previewUrl = useMemo(() => {
+		if (!file?.mime?.startsWith('image/')) return null
+		return URL.createObjectURL(
+			new Blob([file.bytes as BlobPart], { type: file.mime })
+		)
+	}, [file])
+	useEffect(
+		() => () => {
+			if (previewUrl) URL.revokeObjectURL(previewUrl)
+		},
+		[previewUrl]
+	)
 
 	useEffect(() => {
 		const saved = localStorage.getItem(HISTORY_KEY)
@@ -173,19 +218,27 @@ export default function Base64EncoderPage() {
 	}
 
 	const download = (field: Field) => {
+		if (field === 'plain' && file) {
+			downloadBlob(
+				new Blob([file.bytes as BlobPart], {
+					type: file.mime || 'application/octet-stream'
+				}),
+				file.name
+			)
+			return
+		}
 		const text = field === 'plain' ? plainText : base64Text
 		if (!text) return
-		const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
-		const link = document.createElement('a')
-		link.href = url
-		link.download = `${field === 'plain' ? 'text' : 'base64'}-${Date.now()}.txt`
-		link.click()
-		URL.revokeObjectURL(url)
+		downloadBlob(
+			new Blob([text], { type: 'text/plain' }),
+			`${field === 'plain' ? 'text' : 'base64'}-${Date.now()}.txt`
+		)
 	}
 
 	const reset = () => {
 		setPlainText('')
 		setBase64Text('')
+		setFile(null)
 		setError(null)
 		lastSaved.current = ''
 	}
@@ -196,7 +249,7 @@ export default function Base64EncoderPage() {
 		toast.success('История очищена')
 	}
 
-	const plainSize = sizeOf(plainText)
+	const plainSize = file ? file.bytes.length : sizeOf(plainText)
 	const base64Size = sizeOf(base64Text)
 	const delta =
 		plainSize && base64Size
@@ -207,8 +260,16 @@ export default function Base64EncoderPage() {
 	// Base64 справа — слева появится расшифровка. Отдельных кнопок «Кодировать» и
 	// «Декодировать» поэтому нет.
 	const panes: { field: Field; title: string; hint: string }[] = [
-		{ field: 'plain', title: 'Текст', hint: 'Введите или вставьте текст' },
-		{ field: 'base64', title: 'Base64', hint: 'Или вставьте Base64 сюда' }
+		{
+			field: 'plain',
+			title: file ? 'Файл' : 'Текст',
+			hint: 'Введите текст или перетащите сюда файл'
+		},
+		{
+			field: 'base64',
+			title: 'Base64',
+			hint: 'Или вставьте Base64 сюда, можно целиком data:image/png;base64,…'
+		}
 	]
 
 	return (
@@ -219,12 +280,30 @@ export default function Base64EncoderPage() {
 				    полстраницы уходило на подпись к четырём кнопкам. */}
 				<div className='flex flex-wrap items-center gap-x-6 gap-y-3 border-b bg-muted/30 px-5 py-3 sm:px-6'>
 					<div className='flex flex-wrap items-center gap-1.5'>
+						<button
+							type='button'
+							onClick={() => fileInput.current?.click()}
+							className='flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors hover:border-primary/50 hover:bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+						>
+							<FileUp className='h-3.5 w-3.5' />
+							Файл
+						</button>
+						<input
+							ref={fileInput}
+							type='file'
+							className='hidden'
+							onChange={event => {
+								loadFile(event.target.files?.[0])
+								event.target.value = ''
+							}}
+						/>
 						{EXAMPLES.map(example => (
 							<button
 								key={example.label}
 								type='button'
 								onClick={() => {
 									setPlainText(example.value)
+									setFile(null)
 									setLastEdited('plain')
 								}}
 								className='cursor-pointer rounded-full px-2.5 py-1 text-sm text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
@@ -236,11 +315,23 @@ export default function Base64EncoderPage() {
 
 					<div className='flex flex-wrap items-center gap-1.5 sm:ml-auto'>
 						{[
+							...(file && !file.decoded
+								? [
+										{
+											active: dataUrl,
+											toggle: () => setDataUrl(v => !v),
+											label: 'data:URL',
+											title:
+												'Префикс data:тип;base64, чтобы строку можно было сразу вставить в src или url()'
+										}
+									]
+								: []),
 							{
 								active: urlSafe,
 								toggle: () => setUrlSafe(v => !v),
 								label: 'URL-безопасный',
-								title: 'Заменяет + и / на - и _, убирает = на конце'
+								title:
+									'Заменяет + и / на - и _, убирает = на конце. Раскодировать такую строку можно и без переключателя'
 							},
 							{
 								active: lineBreaks,
@@ -248,25 +339,33 @@ export default function Base64EncoderPage() {
 								label: 'Перенос строк',
 								title: 'Разбивает результат по 76 символов'
 							}
-						].map(option => (
-							<button
-								key={option.label}
-								type='button'
-								onClick={option.toggle}
-								title={option.title}
-								aria-pressed={option.active}
-								className={cn(
-									'cursor-pointer rounded-full border px-3 py-1 text-sm transition-colors',
-									'hover:border-primary/50 hover:bg-background',
-									'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-									option.active
-										? 'border-primary bg-primary/10 text-primary'
-										: 'border-transparent text-muted-foreground'
-								)}
-							>
-								{option.label}
-							</button>
-						))}
+						]
+							// В data URL оба варианта неуместны: браузер ждёт обычный
+							// алфавит и строку без переносов
+							.filter(
+								option =>
+									!(file && !file.decoded && dataUrl) ||
+									option.label === 'data:URL'
+							)
+							.map(option => (
+								<button
+									key={option.label}
+									type='button'
+									onClick={option.toggle}
+									title={option.title}
+									aria-pressed={option.active}
+									className={cn(
+										'cursor-pointer rounded-full border px-3 py-1 text-sm transition-colors',
+										'hover:border-primary/50 hover:bg-background',
+										'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+										option.active
+											? 'border-primary bg-primary/10 text-primary'
+											: 'border-transparent text-muted-foreground'
+									)}
+								>
+									{option.label}
+								</button>
+							))}
 					</div>
 				</div>
 
@@ -279,6 +378,7 @@ export default function Base64EncoderPage() {
 						const value = isPlain ? plainText : base64Text
 						const size = isPlain ? plainSize : base64Size
 						const hasError = !isPlain && Boolean(error)
+						const showFile = isPlain && file !== null
 
 						return (
 							<div
@@ -286,8 +386,27 @@ export default function Base64EncoderPage() {
 								className={cn(
 									'group/pane flex min-w-0 flex-col',
 									index === 0 && 'md:border-r',
-									index === 1 && 'border-t md:border-t-0'
+									index === 1 && 'border-t md:border-t-0',
+									isPlain && dragging && 'bg-primary/5'
 								)}
+								onDragOver={
+									isPlain
+										? event => {
+												event.preventDefault()
+												setDragging(true)
+											}
+										: undefined
+								}
+								onDragLeave={isPlain ? () => setDragging(false) : undefined}
+								onDrop={
+									isPlain
+										? event => {
+												event.preventDefault()
+												setDragging(false)
+												loadFile(event.dataTransfer.files[0])
+											}
+										: undefined
+								}
 							>
 								<div className='flex items-center justify-between gap-2 px-5 pt-5 sm:px-6'>
 									<span
@@ -302,27 +421,31 @@ export default function Base64EncoderPage() {
 									<div
 										className={cn(
 											'flex items-center gap-0.5 transition-opacity',
-											value ? 'opacity-100' : 'pointer-events-none opacity-0'
+											value || showFile
+												? 'opacity-100'
+												: 'pointer-events-none opacity-0'
 										)}
 									>
-										<Button
-											size='icon'
-											variant='ghost'
-											onClick={() => copy(pane.field)}
-											title='Скопировать'
-											className={toolIconButton}
-										>
-											{copied === pane.field ? (
-												<Check className='h-4 w-4 text-green-600 dark:text-green-400' />
-											) : (
-												<Copy className='h-4 w-4' />
-											)}
-										</Button>
+										{!showFile && (
+											<Button
+												size='icon'
+												variant='ghost'
+												onClick={() => copy(pane.field)}
+												title='Скопировать'
+												className={toolIconButton}
+											>
+												{copied === pane.field ? (
+													<Check className='h-4 w-4 text-green-600 dark:text-green-400' />
+												) : (
+													<Copy className='h-4 w-4' />
+												)}
+											</Button>
+										)}
 										<Button
 											size='icon'
 											variant='ghost'
 											onClick={() => download(pane.field)}
-											title='Скачать файлом'
+											title={showFile ? 'Скачать файл' : 'Скачать файлом'}
 											className={toolIconButton}
 										>
 											<Download className='h-4 w-4' />
@@ -330,21 +453,65 @@ export default function Base64EncoderPage() {
 									</div>
 								</div>
 
-								<textarea
-									value={value}
-									onChange={event => {
-										if (isPlain) setPlainText(event.target.value)
-										else setBase64Text(event.target.value)
-										setLastEdited(pane.field)
-									}}
-									spellCheck={false}
-									placeholder={pane.hint}
-									className={cn(
-										'min-h-[16rem] w-full flex-1 resize-none bg-transparent px-5 py-4 font-mono text-sm leading-relaxed sm:px-6',
-										'placeholder:font-sans placeholder:text-muted-foreground/60',
-										'focus:outline-none'
-									)}
-								/>
+								{showFile && file ? (
+									<div className='flex min-h-[16rem] flex-1 flex-col items-center justify-center gap-3 px-5 py-4 text-center sm:px-6'>
+										{previewUrl ? (
+											// eslint-disable-next-line @next/next/no-img-element
+											<img
+												src={previewUrl}
+												alt='Раскодированная картинка'
+												className='max-h-48 min-h-16 min-w-16 max-w-full rounded-md border bg-[repeating-conic-gradient(#8882_0_25%,transparent_0_50%)] bg-[length:16px_16px] object-contain'
+											/>
+										) : (
+											<FileIcon className='h-10 w-10 text-muted-foreground/60' />
+										)}
+										<div className='min-w-0 max-w-full'>
+											<p className='truncate font-mono text-sm'>{file.name}</p>
+											<p className='mt-1 text-xs text-muted-foreground'>
+												{file.decoded
+													? `В Base64 лежит не текст, а ${describeMime(file.mime).label}`
+													: describeMime(file.mime).label}
+											</p>
+										</div>
+										<div className='flex flex-wrap justify-center gap-2'>
+											{file.decoded && (
+												<Button size='sm' onClick={() => download('plain')}>
+													<Download className='mr-1.5 h-4 w-4' />
+													Скачать файл
+												</Button>
+											)}
+											{!file.decoded && (
+												<Button
+													size='sm'
+													variant='ghost'
+													onClick={() => {
+														setFile(null)
+														setBase64Text('')
+													}}
+												>
+													<X className='mr-1.5 h-4 w-4' />
+													Убрать файл
+												</Button>
+											)}
+										</div>
+									</div>
+								) : (
+									<textarea
+										value={value}
+										onChange={event => {
+											if (isPlain) setPlainText(event.target.value)
+											else setBase64Text(event.target.value)
+											setLastEdited(pane.field)
+										}}
+										spellCheck={false}
+										placeholder={pane.hint}
+										className={cn(
+											'min-h-[16rem] w-full flex-1 resize-none bg-transparent px-5 py-4 font-mono text-sm leading-relaxed sm:px-6',
+											'placeholder:font-sans placeholder:text-muted-foreground/60',
+											'focus:outline-none'
+										)}
+									/>
+								)}
 
 								<div className='flex min-h-[2.75rem] items-center gap-2 px-5 pb-4 text-xs text-muted-foreground sm:px-6'>
 									{hasError ? (
@@ -353,7 +520,7 @@ export default function Base64EncoderPage() {
 											{error}
 										</span>
 									) : (
-										value && (
+										(value || showFile) && (
 											<>
 												<span>{formatBytes(size)}</span>
 												{!isPlain && delta !== null && (
