@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
 	calculatePregnancy,
 	GESTATION_DAYS,
+	lastPeriodFromConception,
 	MATERNITY_LEAVE_WEEKS
 } from '@/lib/utils/pregnancy'
 
@@ -85,5 +86,72 @@ describe('calculatePregnancy', () => {
 		afterDue.setDate(afterDue.getDate() + GESTATION_DAYS + 5)
 
 		expect(calculatePregnancy(lastPeriod, afterDue).daysUntilDue).toBe(-5)
+	})
+
+	it('сверяется с правилом Негеле на конкретной дате', () => {
+		// 21.09.2026 + 7 дней − 3 месяца + 1 год = 28.06.2027
+		const result = calculatePregnancy(
+			new Date(2026, 8, 21),
+			new Date(2026, 10, 30)
+		)
+		expect(result.dueDate.toDateString()).toBe(
+			new Date(2027, 5, 28).toDateString()
+		)
+		expect(result.weeks).toBe(10)
+		expect(result.days).toBe(0)
+		// декрет за 70 дней до ПДР
+		expect(result.maternityLeaveDate.toDateString()).toBe(
+			new Date(2027, 3, 19).toDateString()
+		)
+	})
+
+	it('при длинном цикле в день ПДР показывает ровно 40 недель', () => {
+		const lastPeriod = new Date(2026, 0, 1)
+		const due = calculatePregnancy(lastPeriod, lastPeriod, 35).dueDate
+		const atDue = calculatePregnancy(lastPeriod, due, 35)
+
+		expect(atDue.weeks).toBe(40)
+		expect(atDue.days).toBe(0)
+		expect(atDue.daysUntilDue).toBe(0)
+	})
+
+	it('сдвигает дату зачатия и декрет вместе с циклом', () => {
+		const lastPeriod = new Date(2026, 0, 1)
+		const result = calculatePregnancy(lastPeriod, lastPeriod, 32)
+
+		expect(result.conceptionDate.toDateString()).toBe(
+			new Date(2026, 0, 19).toDateString()
+		)
+		const leave = new Date(result.dueDate)
+		leave.setDate(leave.getDate() - 70)
+		expect(result.maternityLeaveDate.toDateString()).toBe(
+			leave.toDateString()
+		)
+	})
+
+	it('ограничивает цикл диапазоном 20–45 дней', () => {
+		const lastPeriod = new Date(2026, 0, 1)
+		expect(
+			calculatePregnancy(lastPeriod, lastPeriod, 90).dueDate.toDateString()
+		).toBe(calculatePregnancy(lastPeriod, lastPeriod, 45).dueDate.toDateString())
+	})
+
+	it('по дате зачатия даёт ПДР через 266 дней и срок +2 недели', () => {
+		const conception = new Date(2026, 2, 10)
+		const today = new Date(2026, 2, 10)
+		today.setDate(today.getDate() + 7 * 6)
+
+		const result = calculatePregnancy(
+			lastPeriodFromConception(conception),
+			today
+		)
+		const due = new Date(2026, 2, 10)
+		due.setDate(due.getDate() + 266)
+
+		expect(result.dueDate.toDateString()).toBe(due.toDateString())
+		expect(result.weeks).toBe(8)
+		expect(result.conceptionDate.toDateString()).toBe(
+			conception.toDateString()
+		)
 	})
 })

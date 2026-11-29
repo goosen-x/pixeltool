@@ -22,6 +22,13 @@ export const MATERNITY_LEAVE_WEEKS = 30
 /** То же для многоплодной беременности. */
 export const MATERNITY_LEAVE_WEEKS_MULTIPLE = 28
 
+/** Допустимая длина цикла в калькуляторе, дней. */
+export const MIN_CYCLE_DAYS = 20
+export const MAX_CYCLE_DAYS = 45
+
+/** От зачатия до родов в среднем 266 дней: 280 минус две недели до овуляции. */
+export const CONCEPTION_TO_DUE_DAYS = 266
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface PregnancyTerm {
@@ -39,6 +46,8 @@ export interface PregnancyTerm {
 	maternityLeaveDate: Date
 	/** Дней до родов; отрицательное, если ПДР уже прошла. */
 	daysUntilDue: number
+	/** Примерная дата зачатия (овуляции). */
+	conceptionDate: Date
 }
 
 function addDays(date: Date, days: number): Date {
@@ -62,10 +71,17 @@ export function calculatePregnancy(
 ): PregnancyTerm {
 	// Поправка на цикл: овуляция при длинном цикле наступает позже, значит и
 	// роды сдвигаются. При коротком — наоборот.
-	const shift = cycleDays - REFERENCE_CYCLE_DAYS
+	const cycle = Math.min(
+		MAX_CYCLE_DAYS,
+		Math.max(MIN_CYCLE_DAYS, Math.round(cycleDays) || REFERENCE_CYCLE_DAYS)
+	)
+	const shift = cycle - REFERENCE_CYCLE_DAYS
 	const dueDate = addDays(lastPeriod, GESTATION_DAYS + shift)
 
-	const totalDays = daysBetween(lastPeriod, today)
+	// Срок считаем от той же поправленной точки, что и ПДР: иначе при цикле
+	// 35 дней в день родов калькулятор показал бы 41 неделю, а не 40.
+	const daysUntilDue = daysBetween(today, dueDate)
+	const totalDays = GESTATION_DAYS - daysUntilDue
 	const weeks = Math.floor(totalDays / 7)
 	const days = totalDays - weeks * 7
 
@@ -82,7 +98,16 @@ export function calculatePregnancy(
 		days,
 		totalDays,
 		trimester,
-		maternityLeaveDate: addDays(lastPeriod, leaveWeeks * 7),
-		daysUntilDue: daysBetween(today, dueDate)
+		maternityLeaveDate: addDays(dueDate, (leaveWeeks - 40) * 7),
+		daysUntilDue,
+		conceptionDate: addDays(lastPeriod, 14 + shift)
 	}
+}
+
+/**
+ * Пересчёт известной даты зачатия в «условный» первый день менструации при
+ * цикле 28 дней. Дальше работает обычный calculatePregnancy.
+ */
+export function lastPeriodFromConception(conception: Date): Date {
+	return addDays(conception, CONCEPTION_TO_DUE_DAYS - GESTATION_DAYS)
 }
