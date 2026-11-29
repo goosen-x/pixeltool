@@ -140,3 +140,41 @@ export function outputName(originalName: string, target: FormatInfo): string {
 	const base = originalName.replace(/\.[^.]+$/, '')
 	return `pixeltool.pro-${base}.${target.extension}`
 }
+
+/**
+ * Формат назначения после загрузки файла.
+ *
+ * На общей странице по умолчанию стоит JPG, и загруженный JPG без этой
+ * подсказки превращался в «JPG → JPG»: тот же формат, только пережатый.
+ * Если человек сам формат не выбирал, а исходник уже в нём, переключаемся
+ * на ходовую противоположность: JPG → PNG, остальное → JPG.
+ */
+export function suggestTarget(
+	source: FormatInfo | null,
+	current: ImageFormat
+): ImageFormat {
+	if (!source || source.id !== current) return current
+	return source.id === 'image/jpeg' ? 'image/png' : 'image/jpeg'
+}
+
+/**
+ * Имена для архива без коллизий: photo.png и photo.webp в JPG оба дали бы
+ * photo.jpg, и второй файл молча затёр бы первый внутри ZIP.
+ */
+export function uniqueNames(names: string[]): string[] {
+	const used = new Set<string>()
+	return names.map(name => {
+		if (!used.has(name.toLowerCase())) {
+			used.add(name.toLowerCase())
+			return name
+		}
+		const dot = name.lastIndexOf('.')
+		const base = dot > 0 ? name.slice(0, dot) : name
+		const ext = dot > 0 ? name.slice(dot) : ''
+		let n = 2
+		while (used.has(`${base}-${n}${ext}`.toLowerCase())) n++
+		const unique = `${base}-${n}${ext}`
+		used.add(unique.toLowerCase())
+		return unique
+	})
+}

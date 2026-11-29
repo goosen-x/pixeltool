@@ -4,7 +4,9 @@ import {
 	FORMATS,
 	getFormat,
 	isDecodable,
-	outputName
+	outputName,
+	suggestTarget,
+	uniqueNames
 } from '@/lib/tools/image-convert'
 
 const file = (name: string, type = '') =>
@@ -82,5 +84,58 @@ describe('имя результата', () => {
 		expect(outputName('scan', getFormat('image/png')!)).toBe(
 			'pixeltool.pro-scan.png'
 		)
+	})
+})
+
+describe('формат назначения после загрузки', () => {
+	const jpg = getFormat('image/jpeg')!
+	const png = getFormat('image/png')!
+	const webp = getFormat('image/webp')!
+
+	it('JPG при цели JPG переключается на PNG', () => {
+		expect(suggestTarget(jpg, 'image/jpeg')).toBe('image/png')
+	})
+
+	it('PNG при цели PNG и WebP при цели WebP переключаются на JPG', () => {
+		expect(suggestTarget(png, 'image/png')).toBe('image/jpeg')
+		expect(suggestTarget(webp, 'image/webp')).toBe('image/jpeg')
+	})
+
+	it('разные форматы не трогаются', () => {
+		expect(suggestTarget(webp, 'image/jpeg')).toBe('image/jpeg')
+		expect(suggestTarget(jpg, 'image/webp')).toBe('image/webp')
+	})
+
+	it('неизвестный исходник не трогает цель', () => {
+		expect(suggestTarget(null, 'image/jpeg')).toBe('image/jpeg')
+	})
+})
+
+describe('имена в архиве', () => {
+	it('без совпадений имена не меняются', () => {
+		expect(uniqueNames(['a.jpg', 'b.jpg'])).toEqual(['a.jpg', 'b.jpg'])
+	})
+
+	it('совпадающие имена получают номер', () => {
+		expect(uniqueNames(['photo.jpg', 'photo.jpg', 'photo.jpg'])).toEqual([
+			'photo.jpg',
+			'photo-2.jpg',
+			'photo-3.jpg'
+		])
+	})
+
+	it('регистр не спасает от коллизии', () => {
+		expect(uniqueNames(['Photo.jpg', 'photo.jpg'])).toEqual([
+			'Photo.jpg',
+			'photo-2.jpg'
+		])
+	})
+
+	it('номер не совпадает с уже занятым именем', () => {
+		expect(uniqueNames(['a.jpg', 'a-2.jpg', 'a.jpg'])).toEqual([
+			'a.jpg',
+			'a-2.jpg',
+			'a-3.jpg'
+		])
 	})
 })
