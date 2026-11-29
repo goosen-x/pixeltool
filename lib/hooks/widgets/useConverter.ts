@@ -1,7 +1,8 @@
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import {
 	convertToAllUnits,
 	parseInput,
+	extractNumericValue,
 	formatNumber,
 	formatWithUnit,
 	DEFAULT_CONFIG,
@@ -10,17 +11,25 @@ import {
 	type ConverterConfig
 } from '@/lib/utils/unit-converter'
 
+type EditableField = 'px' | 'rem' | 'em'
+
 export interface ConverterState {
+	/** Текст главного поля ровно так, как его набрал человек. */
 	inputValue: string
+	/** Единица, в которой сейчас задано значение. */
 	inputUnit: Unit
+	/** Число, от которого идёт пересчёт; NaN, если ввод пустой или без числа. */
+	sourceValue: number
 	config: ConverterConfig
 	results: ConversionResult | null
-	lastEditedField: 'input' | 'px' | 'rem' | 'em' | null
+	lastEditedField: 'input' | EditableField | null
 }
 
 export interface ConverterActions {
 	setInputValue: (value: string) => void
-	setFieldValue: (field: 'px' | 'rem' | 'em', value: string) => void
+	setFieldValue: (field: EditableField, value: string) => void
+	/** Текст для поля px/rem/em: сырой ввод, если человек правит именно его. */
+	fieldText: (field: EditableField) => string
 	setBaseFont: (size: number) => void
 	setParentFont: (size: number) => void
 	setViewportWidth: (width: number) => void
@@ -33,165 +42,120 @@ export interface ConverterActions {
 
 export interface UseConverterReturn extends ConverterState, ConverterActions {}
 
+const DEFAULT_INPUT = '16px'
+
+/** Нулевая или пустая база дала бы деление на ноль — берём значение по умолчанию. */
+function positiveOr(value: number, fallback: number): number {
+	return Number.isFinite(value) && value > 0 ? value : fallback
+}
+
 /**
- * Custom hook for unit converter
- * Manages state and conversion logic with auto-calculation
+ * Состояние конвертера px/rem/em.
+ *
+ * Раньше хук после каждой клавиши заменял текст поля распарсенным числом:
+ * «1.» превращалось в «1», «24p» — в «24», поэтому «1.5rem» посимвольно
+ * набиралось как «15» (то есть 15px). Плюс пересчёт шёл с задержкой 300 мс,
+ * и поля rem/em откатывали набранное. Теперь текст хранится как есть,
+ * а результат считается синхронно из него.
  */
 export function useConverter(): UseConverterReturn {
-	const [inputValue, setInputValueState] = useState<string>('16')
-	const [inputUnit, setInputUnit] = useState<Unit>('px')
-	const [config, setConfig] = useState<ConverterConfig>(DEFAULT_CONFIG)
-	const [results, setResults] = useState<ConversionResult | null>(null)
-	const [lastEditedField, setLastEditedField] = useState<
-		'input' | 'px' | 'rem' | 'em' | null
-	>('input')
+	const [inputValue, setInputValueState] = useState<string>(DEFAULT_INPUT)
+	// Если человек правит одно из полей px/rem/em, держим его сырой текст,
+	// чтобы «0.» или «1,» не перетирались отформатированным числом.
+	const [editing, setEditing] = useState<{
+		field: EditableField
+		text: string
+	} | null>(null)
+	const [rawConfig, setRawConfig] = useState<ConverterConfig>(DEFAULT_CONFIG)
 
-	// Debounce timer ref
-	const debounceTimer = useRef<NodeJS.Timeout | undefined>(undefined)
-
-	/**
-	 * Calculate conversions
-	 */
-	const calculate = useCallback(
-		(value: string, unit: Unit) => {
-			if (!value || value === '') {
-				setResults(null)
-				return
-			}
-
-			const numValue = parseFloat(value)
-			if (isNaN(numValue) || !isFinite(numValue)) {
-				setResults(null)
-				return
-			}
-
-			const conversions = convertToAllUnits(numValue, unit, config)
-			setResults(conversions)
-		},
-		[config]
+	const config = useMemo<ConverterConfig>(
+		() => ({
+			baseFontSize: positiveOr(
+				rawConfig.baseFontSize,
+				DEFAULT_CONFIG.baseFontSize
+			),
+			parentFontSize: positiveOr(
+				rawConfig.parentFontSize,
+				DEFAULT_CONFIG.parentFontSize
+			),
+			viewportWidth: positiveOr(
+				rawConfig.viewportWidth,
+				DEFAULT_CONFIG.viewportWidth
+			),
+			viewportHeight: positiveOr(
+				rawConfig.viewportHeight,
+				DEFAULT_CONFIG.viewportHeight
+			)
+		}),
+		[rawConfig]
 	)
 
-	/**
-	 * Auto-calculate with debounce when input or config changes
-	 */
-	useEffect(() => {
-		// Clear previous timer
-		if (debounceTimer.current) {
-			clearTimeout(debounceTimer.current)
+	const source = useMemo(() => {
+		if (editing) {
+			return { value: extractNumericValue(editing.text), unit: editing.field }
 		}
+		return parseInput(inputValue)
+	}, [editing, inputValue])
 
-		// Set new timer for auto-calculation
-		debounceTimer.current = setTimeout(() => {
-			calculate(inputValue, inputUnit)
-		}, 300)
+	const results = useMemo(
+		() =>
+			Number.isFinite(source.value)
+				? convertToAllUnits(source.value, source.unit, config)
+				: null,
+		[source, config]
+	)
 
-		// Cleanup
-		return () => {
-			if (debounceTimer.current) {
-				clearTimeout(debounceTimer.current)
-			}
-		}
-	}, [inputValue, inputUnit, config, calculate])
-
-	/**
-	 * Set input value (main input field)
-	 */
 	const setInputValue = useCallback((value: string) => {
-		const parsed = parseInput(value)
-		setInputValueState(parsed.value.toString())
-		setInputUnit(parsed.unit)
-		setLastEditedField('input')
+		setInputValueState(value)
+		setEditing(null)
 	}, [])
 
-	/**
-	 * Set field value (bidirectional editing)
-	 */
-	const setFieldValue = useCallback(
-		(field: 'px' | 'rem' | 'em', value: string) => {
-			const numValue = parseFloat(value)
-			if (isNaN(numValue) || !isFinite(numValue)) {
-				setInputValueState('')
-				setResults(null)
-				return
-			}
+	const setFieldValue = useCallback((field: EditableField, value: string) => {
+		setEditing({ field, text: value })
+		// Главное поле показывает то же значение с единицей, чтобы было видно,
+		// от чего сейчас идёт пересчёт.
+		setInputValueState(value.trim() ? `${value.trim()}${field}` : '')
+	}, [])
 
-			setInputValueState(numValue.toString())
-			setInputUnit(field)
-			setLastEditedField(field)
+	const fieldText = useCallback(
+		(field: EditableField) => {
+			if (editing?.field === field) return editing.text
+			return results ? formatNumber(results[field], 3) : ''
 		},
-		[]
+		[editing, results]
 	)
 
-	/**
-	 * Set base font size
-	 */
 	const setBaseFont = useCallback((size: number) => {
-		setConfig(prev => ({
-			...prev,
-			baseFontSize: size
-		}))
+		setRawConfig(prev => ({ ...prev, baseFontSize: size }))
 	}, [])
 
-	/**
-	 * Set parent font size
-	 */
 	const setParentFont = useCallback((size: number) => {
-		setConfig(prev => ({
-			...prev,
-			parentFontSize: size
-		}))
+		setRawConfig(prev => ({ ...prev, parentFontSize: size }))
 	}, [])
 
-	/**
-	 * Set viewport width
-	 */
 	const setViewportWidth = useCallback((width: number) => {
-		setConfig(prev => ({
-			...prev,
-			viewportWidth: width
-		}))
+		setRawConfig(prev => ({ ...prev, viewportWidth: width }))
 	}, [])
 
-	/**
-	 * Set viewport height
-	 */
 	const setViewportHeight = useCallback((height: number) => {
-		setConfig(prev => ({
-			...prev,
-			viewportHeight: height
-		}))
+		setRawConfig(prev => ({ ...prev, viewportHeight: height }))
 	}, [])
 
-	/**
-	 * Load preset value
-	 */
 	const loadPreset = useCallback((px: number) => {
-		setInputValueState(px.toString())
-		setInputUnit('px')
-		setLastEditedField('input')
+		setInputValueState(`${px}px`)
+		setEditing(null)
 	}, [])
 
-	/**
-	 * Reset to default
-	 */
 	const reset = useCallback(() => {
-		setInputValueState('16')
-		setInputUnit('px')
-		setConfig(DEFAULT_CONFIG)
-		setResults(null)
-		setLastEditedField('input')
+		setInputValueState(DEFAULT_INPUT)
+		setEditing(null)
+		setRawConfig(DEFAULT_CONFIG)
 	}, [])
 
-	/**
-	 * Format number helper
-	 */
 	const formatValue = useCallback((value: number, decimals: number = 3) => {
 		return formatNumber(value, decimals)
 	}, [])
 
-	/**
-	 * Format value with unit helper
-	 */
 	const formatValueWithUnit = useCallback(
 		(value: number, unit: Unit, decimals: number = 3) => {
 			return formatWithUnit(value, unit, decimals)
@@ -200,16 +164,16 @@ export function useConverter(): UseConverterReturn {
 	)
 
 	return {
-		// State
 		inputValue,
-		inputUnit,
+		inputUnit: source.unit,
+		sourceValue: source.value,
 		config,
 		results,
-		lastEditedField,
+		lastEditedField: editing ? editing.field : 'input',
 
-		// Actions
 		setInputValue,
 		setFieldValue,
+		fieldText,
 		setBaseFont,
 		setParentFont,
 		setViewportWidth,

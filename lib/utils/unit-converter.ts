@@ -46,8 +46,15 @@ export function detectUnit(input: string): Unit {
  * @example "24px" → 24, "1.5rem" → 1.5
  */
 export function extractNumericValue(input: string): number {
-	const match = input.match(/^-?\d*\.?\d+/)
-	return match ? parseFloat(match[0]) : 0
+	// Запятая — привычный десятичный разделитель в русской раскладке: «1,5rem».
+	const normalized = input.trim().replace(',', '.').replace(/\s+/g, '')
+	const match = normalized.match(/^-?(\d+\.?\d*|\.\d+)/)
+	return match ? parseFloat(match[0]) : NaN
+}
+
+/** Есть ли во вводе явная единица (24px, 1.5rem) или только число. */
+export function hasExplicitUnit(input: string): boolean {
+	return /(rem|em|px|%|pt|vw|vh)\s*$/i.test(input.trim())
 }
 
 /**
@@ -150,7 +157,7 @@ export function formatWithUnit(
 }
 
 /**
- * Parse input string to value and unit
+ * Parse input string to value and unit. Если числа нет, value = NaN.
  */
 export function parseInput(input: string): { value: number; unit: Unit } {
 	const unit = detectUnit(input)

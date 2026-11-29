@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Check, Copy, RotateCcw } from 'lucide-react'
@@ -12,7 +12,7 @@ import {
 	toolPill
 } from '@/lib/ui/tool-pill'
 import { useConverter } from '@/lib/hooks/widgets/useConverter'
-import type { Unit } from '@/lib/utils/unit-converter'
+import { hasExplicitUnit, type Unit } from '@/lib/utils/unit-converter'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { RemGuide } from './RemGuide'
@@ -24,32 +24,101 @@ const PRESETS = [12, 14, 16, 18, 24, 32, 48]
 /** Строки таблицы соответствий под инструментом. */
 const TABLE_ROWS = [8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 56, 64]
 
+/** Число из поля настроек: запятая как разделитель, пусто или ноль — не число. */
+function parseSetting(text: string): number {
+	const value = parseFloat(text.replace(',', '.'))
+	return Number.isFinite(value) && value > 0 ? value : NaN
+}
+
+/**
+ * Поле настройки держит свой текст: раньше type='number' со значением из
+ * состояния превращал стёртое поле в 0 (деление на ноль, Infinity в
+ * результатах) и не принимал запятую.
+ */
+function SettingInput({
+	value,
+	onChange,
+	label
+}: {
+	value: number
+	onChange: (value: number) => void
+	label: string
+}) {
+	const [text, setText] = useState(String(value))
+
+	// Сброс снаружи (кнопка «Сбросить») — подтягиваем новое значение.
+	useEffect(() => {
+		setText(prev => (parseSetting(prev) === value ? prev : String(value)))
+	}, [value])
+
+	return (
+		<input
+			type='text'
+			inputMode='decimal'
+			value={text}
+			aria-label={label}
+			onChange={event => {
+				setText(event.target.value)
+				const parsed = parseSetting(event.target.value)
+				if (!Number.isNaN(parsed)) onChange(parsed)
+			}}
+			onBlur={() => {
+				if (Number.isNaN(parseSetting(text))) setText(String(value))
+			}}
+			className='w-20 rounded-md border bg-background px-2 py-1 text-center font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+		/>
+	)
+}
+
 export default function PxRemConverterPage() {
 	const widget = getWidgetById('px-rem-converter')!
 	const converter = useConverter()
 	const [copied, setCopied] = useState<string | null>(null)
 
 	const copy = (value: number, unit: Unit) => {
-		navigator.clipboard.writeText(converter.formatValueWithUnit(value, unit))
-		setCopied(unit)
-		setTimeout(() => setCopied(null), 2000)
+		navigator.clipboard
+			?.writeText(converter.formatValueWithUnit(value, unit))
+			.then(() => {
+				setCopied(unit)
+				setTimeout(() => setCopied(null), 2000)
+			})
+			.catch(() => {})
 	}
 
 	const results = converter.results
 
 	// Три главные единицы — редактируемые: правка любой пересчитывает остальные,
 	// поэтому это не «результат», а равноправные поля одного значения.
+	// Поля показываем всегда, даже при пустом вводе: раньше стёртое поле rem
+	// убирало всю сетку вместе с полем, в котором человек печатал.
 	const primary: {
 		unit: 'px' | 'rem' | 'em'
 		label: string
-		value: number
-	}[] = results
-		? [
-				{ unit: 'px', label: 'px', value: results.px },
-				{ unit: 'rem', label: 'rem', value: results.rem },
-				{ unit: 'em', label: 'em', value: results.em }
-			]
-		: []
+		hint: string
+		value: number | null
+	}[] = [
+		{ unit: 'px', label: 'px', hint: '', value: results?.px ?? null },
+		{
+			unit: 'rem',
+			label: 'rem',
+			hint: `html ${converter.config.baseFontSize}px`,
+			value: results?.rem ?? null
+		},
+		{
+			unit: 'em',
+			label: 'em',
+			hint: `родитель ${converter.config.parentFontSize}px`,
+			value: results?.em ?? null
+		}
+	]
+
+	const showUnitHint =
+		converter.lastEditedField === 'input' &&
+		converter.inputValue.trim() !== '' &&
+		!hasExplicitUnit(converter.inputValue)
+
+	const isPresetActive = (px: number) =>
+		converter.inputUnit === 'px' && converter.sourceValue === px
 
 	// Остальные единицы показываем тихой строкой: их смотрят изредка, но прятать
 	// за кнопкой «показать дополнительные» не за чем — места они почти не берут.
@@ -108,9 +177,9 @@ export default function PxRemConverterPage() {
 								key={px}
 								type='button'
 								onClick={() => converter.loadPreset(px)}
-								aria-pressed={converter.inputValue === String(px)}
+								aria-pressed={isPresetActive(px)}
 								className={toolPill(
-									converter.inputValue === String(px),
+									isPresetActive(px),
 									'font-mono'
 								)}
 							>
@@ -140,74 +209,91 @@ export default function PxRemConverterPage() {
 						value={converter.inputValue}
 						onChange={event => converter.setInputValue(event.target.value)}
 						spellCheck={false}
+						autoComplete='off'
 						placeholder='24px, 1.5rem, 2em…'
 						aria-label='Значение для конвертации'
 						className='w-full bg-transparent text-center font-mono text-3xl placeholder:font-sans placeholder:text-xl placeholder:text-muted-foreground/60 focus:outline-none sm:text-4xl'
 					/>
 
-					{results ? (
-						<>
-							<div className='mt-10 grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3'>
-								{primary.map(item => (
-									<div
-										key={item.unit}
-										className='group/unit flex flex-col gap-1 bg-background px-4 py-4'
-									>
-										<div className='flex items-center justify-between'>
-											<span className='font-mono text-xs tracking-wide text-muted-foreground uppercase'>
-												{item.label}
-											</span>
-											<Button
-												size='icon'
-												variant='ghost'
-												onClick={() => copy(item.value, item.unit)}
-												title='Скопировать'
-												className={cn(
-													toolIconButton,
-													'h-7 w-7 opacity-0 transition-opacity group-hover/unit:opacity-100 focus-visible:opacity-100'
-												)}
-											>
-												{copied === item.unit ? (
-													<Check className='h-3.5 w-3.5 text-green-600 dark:text-green-400' />
-												) : (
-													<Copy className='h-3.5 w-3.5' />
-												)}
-											</Button>
-										</div>
-										<input
-											value={converter.formatValue(item.value)}
-											onChange={event =>
-												converter.setFieldValue(item.unit, event.target.value)
-											}
-											spellCheck={false}
-											aria-label={`Значение в ${item.label}`}
-											className='w-full bg-transparent font-mono text-2xl focus:outline-none'
-										/>
-									</div>
-								))}
-							</div>
+					<p className='mt-2 min-h-5 text-center text-sm text-muted-foreground'>
+						{showUnitHint
+							? 'Число без единицы считаю в px. Допишите rem или em, чтобы перевести в пиксели'
+							: results
+								? ''
+								: 'Введите число с единицей, например 24px или 1.5rem'}
+					</p>
 
-							<div className='mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground'>
-								{secondary.map(item => (
-									<button
-										key={item.unit}
-										type='button'
-										onClick={() => copy(item.value, item.unit)}
+					<div className='mt-6 grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3'>
+						{primary.map(item => (
+							<div
+								key={item.unit}
+								className='group/unit flex flex-col gap-1 bg-background px-4 py-4'
+							>
+								<div className='flex items-center justify-between gap-2'>
+									<span className='font-mono text-xs tracking-wide text-muted-foreground'>
+										<span className='uppercase'>{item.label}</span>
+										{item.hint && (
+											<span className='ml-2 font-sans normal-case opacity-70'>
+												{item.hint}
+											</span>
+										)}
+									</span>
+									<Button
+										size='icon'
+										variant='ghost'
+										disabled={item.value === null}
+										onClick={() =>
+											item.value !== null && copy(item.value, item.unit)
+										}
 										title='Скопировать'
-										className='cursor-pointer transition-colors hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+										aria-label={`Скопировать значение в ${item.label}`}
+										className={cn(
+											toolIconButton,
+											'h-7 w-7 transition-opacity sm:opacity-0 sm:group-hover/unit:opacity-100 sm:focus-visible:opacity-100'
+										)}
 									>
-										<span className='font-mono'>
-											{converter.formatValue(item.value)}
-										</span>
-										<span className='ml-1 font-mono text-xs'>{item.label}</span>
-									</button>
-								))}
+										{copied === item.unit ? (
+											<Check className='h-3.5 w-3.5 text-green-600 dark:text-green-400' />
+										) : (
+											<Copy className='h-3.5 w-3.5' />
+										)}
+									</Button>
+								</div>
+								<input
+									value={converter.fieldText(item.unit)}
+									onChange={event =>
+										converter.setFieldValue(item.unit, event.target.value)
+									}
+									inputMode='decimal'
+									autoComplete='off'
+									spellCheck={false}
+									placeholder='—'
+									aria-label={`Значение в ${item.label}`}
+									className='w-full bg-transparent font-mono text-2xl placeholder:text-muted-foreground/50 focus:outline-none'
+								/>
 							</div>
-						</>
-					) : (
-						<p className='mt-10 text-center text-sm text-muted-foreground'>
-							Введите значение — пересчёт появится здесь
-						</p>
+						))}
+					</div>
+
+					{results && (
+						<div className='mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground'>
+							{secondary.map(item => (
+								<button
+									key={item.unit}
+									type='button'
+									onClick={() => copy(item.value, item.unit)}
+									title='Скопировать'
+									className='cursor-pointer transition-colors hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+								>
+									<span className='font-mono'>
+										{converter.formatValue(item.value)}
+									</span>
+									<span className='ml-1 font-mono text-xs'>
+										{copied === item.unit ? '✓' : item.label}
+									</span>
+								</button>
+							))}
+						</div>
 					)}
 				</div>
 
@@ -221,11 +307,10 @@ export default function PxRemConverterPage() {
 							className='flex items-center gap-2 text-sm text-muted-foreground'
 						>
 							{setting.label}
-							<input
-								type='number'
+							<SettingInput
 								value={setting.value}
-								onChange={event => setting.onChange(Number(event.target.value))}
-								className='w-20 rounded-md border bg-background px-2 py-1 text-center font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+								onChange={setting.onChange}
+								label={setting.label}
 							/>
 						</label>
 					))}

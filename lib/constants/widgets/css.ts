@@ -469,7 +469,7 @@ export const cssWidgets: Widget[] = [
 		title: 'Конвертер px, rem и em',
 		metaTitle: 'Перевести rem в px и px в rem - конвертер единиц CSS',
 		description:
-			'Переведите rem в px или px в rem: введите значение, задайте базовый размер шрифта — результат посчитается сразу.',
+			'Переведите rem в px или px в rem: введите значение с единицей, а базовый размер шрифта поменяйте, если он не 16px.',
 		recommendedTools: [
 			'css-clamp-calculator',
 			'color-converter',
