@@ -1,5 +1,6 @@
 import { getTarotCardByMajorNumber } from '@/lib/constants/tarot-deck'
 import { calculateAge } from './age-calculator'
+import { parseRuDateToIso } from './date-input'
 
 /**
  * Возраст на сегодня по дате рождения в формате ISO (YYYY-MM-DD).
@@ -11,6 +12,35 @@ export function ageFromBirthDate(birthDateIso: string): number {
 	if (!year || !month || !day) return 0
 	const birth = new Date(year, month - 1, day)
 	return calculateAge(birth, new Date()).years
+}
+
+/** Самая ранняя дата рождения, которую принимает поле ввода. */
+export const MIN_BIRTH_DATE = '1900-01-01'
+
+/**
+ * Текст ошибки для того, что человек набрал в поле даты, или null, если
+ * дата годится. Общий DatePicker молча стирает то, что не смог разобрать,
+ * поэтому без этой проверки неверный ввод выглядел как «кнопка не
+ * работает». Отдельно ловим однозначные день/месяц: маска поля выкидывает
+ * точки, и «8.4.1992» превращается в «84.19.92».
+ */
+export function getBirthDateInputError(
+	text: string,
+	todayIso: string
+): string | null {
+	const trimmed = text.trim()
+	if (!trimmed) return 'Введите дату рождения в формате ДД.ММ.ГГГГ'
+
+	const iso = parseRuDateToIso(trimmed)
+	if (!iso) {
+		const digits = trimmed.replace(/\D/g, '')
+		if (digits.length < 8)
+			return 'Дата неполная. День и месяц пишите двумя цифрами, год четырьмя: 08.04.1992'
+		return 'Такой даты нет. День и месяц пишите двумя цифрами: 08.04.1992'
+	}
+	if (iso > todayIso) return 'Эта дата ещё не наступила'
+	if (iso < MIN_BIRTH_DATE) return 'Введите дату не раньше 1900 года'
+	return null
 }
 
 // Методика «матрица судьбы»: свод больших чисел к диапазону 1-22 сделан

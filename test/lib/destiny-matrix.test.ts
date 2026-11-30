@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import {
 	getYearsMatrixSector,
 	getArcana,
+	getBirthDateInputError,
+	calculateDestinyMatrix,
 	calculateFullDestinyMatrix,
 	FULL_POINT_LABELS,
 	YEARS_MATRIX_SECTOR_KEYS,
@@ -202,5 +204,49 @@ describe('calculateFullDestinyMatrix', () => {
 		for (const point of TALENT_POINTS) {
 			expect(resultKeys.has(point.key), `нет ключа ${point.key}`).toBe(true)
 		}
+	})
+})
+
+describe('calculateDestinyMatrix: сверка с внешним примером', () => {
+	it('31.10.1984 даёт 4, 10, 22, 9 и центр 9 (пример nfront.org.ua)', () => {
+		expect(calculateDestinyMatrix(31, 10, 1984)).toEqual({
+			day: 4,
+			month: 10,
+			year: 22,
+			fourth: 9,
+			center: 9
+		})
+	})
+})
+
+describe('getBirthDateInputError', () => {
+	const today = '2026-12-01'
+
+	it('пропускает нормальную дату', () => {
+		expect(getBirthDateInputError('08.04.1992', today)).toBeNull()
+		expect(getBirthDateInputError('08041992', today)).toBeNull()
+	})
+
+	it('просит ввести дату, если поле пустое', () => {
+		expect(getBirthDateInputError('  ', today)).toMatch(/Введите дату/)
+	})
+
+	it('объясняет неполную дату', () => {
+		expect(getBirthDateInputError('08.04.92', today)).toMatch(/неполная/)
+		// «8.4.1992» после маски поля: шесть цифр вместо восьми
+		expect(getBirthDateInputError('84.19.92', today)).toMatch(/двумя цифрами/)
+	})
+
+	it('ловит «8.4.1992», который маска превращает в 84.19.92', () => {
+		expect(getBirthDateInputError('84.19.1992', today)).toMatch(/двумя цифрами/)
+		expect(getBirthDateInputError('31.02.1990', today)).toMatch(
+			/Такой даты нет/
+		)
+	})
+
+	it('не принимает дату из будущего и до 1900 года', () => {
+		expect(getBirthDateInputError('02.12.2026', today)).toMatch(/не наступила/)
+		expect(getBirthDateInputError('01.12.2026', today)).toBeNull()
+		expect(getBirthDateInputError('31.12.1899', today)).toMatch(/1900/)
 	})
 })

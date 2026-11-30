@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { type FocusEvent, useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import { ScrollText } from 'lucide-react'
 import { Card } from '@/components/ui/card'
@@ -10,6 +10,8 @@ import {
 	calculateFullDestinyMatrix,
 	FULL_POINT_LABELS,
 	getArcana,
+	getBirthDateInputError,
+	MIN_BIRTH_DATE,
 	type FullPointKey
 } from '@/lib/utils/destiny-matrix'
 import {
@@ -41,6 +43,13 @@ function parseIso(
 	return { day, month, year }
 }
 
+function todayIso(): string {
+	const now = new Date()
+	const month = String(now.getMonth() + 1).padStart(2, '0')
+	const day = String(now.getDate()).padStart(2, '0')
+	return `${now.getFullYear()}-${month}-${day}`
+}
+
 export default function DestinyMatrixCalculatorPage() {
 	const widget = getWidgetById('destiny-matrix-calculator')!
 
@@ -50,6 +59,32 @@ export default function DestinyMatrixCalculatorPage() {
 		key: 'center'
 	})
 	const [highlightedLine, setHighlightedLine] = useState<string | null>(null)
+	const [inputError, setInputError] = useState<string | null>(null)
+
+	const changeBirthDate = (value: string) => {
+		setBirthDate(value)
+		setInputError(null)
+	}
+
+	// Проверка в capture-фазе: она срабатывает раньше onBlur самого поля,
+	// пока в нём ещё лежит то, что набрал человек. После onBlur DatePicker
+	// уже стёр бы неразобранный текст, и показать ошибку было бы не по чему.
+	const checkTypedDate = (event: FocusEvent<HTMLDivElement>) => {
+		const target = event.target
+		if (!(target instanceof HTMLInputElement)) return
+		if (!target.value.trim()) return
+		setInputError(getBirthDateInputError(target.value, todayIso()))
+	}
+
+	// «Рассчитать» на пустом поле раньше просто ничего не делал.
+	const submit = () => {
+		;(document.activeElement as HTMLElement | null)?.blur()
+		if (!birthDate) {
+			setInputError(
+				current => current ?? getBirthDateInputError('', todayIso())
+			)
+		}
+	}
 
 	const result = useMemo(() => {
 		const parsed = parseIso(birthDate)
@@ -61,7 +96,15 @@ export default function DestinyMatrixCalculatorPage() {
 	// чтобы шеринг ссылки с уже посчитанным результатом работал.
 	useEffect(() => {
 		const dateParam = new URLSearchParams(window.location.search).get('date')
-		if (dateParam && parseIso(dateParam)) setBirthDate(dateParam)
+		if (
+			dateParam &&
+			parseIso(dateParam) &&
+			!getBirthDateInputError(
+				dateParam.split('-').reverse().join('.'),
+				todayIso()
+			)
+		)
+			setBirthDate(dateParam)
 	}, [])
 
 	// Query-параметр держится в синхроне с посчитанным результатом, а не
@@ -122,22 +165,32 @@ export default function DestinyMatrixCalculatorPage() {
 									Введите дату рождения
 								</span>
 								<div className='flex gap-2'>
-									<DatePicker
-										value={birthDate}
-										onChange={setBirthDate}
-										ariaLabel='Дата рождения'
-										className='w-full cursor-pointer rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-									/>
+									<div onBlurCapture={checkTypedDate}>
+										<DatePicker
+											value={birthDate}
+											onChange={changeBirthDate}
+											min={MIN_BIRTH_DATE}
+											max={todayIso()}
+											ariaLabel='Дата рождения'
+											className='w-full cursor-pointer rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+										/>
+									</div>
 									<Button
 										type='button'
-										onClick={() =>
-											(document.activeElement as HTMLElement | null)?.blur()
-										}
+										onClick={submit}
 										className='shrink-0 cursor-pointer'
 									>
 										Рассчитать
 									</Button>
 								</div>
+								{inputError && (
+									<span
+										role='alert'
+										className='mt-1.5 block text-sm text-red-600 dark:text-red-400'
+									>
+										{inputError}
+									</span>
+								)}
 							</label>
 
 							<Button
@@ -156,19 +209,33 @@ export default function DestinyMatrixCalculatorPage() {
 								<span className='text-2xl font-bold text-foreground'>
 									Введите дату рождения
 								</span>
-								<DatePicker
-									value={birthDate}
-									onChange={setBirthDate}
-									ariaLabel='Дата рождения'
-									className='w-full max-w-[220px] cursor-pointer rounded-md border bg-background px-4 py-3 text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-								/>
+								<div onBlurCapture={checkTypedDate}>
+									<DatePicker
+										value={birthDate}
+										onChange={changeBirthDate}
+										min={MIN_BIRTH_DATE}
+										max={todayIso()}
+										ariaLabel='Дата рождения'
+										className='w-full max-w-[220px] cursor-pointer rounded-md border bg-background px-4 py-3 text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+									/>
+								</div>
+								{inputError ? (
+									<span
+										role='alert'
+										className='max-w-xs text-center text-sm text-red-600 dark:text-red-400'
+									>
+										{inputError}
+									</span>
+								) : (
+									<span className='text-sm text-muted-foreground'>
+										Например, 08.04.1992
+									</span>
+								)}
 							</label>
 							<Button
 								type='button'
 								size='lg'
-								onClick={() =>
-									(document.activeElement as HTMLElement | null)?.blur()
-								}
+								onClick={submit}
 								className='cursor-pointer px-12'
 							>
 								Рассчитать
