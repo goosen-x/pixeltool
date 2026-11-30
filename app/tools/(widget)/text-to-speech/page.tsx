@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -8,6 +8,12 @@ import { Slider } from '@/components/ui/slider'
 import { ToolSelect } from '@/components/ui/tool-select'
 import { Play, Pause, Square, Trash2, FileDown, Copy } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import {
+	groupVoicesByLanguage,
+	speechErrorMessage,
+	splitForSpeech,
+	voiceMismatchHint
+} from '@/lib/text-to-speech'
 import {
 	toolBar,
 	toolFooterBar,
@@ -69,13 +75,29 @@ export default function TextToSpeechPage() {
 	const [pitch, setPitch] = useState([1])
 	const [volume, setVolume] = useState([1])
 	const [history, setHistory] = useState<HistoryItem[]>([])
-	const [currentUtterance, setCurrentUtterance] =
-		useState<SpeechSynthesisUtterance | null>(null)
+	// Браузер без Speech Synthesis API (часть встроенных браузеров
+	// мессенджеров): раньше страница падала на обращении к speechSynthesis.
+	const [supported, setSupported] = useState(true)
+	const [voicesChecked, setVoicesChecked] = useState(false)
+	const [error, setError] = useState<string | null>(null)
+	// Какой фрагмент из скольких сейчас читается.
+	const [progress, setProgress] = useState<{
+		index: number
+		total: number
+	} | null>(null)
+	// Chrome теряет onend, если утеранс собрал сборщик мусора, — держим ссылку.
+	const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null)
+	// Номер текущего запуска: события от отменённой очереди игнорируются.
+	const sessionRef = useRef(0)
+	const savedVoiceRef = useRef<string | null>(null)
 	const textareaRef = useRef<HTMLTextAreaElement>(null)
 
 	// Load saved data from localStorage
 	useEffect(() => {
 		setMounted(true)
+		if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+			setSupported(false)
+		}
 		const savedHistory = localStorage.getItem('tts-history')
 		if (savedHistory) {
 			try {
@@ -93,9 +115,11 @@ export default function TextToSpeechPage() {
 		if (savedSettings) {
 			try {
 				const settings = JSON.parse(savedSettings)
-				if (settings.rate) setRate([settings.rate])
-				if (settings.pitch) setPitch([settings.pitch])
-				if (settings.volume) setVolume([settings.volume])
+				if (typeof settings.rate === 'number') setRate([settings.rate])
+				if (typeof settings.pitch === 'number') setPitch([settings.pitch])
+				if (typeof settings.volume === 'number') setVolume([settings.volume])
+				if (typeof settings.voice === 'string')
+					savedVoiceRef.current = settings.voice
 			} catch (error) {
 				console.error('Error parsing settings:', error)
 			}
@@ -104,6 +128,7 @@ export default function TextToSpeechPage() {
 
 	// Load voices
 	useEffect(() => {
+		if (!('speechSynthesis' in window)) return
 		const loadVoices = () => {
 			const availableVoices = speechSynthesis.getVoices()
 			if (availableVoices.length > 0) {
@@ -115,7 +140,14 @@ export default function TextToSpeechPage() {
 				}))
 				setVoices(voiceList)
 
+				setVoicesChecked(true)
+
 				if (!selectedVoice && voiceList.length > 0) {
+					const saved = voiceList.find(v => v.name === savedVoiceRef.current)
+					if (saved) {
+						setSelectedVoice(saved.name)
+						return
+					}
 					// If locale is Russian, try to find a Russian voice first
 					if (locale === 'ru') {
 						const russianVoice = voiceList.find(v => v.lang.startsWith('ru'))
@@ -134,9 +166,23 @@ export default function TextToSpeechPage() {
 
 		loadVoices()
 		speechSynthesis.addEventListener('voiceschanged', loadVoices)
-		return () =>
+		// Голоса приходят асинхронно; если за пару секунд список пуст, значит
+		// в системе их нет, и об этом надо сказать, а не показывать пустое меню.
+		const timer = window.setTimeout(() => setVoicesChecked(true), 2000)
+		return () => {
+			window.clearTimeout(timer)
 			speechSynthesis.removeEventListener('voiceschanged', loadVoices)
+		}
 	}, [selectedVoice, locale])
+
+	// Уход со страницы внутри сайта не останавливал речь: браузер дочитывал
+	// текст уже на другой странице.
+	useEffect(() => {
+		return () => {
+			sessionRef.current += 1
+			if ('speechSynthesis' in window) speechSynthesis.cancel()
+		}
+	}, [])
 
 	// Save settings to localStorage
 	useEffect(() => {
@@ -144,28 +190,12 @@ export default function TextToSpeechPage() {
 			const settings = {
 				rate: rate[0],
 				pitch: pitch[0],
-				volume: volume[0]
+				volume: volume[0],
+				voice: selectedVoice || savedVoiceRef.current
 			}
 			localStorage.setItem('tts-settings', JSON.stringify(settings))
 		}
-	}, [rate, pitch, volume, mounted])
-
-	// Helper functions
-	const getVoicesByLanguage = useCallback(() => {
-		const grouped = voices.reduce(
-			(acc, voice) => {
-				const langName =
-					new Intl.DisplayNames(['en'], { type: 'language' }).of(
-						voice.lang.split('-')[0]
-					) || voice.lang
-				if (!acc[langName]) acc[langName] = []
-				acc[langName].push(voice)
-				return acc
-			},
-			{} as Record<string, Voice[]>
-		)
-		return grouped
-	}, [voices])
+	}, [rate, pitch, volume, selectedVoice, mounted])
 
 	const addToHistory = useCallback(
 		(text: string, voice: string, rate: number, pitch: number) => {
@@ -178,7 +208,11 @@ export default function TextToSpeechPage() {
 				timestamp: new Date()
 			}
 
-			const updatedHistory = [newItem, ...history].slice(0, 50) // Keep only 50 items
+			// Повторное прослушивание того же текста не плодит дубли в истории.
+			const updatedHistory = [
+				newItem,
+				...history.filter(item => item.text !== text)
+			].slice(0, 50)
 			setHistory(updatedHistory)
 			localStorage.setItem('tts-history', JSON.stringify(updatedHistory))
 		},
@@ -199,50 +233,84 @@ export default function TextToSpeechPage() {
 		localStorage.removeItem('tts-history')
 	}, [])
 
+	const finish = useCallback(() => {
+		setIsPlaying(false)
+		setIsPaused(false)
+		setProgress(null)
+		utteranceRef.current = null
+	}, [])
+
 	const speak = useCallback(() => {
-		if (!text.trim()) {
+		if (!text.trim() || !supported) {
 			return
 		}
 
-		if (speechSynthesis.speaking) {
-			speechSynthesis.cancel()
-		}
+		// Длинный текст одной репликой Chrome обрывает примерно через
+		// 15 секунд. Читаем очередью коротких фрагментов: следующий
+		// запускается по окончании предыдущего.
+		const chunks = splitForSpeech(text)
+		if (chunks.length === 0) return
 
-		const utterance = new SpeechSynthesisUtterance(text)
+		const session = ++sessionRef.current
+		speechSynthesis.cancel()
+		setError(null)
+
 		const selectedVoiceObj = voices.find(v => v.name === selectedVoice)
 
-		if (selectedVoiceObj) {
-			utterance.voice = selectedVoiceObj.voice
+		const speakChunk = (index: number) => {
+			if (session !== sessionRef.current) return
+			if (index >= chunks.length) {
+				finish()
+				return
+			}
+
+			const utterance = new SpeechSynthesisUtterance(chunks[index])
+			if (selectedVoiceObj) {
+				utterance.voice = selectedVoiceObj.voice
+				utterance.lang = selectedVoiceObj.lang
+			}
+			utterance.rate = rate[0]
+			utterance.pitch = pitch[0]
+			utterance.volume = volume[0]
+
+			utterance.onstart = () => {
+				if (session !== sessionRef.current) return
+				setIsPlaying(true)
+				setProgress({ index, total: chunks.length })
+			}
+			utterance.onend = () => speakChunk(index + 1)
+			utterance.onerror = event => {
+				if (session !== sessionRef.current) return
+				const message = speechErrorMessage(event.error)
+				if (!message) return
+				sessionRef.current += 1
+				setError(message)
+				finish()
+			}
+
+			utteranceRef.current = utterance
+			speechSynthesis.speak(utterance)
 		}
 
-		utterance.rate = rate[0]
-		utterance.pitch = pitch[0]
-		utterance.volume = volume[0]
+		// Кнопку переключаем сразу: onstart у некоторых голосов приходит с
+		// задержкой, и повторное нажатие запускало чтение заново.
+		setIsPlaying(true)
+		setIsPaused(false)
+		setProgress({ index: 0, total: chunks.length })
+		speakChunk(0)
 
-		utterance.onstart = () => {
-			setIsPlaying(true)
-			setIsPaused(false)
-		}
-
-		utterance.onend = () => {
-			setIsPlaying(false)
-			setIsPaused(false)
-			setCurrentUtterance(null)
-		}
-
-		utterance.onerror = () => {
-			setIsPlaying(false)
-			setIsPaused(false)
-			setCurrentUtterance(null)
-			console.error('Ошибка при воспроизведении речи')
-		}
-
-		setCurrentUtterance(utterance)
-		speechSynthesis.speak(utterance)
-
-		// Add to history
 		addToHistory(text, selectedVoice, rate[0], pitch[0])
-	}, [text, voices, selectedVoice, rate, pitch, volume, addToHistory])
+	}, [
+		text,
+		supported,
+		voices,
+		selectedVoice,
+		rate,
+		pitch,
+		volume,
+		addToHistory,
+		finish
+	])
 
 	const pause = useCallback(() => {
 		if (speechSynthesis.speaking && !speechSynthesis.paused) {
@@ -259,11 +327,10 @@ export default function TextToSpeechPage() {
 	}, [])
 
 	const stop = useCallback(() => {
+		sessionRef.current += 1
 		speechSynthesis.cancel()
-		setIsPlaying(false)
-		setIsPaused(false)
-		setCurrentUtterance(null)
-	}, [])
+		finish()
+	}, [finish])
 
 	const exportText = useCallback(() => {
 		const blob = new Blob([text], { type: 'text/plain' })
@@ -295,8 +362,10 @@ export default function TextToSpeechPage() {
 		)
 	}
 
-	const voicesByLanguage = getVoicesByLanguage()
+	const voicesByLanguage = groupVoicesByLanguage(voices)
 	const selectedVoiceObj = voices.find(v => v.name === selectedVoice)
+	const mismatchHint = voiceMismatchHint(text, selectedVoiceObj?.lang)
+	const noVoices = supported && voicesChecked && voices.length === 0
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
@@ -305,31 +374,38 @@ export default function TextToSpeechPage() {
 				    «играть» раньше была кругом 48×48 справа от поля ввода — она
 				    кричала громче самого текста. */}
 				<div className={toolBar}>
-					<div className='flex items-center gap-0.5'>
+					{/* Главное действие подписано словом. Раньше это была серая
+					    иконка ▶ 32×32 в углу полосы, и её не находили: казалось,
+					    что инструмент ничего не делает. */}
+					<div className='flex items-center gap-1'>
 						{!isPlaying ? (
 							<Button
-								size='icon'
-								variant='ghost'
+								size='sm'
 								onClick={speak}
-								disabled={!text.trim()}
-								title='Прочитать вслух'
-								className={toolIconButton}
+								disabled={!text.trim() || !supported}
+								className='cursor-pointer gap-1.5'
 							>
 								<Play className='h-4 w-4' />
+								Слушать
 							</Button>
 						) : (
 							<>
 								<Button
-									size='icon'
-									variant='ghost'
+									size='sm'
+									variant='outline'
 									onClick={isPaused ? resume : pause}
-									title={isPaused ? 'Продолжить' : 'Пауза'}
-									className={toolIconButton}
+									className='cursor-pointer gap-1.5'
 								>
 									{isPaused ? (
-										<Play className='h-4 w-4' />
+										<>
+											<Play className='h-4 w-4' />
+											Дальше
+										</>
 									) : (
-										<Pause className='h-4 w-4' />
+										<>
+											<Pause className='h-4 w-4' />
+											Пауза
+										</>
 									)}
 								</Button>
 								<Button
@@ -337,6 +413,7 @@ export default function TextToSpeechPage() {
 									variant='ghost'
 									onClick={stop}
 									title='Остановить'
+									aria-label='Остановить'
 									className={toolIconButton}
 								>
 									<Square className='h-4 w-4' />
@@ -345,8 +422,10 @@ export default function TextToSpeechPage() {
 						)}
 					</div>
 
-					<span className='text-sm text-muted-foreground'>
-						{text.length} / 5000
+					<span className='text-sm text-muted-foreground tabular-nums'>
+						{progress && progress.total > 1
+							? `фрагмент ${progress.index + 1} из ${progress.total}`
+							: `${text.length} / 5000`}
 					</span>
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
@@ -391,11 +470,24 @@ export default function TextToSpeechPage() {
 					ref={textareaRef}
 					value={text}
 					onChange={e => setText(e.target.value)}
-					placeholder='Введите текст для озвучивания'
+					placeholder='Вставьте текст и нажмите «Слушать». Или выберите пример внизу.'
 					maxLength={5000}
 					aria-label='Текст для озвучивания'
 					className='min-h-[10rem] resize-none rounded-none border-0 px-5 py-6 text-base leading-relaxed focus-visible:ring-0 sm:px-6'
 				/>
+
+				{(!supported || noVoices || error || mismatchHint) && (
+					<div
+						role='status'
+						className='border-t bg-amber-500/10 px-5 py-3 text-sm text-amber-700 sm:px-6 dark:text-amber-300'
+					>
+						{!supported
+							? 'Этот браузер не умеет читать текст вслух. Откройте страницу в Chrome, Яндекс Браузере, Edge или Safari. Во встроенном браузере Telegram и ВКонтакте озвучка часто отключена.'
+							: noVoices
+								? 'Браузер не нашёл в системе ни одного голоса. Добавьте голос в настройках речи операционной системы и перезагрузите страницу.'
+								: error || mismatchHint}
+					</div>
+				)}
 
 				{/* Полоса голоса и его настроек. */}
 				<div className={toolFooterBar}>
@@ -404,14 +496,20 @@ export default function TextToSpeechPage() {
 						<ToolSelect
 							value={selectedVoice}
 							onChange={event => setSelectedVoice(event.target.value)}
+							disabled={voices.length === 0}
 							className='max-w-[16rem]'
 						>
-							{Object.entries(voicesByLanguage).map(([lang, langVoices]) => (
-								<optgroup key={lang} label={lang.toUpperCase()}>
+							{voices.length === 0 && (
+								<option value=''>
+									{noVoices || !supported ? 'нет голосов' : 'загружаем…'}
+								</option>
+							)}
+							{voicesByLanguage.map(([lang, langVoices]) => (
+								<optgroup key={lang} label={lang}>
 									{langVoices.map(voice => (
 										<option key={voice.name} value={voice.name}>
 											{voice.name} ({voice.lang})
-											{voice.localService ? ' · локальный' : ''}
+											{voice.localService ? ' · на устройстве' : ' · онлайн'}
 										</option>
 									))}
 								</optgroup>
