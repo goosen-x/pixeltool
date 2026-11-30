@@ -40,6 +40,77 @@ function ruleset(wholePage: boolean): Record<string, unknown> {
 	}
 }
 
+/**
+ * HTMLHint пишет замечания по-английски, а интерфейс русский. Переводим по
+ * шаблонам его сообщений (htmlhint/dist/core/rules/*.js); незнакомое сообщение
+ * остаётся как есть, чтобы не потерять его при обновлении библиотеки.
+ */
+const TRANSLATIONS: [RegExp, (...groups: string[]) => string][] = [
+	[
+		/^The html element name of \[ (.+) \] must be in lowercase\.$/,
+		tag => `Имя тега ${tag} нужно писать строчными буквами.`
+	],
+	[
+		/^The attribute name of \[ (.+) \] must be in lowercase\.$/,
+		attr => `Имя атрибута ${attr} нужно писать строчными буквами.`
+	],
+	[
+		/^The value of attribute \[ (.+) \] must be in double quotes\.$/,
+		attr => `Значение атрибута ${attr} нужно взять в двойные кавычки.`
+	],
+	[
+		/^Duplicate of attribute name \[ (.+) \] was found\.$/,
+		attr => `Атрибут ${attr} указан дважды.`
+	],
+	[
+		/^Tag must be paired, missing: \[ (.+) \], (?:start|open) tag match failed \[ (.+) \] on line (\d+)\.$/,
+		(missing, open, line) =>
+			`Тег ${open} в строке ${line} не закрыт: не хватает ${missing}.`
+	],
+	[
+		/^Tag must be paired, no start tag: \[ (.+) \]$/,
+		tag => `Лишний закрывающий тег ${tag}: открывающего для него нет.`
+	],
+	[
+		/^Special characters must be escaped : \[ (.+) \]\.$/,
+		char =>
+			`Символ ${char} нужно экранировать: < пишется как &lt;, & как &amp;.`
+	],
+	[
+		/^The id value \[ (.+) \] must be unique\.$/,
+		id => `id «${id}» повторяется, а должен быть уникальным.`
+	],
+	[
+		/^The attribute \[ (.+) \] of the tag \[ (.+) \] must have a value\.$/,
+		(attr, tag) => `У тега <${tag}> пустой атрибут ${attr}.`
+	],
+	[
+		/^An alt attribute must be present on <img> elements\.$/,
+		() => 'У <img> нет атрибута alt.'
+	],
+	[
+		/^The alt attribute of (.+) must have a value\.$/,
+		selector => `У ${selector} должен быть заполнен alt.`
+	],
+	[
+		/^Doctype must be declared before any non-comment content\.$/,
+		() => 'В начале страницы нет <!DOCTYPE html>.'
+	],
+	[/^<title><\/title> must not be empty\.$/, () => 'Тег <title> пустой.'],
+	[
+		/^<title> must be present in <head> tag\.$/,
+		() => 'В <head> нет тега <title>.'
+	]
+]
+
+export function translateLintMessage(message: string): string {
+	for (const [pattern, render] of TRANSLATIONS) {
+		const match = message.match(pattern)
+		if (match) return render(...match.slice(1))
+	}
+	return message
+}
+
 export function lintHtml(html: string): LintMessage[] {
 	if (!html.trim()) return []
 
@@ -53,7 +124,7 @@ export function lintHtml(html: string): LintMessage[] {
 			severity: (item.type === 'error' ? 'error' : 'warning') as
 				| 'error'
 				| 'warning',
-			message: item.message,
+			message: translateLintMessage(item.message),
 			line: item.line,
 			col: item.col,
 			link: item.rule.link

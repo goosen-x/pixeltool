@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useMemo, useRef } from 'react'
 import { HtmlAnalysis } from './HtmlAnalysis'
 import { HtmlCheckerSeo } from './HtmlCheckerSeo'
 import { Textarea } from '@/components/ui/textarea'
@@ -8,26 +8,31 @@ import { Card } from '@/components/ui/card'
 import { Trash2 } from 'lucide-react'
 import { toolBar, toolIconButton, toolPill } from '@/lib/ui/tool-pill'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Slider } from '@/components/ui/slider'
 import {
 	ChevronRight,
 	ChevronDown,
-	Search,
-	FileCode,
 	AlertTriangle,
 	CheckCircle2,
 	XCircle,
 	Info,
-	Layers,
-	Upload,
-	Globe
+	Upload
 } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+import { looksLikeWholePage } from '@/lib/html-analysis/analyze'
+import {
+	allPaths,
+	buildHtmlTree,
+	nodeMatches,
+	pathsWithMatches,
+	treeStatistics,
+	type TreeNode,
+	type TreeStatistics
+} from '@/lib/html-analysis/tree'
 
 const EXAMPLE_HTML = `<!DOCTYPE html>
 <html class="page" lang="ru">
@@ -72,19 +77,6 @@ const EXAMPLE_HTML = `<!DOCTYPE html>
 </body>
 </html>`
 
-interface TreeNode {
-	tag: string
-	originalTag: string
-	classes: string[]
-	id?: string
-	children: TreeNode[]
-	level: number
-	text?: string
-	path: string
-	isHighlighted?: boolean
-	highlightColor?: string
-}
-
 interface HeadingInfo {
 	level: number
 	tag: string
@@ -101,24 +93,6 @@ interface HeadingAnalysis {
 	isWholePage: boolean
 }
 
-interface Statistics {
-	totalElements: number
-	maxDepth: number
-	elementCounts: Record<string, number>
-	classCount: number
-	idCount: number
-}
-
-const WHOLE_PAGE_MARKERS = ['META', 'TITLE', 'LINK']
-const SKIPPED_TAGS = [
-	'SCRIPT',
-	'META',
-	'TITLE',
-	'LINK',
-	'NOSCRIPT',
-	'BR',
-	'STYLE'
-]
 const HIGHLIGHT_COLORS = [
 	'#00ffff',
 	'#00ff00',
@@ -132,7 +106,7 @@ type SourceMode = 'paste' | 'url' | 'file'
 
 export default function HTMLTreePage() {
 	const [htmlInput, setHtmlInput] = useState('')
-	const [treeData, setTreeData] = useState<TreeNode | null>(null)
+	const [treeData, setTreeData] = useState<TreeNode[] | null>(null)
 	const fileInputRef = useRef<HTMLInputElement>(null)
 	const [urlValue, setUrlValue] = useState('')
 	const [isFetchingUrl, setIsFetchingUrl] = useState(false)
@@ -173,112 +147,76 @@ export default function HTMLTreePage() {
 	}, [])
 	const [headingAnalysis, setHeadingAnalysis] =
 		useState<HeadingAnalysis | null>(null)
-	const [statistics, setStatistics] = useState<Statistics | null>(null)
+	const [statistics, setStatistics] = useState<TreeStatistics | null>(null)
 	const [searchQuery, setSearchQuery] = useState('')
 	const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set())
 	const [expandAll, setExpandAll] = useState(false)
-	const [maxVisibleDepth, setMaxVisibleDepth] = useState(10)
+	// null — показывать все уровни. Раньше по умолчанию стояло 10, и на реальных
+	// страницах (вложенность 15–25) всё глубже молча пропадало из дерева.
+	const [maxVisibleDepth, setMaxVisibleDepth] = useState<number | null>(null)
 	const [classHighlights, setClassHighlights] = useState<Map<string, string>>(
 		new Map()
 	)
-	const analyzeHeadings = useCallback((doc: Document): HeadingAnalysis => {
-		const headingTags = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']
-		const headings: HeadingInfo[] = []
-		const issues: string[] = []
-		const warnings: string[] = []
+	const analyzeHeadings = useCallback(
+		(doc: Document, isWholePage: boolean): HeadingAnalysis => {
+			const headingTags = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']
+			const headings: HeadingInfo[] = []
+			const issues: string[] = []
+			const warnings: string[] = []
 
-		// Check if it's a whole page
-		const isWholePage = WHOLE_PAGE_MARKERS.some(
-			tag => doc.querySelector(tag.toLowerCase()) !== null
-		)
-
-		// Единый запрос по всем тегам сразу — querySelectorAll возвращает узлы в
-		// порядке документа, поэтому заголовки идут деревом (H3 сразу за своим H2),
-		// а не сгруппированными по уровню.
-		doc.querySelectorAll(headingTags.join(',')).forEach(el => {
-			const tag = el.tagName.toLowerCase()
-			headings.push({
-				level: parseInt(tag[1]),
-				tag: tag.toUpperCase(),
-				text: el.textContent?.trim() || '',
-				position: headings.length
+			// Единый запрос по всем тегам сразу — querySelectorAll возвращает узлы в
+			// порядке документа, поэтому заголовки идут деревом (H3 сразу за своим H2),
+			// а не сгруппированными по уровню.
+			doc.querySelectorAll(headingTags.join(',')).forEach(el => {
+				const tag = el.tagName.toLowerCase()
+				headings.push({
+					level: parseInt(tag[1]),
+					tag: tag.toUpperCase(),
+					text: el.textContent?.trim() || '',
+					position: headings.length
+				})
 			})
-		})
 
-		// Check H1
-		const h1Count = headings.filter(h => h.level === 1).length
-		const hasH1 = h1Count > 0
+			// Check H1
+			const h1Count = headings.filter(h => h.level === 1).length
+			const hasH1 = h1Count > 0
 
-		if (isWholePage && !hasH1) {
-			issues.push('❌ Полная страница должна содержать заголовок H1')
-		} else if (!hasH1) {
-			warnings.push('⚠️ Рекомендуется добавить заголовок H1')
-		}
-
-		if (h1Count > 1) {
-			warnings.push(`⚠️ Найдено ${h1Count} заголовков H1 (рекомендуется один)`)
-		}
-
-		// Check heading hierarchy
-		for (let i = 1; i < headings.length; i++) {
-			const prev = headings[i - 1]
-			const current = headings[i]
-			const levelDiff = current.level - prev.level
-
-			if (levelDiff > 1) {
-				warnings.push(
-					`⚠️ Пропущен уровень: ${prev.tag} → ${current.tag} (позиция ${i + 1})`
-				)
+			if (isWholePage && !hasH1) {
+				issues.push('У страницы нет заголовка H1')
+			} else if (!hasH1) {
+				warnings.push('Нет заголовка H1')
 			}
-		}
 
-		// Check if headings exist for content pages
-		if (headings.length === 0 && isWholePage) {
-			issues.push('❌ На странице нет заголовков')
-		}
+			if (h1Count > 1) {
+				warnings.push(`Заголовков H1: ${h1Count}, а обычно он один`)
+			}
 
-		return {
-			headings,
-			hasH1,
-			h1Count,
-			issues,
-			warnings,
-			isWholePage
-		}
-	}, [])
+			// Check heading hierarchy
+			for (let i = 1; i < headings.length; i++) {
+				const prev = headings[i - 1]
+				const current = headings[i]
+				const levelDiff = current.level - prev.level
 
-	const calculateStatistics = useCallback((node: TreeNode): Statistics => {
-		const elementCounts: Record<string, number> = {}
-		let totalElements = 0
-		let maxDepth = 0
-		let classCount = 0
-		let idCount = 0
+				if (levelDiff > 1) {
+					warnings.push(
+						`Пропущен уровень: ${prev.tag} → ${current.tag} («${current.text.slice(0, 40)}»)`
+					)
+				}
+			}
 
-		const traverse = (n: TreeNode) => {
-			totalElements++
-			elementCounts[n.originalTag] = (elementCounts[n.originalTag] || 0) + 1
-			maxDepth = Math.max(maxDepth, n.level)
-			classCount += n.classes.length
-			if (n.id) idCount++
-			n.children.forEach(traverse)
-		}
+			// Check if headings exist for content pages
+			if (headings.length === 0 && isWholePage) {
+				issues.push('На странице нет ни одного заголовка')
+			}
 
-		traverse(node)
-
-		return {
-			totalElements,
-			maxDepth,
-			elementCounts,
-			classCount,
-			idCount
-		}
-	}, [])
-
-	const getTagClass = useCallback(
-		(code: string, tagName: string = 'body'): string[] => {
-			const regexp = new RegExp(`<${tagName}[^>]*class="([^"]*)"`)
-			const result = code.match(regexp)
-			return result ? result[1].split(' ').filter(Boolean) : []
+			return {
+				headings,
+				hasH1,
+				h1Count,
+				issues,
+				warnings,
+				isWholePage
+			}
 		},
 		[]
 	)
@@ -286,111 +224,38 @@ export default function HTMLTreePage() {
 	const parseHTML = useCallback(
 		(htmlString: string) => {
 			try {
-				const parser = new DOMParser()
-				const doc = parser.parseFromString(htmlString, 'text/html')
+				const doc = new DOMParser().parseFromString(htmlString, 'text/html')
+				setHeadingAnalysis(analyzeHeadings(doc, looksLikeWholePage(htmlString)))
 
-				// Analyze headings first
-				const headingAnalysis = analyzeHeadings(doc)
-				setHeadingAnalysis(headingAnalysis)
-
-				// Get HTML and BODY classes
-				const htmlClasses = getTagClass(htmlString, 'html')
-				const bodyClasses = getTagClass(htmlString, 'body')
-
-				const buildTree = (
-					element: Element,
-					level: number = 1,
-					path: string = '0'
-				): TreeNode | null => {
-					// Skip certain tags
-					if (SKIPPED_TAGS.includes(element.tagName)) {
-						return null
-					}
-
-					const classes = Array.from(element.classList)
-					const id = element.id || undefined
-
-					// Determine display tag name
-					let displayTag = element.tagName.toLowerCase()
-					const originalTag = displayTag
-
-					if (headingAnalysis.isWholePage) {
-						if (level === 1 && element === doc.documentElement) {
-							displayTag = 'html'
-						} else if (level === 2 && element === doc.body) {
-							displayTag = 'body'
-						}
-					}
-
-					const children: TreeNode[] = []
-					let childIndex = 0
-					Array.from(element.children).forEach(child => {
-						const childNode = buildTree(
-							child,
-							level + 1,
-							`${path}-${childIndex}`
-						)
-						if (childNode) {
-							children.push(childNode)
-							childIndex++
-						}
-					})
-
-					return {
-						tag: displayTag,
-						originalTag,
-						classes:
-							level === 1 && headingAnalysis.isWholePage
-								? htmlClasses
-								: level === 2 && headingAnalysis.isWholePage
-									? bodyClasses
-									: classes,
-						id,
-						children,
-						level,
-						text: element.textContent?.substring(0, 50),
-						path
-					}
-				}
-
-				let rootElement: Element
-				if (headingAnalysis.isWholePage && doc.documentElement) {
-					rootElement = doc.documentElement
-				} else if (doc.body.firstElementChild) {
-					rootElement = doc.body.firstElementChild
-				} else {
-					setTreeData(null)
+				const roots = buildHtmlTree(htmlString)
+				if (roots.length === 0) {
+					setTreeData([])
 					setStatistics(null)
 					return
 				}
+				setTreeData(roots)
+				setStatistics(treeStatistics(roots))
+				setMaxVisibleDepth(null)
 
-				const tree = buildTree(rootElement)
-				if (tree) {
-					setTreeData(tree)
-					const stats = calculateStatistics(tree)
-					setStatistics(stats)
-
-					// Initialize expanded state for first level nodes
-					if (!expandAll) {
-						const initialExpanded = new Set<string>()
-						initialExpanded.add(tree.path) // Always expand root
-						tree.children.forEach(child => {
-							initialExpanded.add(child.path) // Expand first level
-						})
-						setExpandedNodes(initialExpanded)
-					}
-
-					toast.success('HTML успешно разобран')
+				// Раскрыты корни и их прямые дети, глубже — по клику.
+				// Без тоста об успехе: разбор идёт на каждую нажатую клавишу.
+				if (!expandAll) {
+					const initialExpanded = new Set<string>()
+					roots.forEach(root => {
+						initialExpanded.add(root.path)
+						root.children.forEach(child => initialExpanded.add(child.path))
+					})
+					setExpandedNodes(initialExpanded)
 				}
 			} catch (error) {
 				console.error('Error parsing HTML:', error)
-				toast.error('Ошибка разбора HTML')
+				toast.error('Не получилось разобрать HTML')
 				setTreeData(null)
 				setHeadingAnalysis(null)
 				setStatistics(null)
 			}
 		},
-		[analyzeHeadings, calculateStatistics, getTagClass, expandAll]
+		[analyzeHeadings, expandAll]
 	)
 
 	const handleInputChange = useCallback(
@@ -412,17 +277,9 @@ export default function HTMLTreePage() {
 			if (expandAll) {
 				// When expandAll is true, first click should collapse this specific node
 				setExpandAll(false)
-				const newExpanded = new Set(expandedNodes)
-				// Add all other expanded nodes except this one
-				const allPaths = new Set<string>()
-				const collectPaths = (node: TreeNode) => {
-					if (node.path !== path) {
-						allPaths.add(node.path)
-					}
-					node.children.forEach(collectPaths)
-				}
-				if (treeData) collectPaths(treeData)
-				setExpandedNodes(allPaths)
+				const rest = allPaths(treeData ?? [])
+				rest.delete(path)
+				setExpandedNodes(rest)
 			} else {
 				const newExpanded = new Set(expandedNodes)
 				if (newExpanded.has(path)) {
@@ -453,37 +310,33 @@ export default function HTMLTreePage() {
 		[classHighlights]
 	)
 
-	const matchesSearch = useCallback(
-		(node: TreeNode): boolean => {
-			if (!searchQuery) return true
-			const query = searchQuery.toLowerCase()
-			return (
-				node.tag.toLowerCase().includes(query) ||
-				node.classes.some(c => c.toLowerCase().includes(query)) ||
-				node.id?.toLowerCase().includes(query) ||
-				false
-			)
-		},
-		[searchQuery]
+	// Узлы, в поддереве которых есть совпадение: их показываем и раскрываем,
+	// чтобы найденный элемент был виден на любой глубине.
+	const searchPaths = useMemo(
+		() =>
+			searchQuery.trim() && treeData
+				? pathsWithMatches(treeData, searchQuery)
+				: null,
+		[searchQuery, treeData]
 	)
+	const depthLimit = maxVisibleDepth ?? statistics?.maxDepth ?? 1
 
 	const renderTree = useCallback(
 		(node: TreeNode, currentDepth: number = 1): React.ReactElement | null => {
-			if (currentDepth > maxVisibleDepth) return null
+			if (currentDepth > depthLimit) return null
+			if (searchPaths && !searchPaths.has(node.path)) return null
 
 			const hasChildren = node.children.length > 0
-			const isExpanded = expandAll ? true : expandedNodes.has(node.path)
-			const matches = matchesSearch(node)
-
-			if (!matches && !node.children.some(child => matchesSearch(child)))
-				return null
+			const isExpanded =
+				expandAll || searchPaths !== null || expandedNodes.has(node.path)
+			const matches = searchPaths !== null && nodeMatches(node, searchQuery)
 
 			return (
 				<div key={node.path} className='select-none'>
 					<div
 						className={cn(
 							'flex items-center gap-2 py-1.5 px-2 rounded hover:bg-muted/50 cursor-pointer group',
-							matches && searchQuery && 'bg-yellow-100 dark:bg-yellow-900/20'
+							matches && 'bg-yellow-100 dark:bg-yellow-900/20'
 						)}
 						onClick={() => hasChildren && toggleNode(node.path)}
 					>
@@ -544,7 +397,7 @@ export default function HTMLTreePage() {
 					</div>
 
 					{hasChildren && isExpanded && (
-						<div className='ml-6 border-l-2 border-border/50 pl-2'>
+						<div className='ml-3 border-l-2 border-border/50 pl-1 sm:ml-6 sm:pl-2'>
 							{node.children.map(child => renderTree(child, currentDepth + 1))}
 						</div>
 					)}
@@ -552,10 +405,10 @@ export default function HTMLTreePage() {
 			)
 		},
 		[
-			maxVisibleDepth,
+			depthLimit,
+			searchPaths,
 			expandAll,
 			expandedNodes,
-			matchesSearch,
 			classHighlights,
 			searchQuery,
 			toggleNode,
@@ -698,7 +551,18 @@ export default function HTMLTreePage() {
 				)}
 			</Card>
 
-			{treeData && (
+			{treeData && treeData.length === 0 && (
+				<Alert className='mt-6'>
+					<Info className='h-4 w-4' />
+					<AlertTitle>Тегов не нашлось</AlertTitle>
+					<AlertDescription>
+						В тексте нет ни одного HTML-элемента. Вставьте разметку с тегами,
+						например &lt;p&gt;Текст&lt;/p&gt;, или нажмите «Пример».
+					</AlertDescription>
+				</Alert>
+			)}
+
+			{treeData && treeData.length > 0 && (
 				<div className='mt-6 space-y-8'>
 					{/* Единый отчёт: сводка анализа, затем дерево, заголовки и статистика */}
 					<HtmlAnalysis html={htmlInput} />
@@ -723,16 +587,16 @@ export default function HTMLTreePage() {
 								<label className='flex items-center gap-2 text-sm text-muted-foreground'>
 									глубина
 									<Slider
-										value={[maxVisibleDepth]}
+										value={[depthLimit]}
 										onValueChange={value => setMaxVisibleDepth(value[0])}
-										max={statistics?.maxDepth || 10}
+										max={statistics?.maxDepth || 1}
 										min={1}
 										step={1}
 										className='w-28 cursor-pointer'
 										aria-label='Максимальная глубина дерева'
 									/>
 									<span className='w-6 font-mono text-sm text-foreground tabular-nums'>
-										{maxVisibleDepth}
+										{depthLimit}
 									</span>
 								</label>
 
@@ -744,13 +608,7 @@ export default function HTMLTreePage() {
 											setExpandedNodes(new Set())
 										} else {
 											setExpandAll(true)
-											const allPaths = new Set<string>()
-											const collectAllPaths = (node: TreeNode) => {
-												allPaths.add(node.path)
-												node.children.forEach(collectAllPaths)
-											}
-											if (treeData) collectAllPaths(treeData)
-											setExpandedNodes(allPaths)
+											setExpandedNodes(allPaths(treeData ?? []))
 										}
 									}}
 									aria-pressed={expandAll}
@@ -779,7 +637,16 @@ export default function HTMLTreePage() {
 							<div className='mt-3'>
 								{/* Tree */}
 								<div className='border rounded-lg p-4 bg-muted/20 max-h-[600px] overflow-auto'>
-									{renderTree(treeData)}
+									{/* w-max: на глубоком дереве строки не сжимаются, а
+									    уходят в горизонтальную прокрутку. */}
+									<div className='w-max min-w-full'>
+										{treeData.map(root => renderTree(root))}
+									</div>
+									{searchPaths && searchPaths.size === 0 && (
+										<p className='text-sm text-muted-foreground'>
+											Ничего не нашлось по запросу «{searchQuery.trim()}»
+										</p>
+									)}
 								</div>
 							</div>
 						</div>
