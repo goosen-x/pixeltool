@@ -65,6 +65,14 @@ const EDGE_TEXTURE = [
 // Длину нормируем pathLength=100, долю показываем через strokeDashoffset.
 const GAUGE_ARC = 'M 10 100 A 90 90 0 0 1 190 100'
 
+// «2 раза», «5 раз», «22 раза».
+function timesWord(n: number) {
+	const mod10 = n % 10
+	const mod100 = n % 100
+	if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'раза'
+	return 'раз'
+}
+
 export default function CoinFlipPage() {
 	const widget = getWidgetById('coin-flip')!
 	const [isFlipping, setIsFlipping] = useState(false)
@@ -88,16 +96,30 @@ export default function CoinFlipPage() {
 
 	useEffect(() => {
 		// Load history from localStorage
-		const savedHistory = localStorage.getItem('coinFlipHistory')
-		if (savedHistory) {
-			const parsed = JSON.parse(savedHistory).map((item: any) => ({
-				...item,
-				timestamp: new Date(item.timestamp)
-			}))
+		// Битая запись в localStorage не должна ронять страницу: просто
+		// начинаем историю заново.
+		try {
+			const savedHistory = localStorage.getItem('coinFlipHistory')
+			if (!savedHistory) return
+			const raw: unknown = JSON.parse(savedHistory)
+			if (!Array.isArray(raw)) throw new Error('bad history')
+			type Stored = Partial<Record<keyof FlipResult, unknown>>
+			const parsed: FlipResult[] = (raw as Stored[])
+				.filter(
+					item => item && (item.result === 'heads' || item.result === 'tails')
+				)
+				.map(item => ({
+					id: String(item.id ?? crypto.randomUUID()),
+					result: item.result as FlipResult['result'],
+					timestamp: new Date(String(item.timestamp)),
+					coinType: String(item.coinType ?? selectedCoin.name)
+				}))
 			setFlipHistory(parsed)
 			updateCounts(parsed)
+		} catch {
+			localStorage.removeItem('coinFlipHistory')
 		}
-	}, [updateCounts])
+	}, [updateCounts, selectedCoin.name])
 
 	const flipCoin = useCallback(() => {
 		if (isFlipping) return
@@ -210,10 +232,15 @@ export default function CoinFlipPage() {
 		flipHistory.length > 0
 			? Math.round((headsCount / flipHistory.length) * 100)
 			: 50
-	const tailsPercentage =
-		flipHistory.length > 0
-			? Math.round((tailsCount / flipHistory.length) * 100)
-			: 50
+	// Остаток до 100, чтобы округление не давало в сумме 101%.
+	const tailsPercentage = 100 - headsPercentage
+
+	// Текущая серия: сколько раз подряд выпала последняя сторона.
+	let streak = 0
+	for (const flip of flipHistory) {
+		if (flip.result !== flipHistory[0].result) break
+		streak++
+	}
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
@@ -316,9 +343,18 @@ export default function CoinFlipPage() {
 							flipHistory.length === 0 ? ' hidden md:block' : ''
 						}`}
 					>
+						{flipHistory.length === 0 && (
+							<p className='flex h-full items-center justify-center rounded-lg border border-dashed px-4 text-center text-sm text-muted-foreground'>
+								После первого броска здесь появятся счёт орлов и решек и
+								история бросков
+							</p>
+						)}
 						{flipHistory.length > 0 && (
 							<>
-								<svg viewBox='0 0 200 112' className='w-full'>
+								<svg
+									viewBox='0 0 200 112'
+									className='mx-auto w-full max-w-[14rem]'
+								>
 									<path
 										d={GAUGE_ARC}
 										fill='none'
@@ -358,6 +394,12 @@ export default function CoinFlipPage() {
 									</text>
 								</svg>
 
+								<p className='mt-1 text-center text-xs text-muted-foreground'>
+									Бросков: {flipHistory.length}
+									{streak > 1 &&
+										` · ${flipHistory[0].result === 'heads' ? 'орёл' : 'решка'} ${streak} ${timesWord(streak)} подряд`}
+								</p>
+
 								<div className='mt-3 flex items-center justify-between'>
 									<span className='text-xs uppercase tracking-wide text-muted-foreground'>
 										История
@@ -377,19 +419,23 @@ export default function CoinFlipPage() {
 									<table className='w-full text-sm'>
 										<thead className='sticky top-0 bg-card'>
 											<tr className='border-b text-xs uppercase tracking-wide text-muted-foreground'>
-												<th className='w-1/2 py-2 font-medium'>Орёл</th>
-												<th className='w-1/2 border-l py-2 font-medium'>
+												<th className='w-10 py-2 font-medium'>№</th>
+												<th className='border-l py-2 font-medium'>Орёл</th>
+												<th className='border-l py-2 font-medium'>
 													Решка
 												</th>
 											</tr>
 										</thead>
 										<tbody>
-											{flipHistory.map(flip => (
+											{flipHistory.map((flip, i) => (
 												<tr
 													key={flip.id}
 													className='border-b border-border/50 last:border-0'
 												>
-													<td className='h-8 text-center'>
+													<td className='h-8 text-center text-xs tabular-nums text-muted-foreground'>
+														{flipHistory.length - i}
+													</td>
+													<td className='h-8 border-l text-center'>
 														{flip.result === 'heads' && (
 															<span className='inline-block h-2.5 w-2.5 rounded-full bg-primary align-middle' />
 														)}
