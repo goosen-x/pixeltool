@@ -37,7 +37,7 @@ export const cssWidgets: Widget[] = [
 			'flexbox-generator'
 		],
 		difficulty: 'intermediate',
-		updatedAt: '2026-07-13',
+		updatedAt: '2026-12-01',
 		tags: ['css', 'clamp', 'адаптивный шрифт', 'fluid', 'typography'],
 		metaDescription:
 			'Соберите clamp() для адаптивного шрифта: укажите размеры на мобильном и десктопе, получите готовую строку CSS. Текст будет плавно расти вместе с экраном.',

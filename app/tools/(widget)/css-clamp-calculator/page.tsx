@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Copy, Check, RotateCcw } from 'lucide-react'
@@ -15,33 +15,43 @@ import {
 } from '@/lib/ui/tool-pill'
 import { ClampGuide } from './ClampGuide'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+import {
+	buildClamp,
+	clampAt,
+	CLAMP_DEFAULTS as DEFAULTS,
+	isZoomRisky,
+	validateClamp,
+	type ClampProperty as Property
+} from '@/lib/utils/css-clamp'
 
-type Property = 'font-size' | 'margin' | 'padding'
 type Unit = 'px' | 'rem'
 type Format = 'css' | 'tailwind'
 
 const PROPERTIES: Property[] = ['font-size', 'margin', 'padding']
 
-/** Значения по умолчанию: типовой шаг «16 → 24 на экранах 375 → 1440». */
-const DEFAULTS = { min: 16, max: 24, minViewport: 375, maxViewport: 1440 }
-
-/** Префиксы Tailwind для произвольных значений в квадратных скобках. */
-const TAILWIND_PREFIX: Record<Property, string> = {
-	'font-size': 'text',
-	margin: 'm',
-	padding: 'p'
+/** Ключи для style в React: дефисные имена он не принимает. */
+const STYLE_KEY: Record<Property, 'fontSize' | 'margin' | 'padding'> = {
+	'font-size': 'fontSize',
+	margin: 'margin',
+	padding: 'padding'
 }
 
 export default function ClampCalculatorPage() {
 	const [unit, setUnit] = useState<Unit>('rem')
 	const [format, setFormat] = useState<Format>('css')
 	const [property, setProperty] = useState<Property>('font-size')
-	const [minValue, setMinValue] = useState<number | ''>('')
-	const [maxValue, setMaxValue] = useState<number | ''>('')
-	const [minViewport, setMinViewport] = useState<number | ''>('')
-	const [maxViewport, setMaxViewport] = useState<number | ''>('')
-	const [copied, setCopied] = useState(false)
-	const [errors, setErrors] = useState<string[]>([])
+	// Стартуем сразу со значениями по умолчанию: раньше поля начинались
+	// пустыми, и до загрузки параметров из URL мелькала ошибка
+	// «Заполните все четыре значения», а в HTML страницы поля были пустыми.
+	const [minValue, setMinValue] = useState<number | ''>(DEFAULTS.min)
+	const [maxValue, setMaxValue] = useState<number | ''>(DEFAULTS.max)
+	const [minViewport, setMinViewport] = useState<number | ''>(
+		DEFAULTS.minViewport
+	)
+	const [maxViewport, setMaxViewport] = useState<number | ''>(
+		DEFAULTS.maxViewport
+	)
+	const [copied, setCopied] = useState<'ok' | 'fail' | false>(false)
 
 	const toRem = (value: number) => +(value / 16).toFixed(3)
 	const toPx = (value: number) => +(value * 16).toFixed(3)
@@ -53,63 +63,39 @@ export default function ClampCalculatorPage() {
 	const numMaxViewport =
 		typeof maxViewport === 'number' ? maxViewport : DEFAULTS.maxViewport
 
-	const variablePart =
-		(numMaxValue - numMinValue) / (numMaxViewport - numMinViewport)
-	const constant = parseFloat(
-		((numMaxValue - numMaxViewport * variablePart) / 16).toFixed(3)
-	)
-	const vwValue = parseFloat((100 * variablePart).toFixed(2))
-
-	const clampValue = `clamp(${toRem(numMinValue)}rem,${constant ? ` ${constant}rem +` : ''} ${vwValue}vw, ${toRem(numMaxValue)}rem)`
+	const clampInput = {
+		min: numMinValue,
+		max: numMaxValue,
+		minViewport: numMinViewport,
+		maxViewport: numMaxViewport
+	}
+	const clamp = buildClamp(clampInput)
 
 	// Когда минимум/максимум растут строго пропорционально ширине viewport,
 	// базовое значение формулы — ровно 0, и rem-слагаемое пропадает из вывода:
-	// получается чистый vw. Добавить «0rem +» косметически ничего не даст —
-	// роста от rem в этой точке действительно нет, значит нет и реакции на
-	// зум браузера (см. ClampGuide, «Почему нельзя писать только vw»).
-	const isPureVw = constant === 0
+	// получается чистый vw без реакции на зум браузера (см. ClampGuide).
+	const isPureVw = clamp.isPureVw
+	const zoomRisky =
+		property === 'font-size' && isZoomRisky(numMinValue, numMaxValue)
 
-	const cssResult = `${property}: ${clampValue};`
-	const tailwindResult = `${TAILWIND_PREFIX[property]}-[clamp(${toRem(numMinValue)}rem,_${constant ? `${constant}rem_+_` : ''}${vwValue}vw,_${toRem(numMaxValue)}rem)]`
-	const result = format === 'css' ? cssResult : tailwindResult
+	const result =
+		format === 'css' ? clamp.css(property) : clamp.tailwind(property)
 
-	const validate = useCallback(() => {
-		const newErrors: string[] = []
-
-		if (
-			typeof minViewport === 'number' &&
-			typeof maxViewport === 'number' &&
-			(minViewport < 0 || maxViewport < 1)
-		) {
-			newErrors.push('Ширина экрана не может быть отрицательной')
-		}
-		if (
-			typeof minValue === 'number' &&
-			typeof maxValue === 'number' &&
-			minValue >= maxValue
-		) {
-			newErrors.push('Минимальный размер должен быть меньше максимального')
-		}
-		if (
-			typeof minViewport === 'number' &&
-			typeof maxViewport === 'number' &&
-			minViewport >= maxViewport
-		) {
-			newErrors.push(
-				'Минимальная ширина экрана должна быть меньше максимальной'
-			)
-		}
-		if ([minValue, maxValue, minViewport, maxViewport].some(v => v === '')) {
-			newErrors.push('Заполните все четыре значения')
-		}
-
-		setErrors(newErrors)
-	}, [minValue, maxValue, minViewport, maxViewport])
+	const error = validateClamp({
+		min: minValue,
+		max: maxValue,
+		minViewport,
+		maxViewport
+	})
 
 	const copyResult = async () => {
-		await navigator.clipboard.writeText(result)
-		setCopied(true)
-		setTimeout(() => setCopied(false), 2000)
+		try {
+			await navigator.clipboard.writeText(result)
+			setCopied('ok')
+		} catch {
+			setCopied('fail')
+		}
+		setTimeout(() => setCopied(false), 4000)
 	}
 
 	const reset = () => {
@@ -141,12 +127,25 @@ export default function ClampCalculatorPage() {
 	const displayValue = (value: number | '') =>
 		value === '' ? '' : unit === 'px' ? value : toRem(value)
 
-	useEffect(() => {
-		validate()
-	}, [validate])
+	// Сначала читаем значения из ссылки, и только потом начинаем писать их
+	// обратно: иначе запись значений по умолчанию затёрла бы присланную ссылку.
+	const urlLoaded = useRef(false)
 
-	// Save to URL
 	useEffect(() => {
+		const params = new URLSearchParams(window.location.search)
+		const values = params.get('values')?.split(',').map(Number)
+
+		if (values && values.length === 4 && values.every(v => !isNaN(v))) {
+			setMinValue(values[0])
+			setMaxValue(values[1])
+			setMinViewport(values[2])
+			setMaxViewport(values[3])
+		}
+		urlLoaded.current = true
+	}, [])
+
+	useEffect(() => {
+		if (!urlLoaded.current) return
 		if ([minValue, maxValue, minViewport, maxViewport].some(v => v === ''))
 			return
 
@@ -157,24 +156,6 @@ export default function ClampCalculatorPage() {
 		)
 		window.history.replaceState({}, '', `?${params.toString()}`)
 	}, [minValue, maxValue, minViewport, maxViewport])
-
-	// Load from URL
-	useEffect(() => {
-		const params = new URLSearchParams(window.location.search)
-		const values = params.get('values')?.split(',').map(Number)
-
-		if (values && values.length === 4 && values.every(v => !isNaN(v))) {
-			setMinValue(values[0])
-			setMaxValue(values[1])
-			setMinViewport(values[2])
-			setMaxViewport(values[3])
-		} else {
-			setMinValue(DEFAULTS.min)
-			setMaxValue(DEFAULTS.max)
-			setMinViewport(DEFAULTS.minViewport)
-			setMaxViewport(DEFAULTS.maxViewport)
-		}
-	}, [])
 
 	// Демо-контейнер ресайзится мышью (CSS resize), но vw в реальном CSS
 	// реагирует на ширину БРАУЗЕРА, а не этого блока — ресайз ничего бы не
@@ -193,13 +174,7 @@ export default function ClampCalculatorPage() {
 		return () => observer.disconnect()
 	}, [])
 
-	const demoComputedPx = Math.min(
-		numMaxValue,
-		Math.max(
-			numMinValue,
-			numMinValue + variablePart * (demoWidth - numMinViewport)
-		)
-	)
+	const demoComputedPx = error ? numMinValue : clampAt(clampInput, demoWidth)
 
 	/** Поле-значение в формуле: подчёркнутая строка вместо коробки Input. */
 	const field = (
@@ -287,9 +262,9 @@ export default function ClampCalculatorPage() {
 						<span className='font-mono'>px</span>
 					</div>
 
-					{errors.length > 0 ? (
+					{error ? (
 						<p className='mt-10 text-center text-sm text-destructive'>
-							{errors[0]}
+							{error}
 						</p>
 					) : (
 						<>
@@ -304,12 +279,32 @@ export default function ClampCalculatorPage() {
 								<code className='font-mono text-sm break-all sm:text-base'>
 									{result}
 								</code>
-								{copied ? (
+								{copied === 'ok' ? (
 									<Check className='h-4 w-4 shrink-0 text-green-600 dark:text-green-400' />
 								) : (
 									<Copy className='h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground' />
 								)}
 							</button>
+
+							<p className='mt-3 text-center text-xs text-muted-foreground'>
+								{copied === 'fail'
+									? 'Браузер не дал скопировать: выделите строку и нажмите Ctrl+C'
+									: 'Нажмите на строку, чтобы скопировать. Результат всегда в rem (1rem = 16px), даже при вводе в px: так текст растёт вместе с настройкой шрифта в браузере.'}
+							</p>
+
+							{zoomRisky && !isPureVw && (
+								<p className='mt-4 text-center text-sm text-amber-600 dark:text-amber-500'>
+									Максимум больше минимума в{' '}
+									{String(+(numMaxValue / numMinValue).toFixed(1)).replace(
+										'.',
+										','
+									)}{' '}
+									раза. При разнице больше чем в 2,5 раза текст на широком
+									экране может не увеличиться вдвое при зуме 200%, а это
+									нарушение WCAG 1.4.4. Поднимите минимум или уменьшите
+									максимум.
+								</p>
+							)}
 
 							{isPureVw && (
 								<p className='mt-4 text-center text-sm text-amber-600 dark:text-amber-500'>
@@ -387,7 +382,7 @@ export default function ClampCalculatorPage() {
 				>
 					<p
 						className='leading-relaxed'
-						style={{ [property]: `${demoComputedPx}px` }}
+						style={{ [STYLE_KEY[property]]: `${demoComputedPx}px` }}
 					>
 						Этот текст меняет размер вместе с шириной блока
 					</p>
