@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Dices, RotateCcw, Copy, Check } from 'lucide-react'
@@ -17,6 +17,7 @@ import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { DiceRollerSeo } from './DiceRollerSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+import { computeStats, rollDice as generateRoll } from './dice'
 
 interface DiceResult {
 	id: string
@@ -26,122 +27,82 @@ interface DiceResult {
 	diceCount: number
 }
 
-interface Statistics {
-	totalRolls: number
-	totalSum: number
-	average: number
-	distribution: Record<number, number>
-	doubles: number
-	triples: number
-	totalDiceRolled: number
-}
-
-// Dice symbols removed - using DiceFace component instead
+const STORAGE_KEY = 'diceRollHistory'
+const ANIMATION_MS = 600
+const VISIBLE_HISTORY = 12
 
 export default function DiceRollerPage() {
 	const widget = getWidgetById('dice-roller')!
 	const [diceCount, setDiceCount] = useState(2)
 	const [isRolling, setIsRolling] = useState(false)
+	const rollingRef = useRef(false)
 	const [currentRoll, setCurrentRoll] = useState<number[]>([])
 	const [rollHistory, setRollHistory] = useState<DiceResult[]>([])
-	const [statistics, setStatistics] = useState<Statistics>({
-		totalRolls: 0,
-		totalSum: 0,
-		average: 0,
-		distribution: {},
-		doubles: 0,
-		triples: 0,
-		totalDiceRolled: 0
-	})
+	const statistics = useMemo(() => computeStats(rollHistory), [rollHistory])
 	const [copiedText, setCopiedText] = useState(false)
 
-	const updateStatistics = useCallback((history: DiceResult[]) => {
-		const stats: Statistics = {
-			totalRolls: history.length,
-			totalSum: 0,
-			average: 0,
-			distribution: {},
-			doubles: 0,
-			triples: 0,
-			totalDiceRolled: 0
+	useEffect(() => {
+		try {
+			const saved = localStorage.getItem(STORAGE_KEY)
+			if (!saved) return
+			const parsed: unknown = JSON.parse(saved)
+			if (!Array.isArray(parsed)) return
+			const valid = parsed.filter(
+				(item): item is Omit<DiceResult, 'timestamp'> & { timestamp: string } =>
+					Array.isArray(item?.values) &&
+					item.values.length > 0 &&
+					item.values.every((v: unknown) =>
+						[1, 2, 3, 4, 5, 6].includes(v as number)
+					)
+			)
+			setRollHistory(
+				valid.map(item => ({
+					...item,
+					id: String(item.id ?? crypto.randomUUID()),
+					total: item.values.reduce((a, b) => a + b, 0),
+					timestamp: new Date(item.timestamp)
+				}))
+			)
+		} catch {
+			localStorage.removeItem(STORAGE_KEY)
 		}
-
-		let totalDiceRolled = 0
-
-		history.forEach(roll => {
-			stats.totalSum += roll.total
-			totalDiceRolled += roll.values.length
-
-			// Update distribution
-			roll.values.forEach(value => {
-				stats.distribution[value] = (stats.distribution[value] || 0) + 1
-			})
-
-			// Check for doubles/triples
-			const uniqueValues = new Set(roll.values)
-			if (roll.values.length === 2 && uniqueValues.size === 1) {
-				stats.doubles++
-			} else if (roll.values.length === 3 && uniqueValues.size === 1) {
-				stats.triples++
-			}
-		})
-
-		stats.average = stats.totalRolls > 0 ? stats.totalSum / stats.totalRolls : 0
-		// Store total dice rolled for percentage calculation
-		stats.totalDiceRolled = totalDiceRolled
-
-		setStatistics(stats)
 	}, [])
 
-	useEffect(() => {
-		// Load history from localStorage
-		const savedHistory = localStorage.getItem('diceRollHistory')
-		if (savedHistory) {
-			const parsed = JSON.parse(savedHistory).map((item: any) => ({
-				...item,
-				timestamp: new Date(item.timestamp)
-			}))
-			setRollHistory(parsed)
-			updateStatistics(parsed)
-		}
-	}, [updateStatistics])
+	// Старые грани на новом числе костей давали бы сумму, которая не
+	// совпадает с кубиками на экране. При смене числа результат сбрасывается.
+	const changeDiceCount = (num: number) => {
+		if (num === diceCount || rollingRef.current) return
+		setDiceCount(num)
+		setCurrentRoll([])
+	}
 
 	const rollDice = useCallback(() => {
-		if (isRolling) return
-
+		if (rollingRef.current) return
+		rollingRef.current = true
 		setIsRolling(true)
 
-		// Generate random values
-		const values: number[] = []
-		for (let i = 0; i < diceCount; i++) {
-			// Use crypto.getRandomValues for true randomness
-			const randomArray = new Uint32Array(1)
-			crypto.getRandomValues(randomArray)
-			const randomValue = (randomArray[0] % 6) + 1
-			values.push(randomValue)
-		}
+		const values = generateRoll(diceCount)
 
-		// Animate rolling
-		const animationDuration = 1000
+		// Пока кубики крутятся, на гранях мелькают случайные числа
 		const intervalDuration = 50
 		let elapsed = 0
 
 		const interval = setInterval(() => {
 			elapsed += intervalDuration
 
-			// Show random values during animation
-			const tempValues = Array.from(
-				{ length: diceCount },
-				() => Math.floor(Math.random() * 6) + 1
+			setCurrentRoll(
+				Array.from(
+					{ length: diceCount },
+					() => Math.floor(Math.random() * 6) + 1
+				)
 			)
-			setCurrentRoll(tempValues)
 
-			if (elapsed >= animationDuration) {
+			if (elapsed >= ANIMATION_MS) {
 				clearInterval(interval)
 				setCurrentRoll(values)
 				setIsRolling(false)
+				rollingRef.current = false
 
-				// Add to history
 				const result: DiceResult = {
 					id: crypto.randomUUID(),
 					values,
@@ -150,33 +111,52 @@ export default function DiceRollerPage() {
 					diceCount
 				}
 
-				const newHistory = [result, ...rollHistory].slice(0, 100)
-				setRollHistory(newHistory)
-				updateStatistics(newHistory)
-				localStorage.setItem('diceRollHistory', JSON.stringify(newHistory))
+				setRollHistory(prev => {
+					const next = [result, ...prev].slice(0, 100)
+					try {
+						localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+					} catch {}
+					return next
+				})
 			}
 		}, intervalDuration)
-	}, [isRolling, diceCount, rollHistory, updateStatistics])
+	}, [diceCount])
+
+	// Пробел бросает кости, если фокус не в поле ввода и не на кнопке
+	// (на кнопке пробел и так нажимает её).
+	useEffect(() => {
+		const onKey = (e: KeyboardEvent) => {
+			if (e.code !== 'Space' || e.repeat || e.metaKey || e.ctrlKey || e.altKey)
+				return
+			const el = e.target as HTMLElement | null
+			if (
+				el?.closest(
+					'input, textarea, select, button, a, [contenteditable="true"], [role="dialog"]'
+				)
+			)
+				return
+			e.preventDefault()
+			rollDice()
+		}
+		window.addEventListener('keydown', onKey)
+		return () => window.removeEventListener('keydown', onKey)
+	}, [rollDice])
 
 	const clearHistory = () => {
 		setRollHistory([])
-		setStatistics({
-			totalRolls: 0,
-			totalSum: 0,
-			average: 0,
-			distribution: {},
-			doubles: 0,
-			triples: 0,
-			totalDiceRolled: 0
-		})
-		localStorage.removeItem('diceRollHistory')
+		setCurrentRoll([])
+		localStorage.removeItem(STORAGE_KEY)
 	}
 
 	const copyResults = () => {
-		if (currentRoll.length === 0) return
+		if (currentRoll.length === 0 || isRolling) return
 
 		const total = currentRoll.reduce((a, b) => a + b, 0)
-		navigator.clipboard.writeText(`${currentRoll.join(', ')} = ${total}`)
+		navigator.clipboard.writeText(
+			currentRoll.length === 1
+				? String(total)
+				: `${currentRoll.join(' + ')} = ${total}`
+		)
 		setCopiedText(true)
 		setTimeout(() => setCopiedText(false), 2000)
 	}
@@ -220,7 +200,7 @@ export default function DiceRollerPage() {
 							<button
 								key={num}
 								type='button'
-								onClick={() => setDiceCount(num)}
+								onClick={() => changeDiceCount(num)}
 								aria-pressed={diceCount === num}
 								className={toolPill(diceCount === num, 'font-mono')}
 							>
@@ -274,7 +254,13 @@ export default function DiceRollerPage() {
 						)}
 					>
 						{Array.from({ length: diceCount }, (_, i) => (
-							<div key={i} className='relative'>
+							<div
+								key={i}
+								className={cn(
+									'relative transition-opacity',
+									currentRoll.length === 0 && 'opacity-40'
+								)}
+							>
 								<div className='w-20 h-20 perspective-1000'>
 									<motion.div
 										className='relative w-full h-full transform-style-3d'
@@ -294,7 +280,7 @@ export default function DiceRollerPage() {
 													: {}
 										}
 										transition={{
-											duration: isRolling ? 1 : 0.3,
+											duration: isRolling ? 0.6 : 0.3,
 											repeat: isRolling ? Infinity : 0,
 											ease: isRolling ? 'linear' : 'easeOut'
 										}}
@@ -359,9 +345,23 @@ export default function DiceRollerPage() {
 						))}
 					</div>
 
-					<p className='h-9 font-mono text-3xl tabular-nums'>
-						{currentRoll.length > 0 && !isRolling ? currentTotal : ''}
-					</p>
+					<div className='flex h-9 items-center' aria-live='polite'>
+						{currentRoll.length > 0 && !isRolling ? (
+							<p className='font-mono text-3xl tabular-nums'>
+								{diceCount > 1 && (
+									<span className='mr-2 text-base text-muted-foreground'>
+										сумма
+									</span>
+								)}
+								{currentTotal}
+							</p>
+						) : !isRolling ? (
+							<p className='text-sm text-muted-foreground'>
+								Нажмите «Бросить»
+								<span className='hidden sm:inline'> или пробел</span>
+							</p>
+						) : null}
+					</div>
 
 					<Button
 						onClick={rollDice}
@@ -372,6 +372,32 @@ export default function DiceRollerPage() {
 						{isRolling ? 'Бросаем…' : 'Бросить'}
 					</Button>
 				</div>
+
+				{rollHistory.length > 0 && (
+					<div className='border-t px-5 py-3 sm:px-6'>
+						<p className='mb-2 text-xs text-muted-foreground'>
+							Последние броски, новые слева
+						</p>
+						<ol className='flex flex-wrap gap-1.5'>
+							{rollHistory.slice(0, VISIBLE_HISTORY).map((roll, idx) => (
+								<li
+									key={roll.id}
+									title={roll.timestamp.toLocaleTimeString('ru-RU')}
+									className={cn(
+										'rounded-md border px-2 py-0.5 font-mono text-xs tabular-nums',
+										idx === 0 && !isRolling
+											? 'border-primary/60 text-foreground'
+											: 'text-muted-foreground'
+									)}
+								>
+									{roll.values.length > 1
+										? `${roll.values.join('+')}=${roll.total}`
+										: roll.total}
+								</li>
+							))}
+						</ol>
+					</div>
+				)}
 
 				{/* Полоса статистики: она копится по всем броскам и объясняет,
 				    насколько ровно ложатся грани. Раньше ради этого рисовалась
@@ -386,16 +412,16 @@ export default function DiceRollerPage() {
 								</span>
 							</span>
 							<span>
-								среднее{' '}
+								средняя сумма{' '}
 								<span className='font-mono text-foreground'>
-									{statistics.average.toFixed(1)}
+									{statistics.averageTotal.toFixed(1)}
 								</span>
 							</span>
-							{statistics.doubles > 0 && (
-								<span>
-									дублей{' '}
+							{statistics.sameFaces > 0 && (
+								<span title='Броски, где все кости показали одно и то же'>
+									все одинаковые{' '}
 									<span className='font-mono text-foreground'>
-										{statistics.doubles}
+										{statistics.sameFaces}
 									</span>
 								</span>
 							)}
@@ -404,8 +430,8 @@ export default function DiceRollerPage() {
 						<span className='flex flex-wrap items-center gap-3 sm:ml-auto'>
 							{[1, 2, 3, 4, 5, 6].map(value => {
 								const count = statistics.distribution[value] || 0
-								const share = statistics.totalDiceRolled
-									? Math.round((count / statistics.totalDiceRolled) * 100)
+								const share = statistics.totalDice
+									? Math.round((count / statistics.totalDice) * 100)
 									: 0
 								return (
 									<span
@@ -425,14 +451,20 @@ export default function DiceRollerPage() {
 
 			<div className='mt-6 space-y-3 text-sm text-muted-foreground'>
 				<p>
-					Грани выпадают по crypto.getRandomValues — источнику случайности
-					операционной системы. Тряска кубиков только показывает, что бросок
-					идёт, и на результат не влияет.
+					Число на каждой кости выбирает генератор случайных чисел браузера
+					(crypto.getRandomValues), тот же, что используют для паролей. Вращение
+					кубиков просто анимация, на результат оно не влияет.
 				</p>
 				<p>
-					Распределение по граням выравнивается медленно: на двадцати бросках
-					перекос в полтора раза — норма, а не поломка кубика. Ровные 16—17% на
-					каждой грани появляются на сотнях бросков.
+					Последние броски видны под кубиками и сохраняются в этом браузере, так
+					что после перезагрузки страницы ход игры не потеряется. Стереть их
+					можно круглой стрелкой справа вверху.
+				</p>
+				<p>
+					Проценты внизу показывают, как часто выпадала каждая грань. За
+					двадцать бросков одна грань легко выпадает в полтора раза чаще другой,
+					и с кубиком всё в порядке. Примерно по 17% на каждую получается только
+					после нескольких сотен бросков.
 				</p>
 			</div>
 
