@@ -15,6 +15,7 @@ import { getWidgetById } from '@/lib/constants/widgets'
 import {
 	CASES,
 	declineFullName,
+	expandFullName,
 	formatName,
 	splitFullName,
 	type FullName,
@@ -47,9 +48,9 @@ const EXAMPLES: FullName[] = [
 const EMPTY: FullName = { last: '', first: '', middle: '' }
 
 const FIELDS: { key: keyof FullName; label: string; placeholder: string }[] = [
-	{ key: 'last', label: 'Фамилия', placeholder: 'Иванова' },
-	{ key: 'first', label: 'Имя', placeholder: 'Мария' },
-	{ key: 'middle', label: 'Отчество', placeholder: 'Сергеевна' }
+	{ key: 'last', label: 'Фамилия', placeholder: 'например, Иванова' },
+	{ key: 'first', label: 'Имя', placeholder: 'например, Мария' },
+	{ key: 'middle', label: 'Отчество', placeholder: 'например, Сергеевна' }
 ]
 
 const inputClass =
@@ -65,10 +66,13 @@ export default function NameDeclensionPage() {
 
 	const isEmpty = !name.last.trim() && !name.first.trim() && !name.middle.trim()
 
+	// ФИО, набранное целиком в одно поле, склоняем как разложенное по полям
+	const parts = useMemo(() => expandFullName(name), [name])
+
 	const declined = useMemo(
 		() =>
-			declineFullName(name, genderMode === 'auto' ? undefined : genderMode),
-		[name, genderMode]
+			declineFullName(parts, genderMode === 'auto' ? undefined : genderMode),
+		[parts, genderMode]
 	)
 
 	const rows = CASES.map((c, i) => ({
@@ -183,6 +187,7 @@ export default function NameDeclensionPage() {
 								value={name[field.key]}
 								onChange={event => setField(field.key, event.target.value)}
 								onPaste={event => pasteField(field.key, event)}
+								onBlur={() => setName(expandFullName)}
 								placeholder={field.placeholder}
 								autoFocus={i === 0}
 								autoComplete='off'
@@ -193,8 +198,8 @@ export default function NameDeclensionPage() {
 						</label>
 					))}
 					<p className='text-xs text-muted-foreground sm:col-span-3'>
-						Можно вставить ФИО целиком в поле фамилии, оно само разложится по
-						полям. Любое поле можно оставить пустым.
+						ФИО можно написать или вставить целиком в первое поле, оно само
+						разложится по полям. Любое поле можно оставить пустым.
 					</p>
 				</div>
 

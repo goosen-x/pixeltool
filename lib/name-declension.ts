@@ -371,16 +371,21 @@ function genderByPatronymic(middle: string): Gender | null {
 	return null
 }
 
-function genderByFirstName(first: string): Gender | null {
+/** Пол по имени; sure = false, если угадан только по последней букве. */
+function genderByFirstName(
+	first: string
+): { gender: Gender; sure: boolean } | null {
 	const w = first.trim().toLowerCase().split('-')[0]
 	if (!w || !isCyrillicWord(w)) return null
 	if (AMBIGUOUS_NAMES.has(w)) return null
-	if (MALE_A_NAMES.has(w)) return 'male'
-	if (FEMALE_CONSONANT_NAMES.has(w)) return 'female'
+	if (MALE_A_NAMES.has(w)) {
+		return { gender: 'male', sure: true }
+	}
+	if (FEMALE_CONSONANT_NAMES.has(w)) return { gender: 'female', sure: true }
 	const tail = last(w)
-	if (tail === 'а' || tail === 'я') return 'female'
+	if (tail === 'а' || tail === 'я') return { gender: 'female', sure: false }
 	if (VOWELS.includes(tail)) return null
-	return 'male'
+	return { gender: 'male', sure: false }
 }
 
 function genderBySurname(surname: string): Gender | null {
@@ -390,13 +395,24 @@ function genderBySurname(surname: string): Gender | null {
 	return null
 }
 
-/** Пол по отчеству, потом по имени, потом по фамилии; null, если не понять. */
+/**
+ * Пол по отчеству, потом по имени, потом по фамилии; null, если не понять.
+ * Имя на -а, которого нет в списке мужских (Муса, Иса), при мужской
+ * фамилии (Иванов, Петровский) считаем мужским. Обратно не работает:
+ * у «Калина Иван» окончание фамилии не говорит о поле.
+ */
 export function detectGender(name: FullName): Gender | null {
-	return (
-		genderByPatronymic(name.middle) ??
-		genderByFirstName(name.first) ??
-		genderBySurname(name.last)
-	)
+	const byPatronymic = genderByPatronymic(name.middle)
+	if (byPatronymic) return byPatronymic
+	const byName = genderByFirstName(name.first)
+	const bySurname = genderBySurname(name.last)
+	// только -ов/-ин/-ский: Цой и Ли бывают у женщин
+	const surnameWord = name.last.trim().toLowerCase().split('-').pop() ?? ''
+	const clearlyMale = /(ов|ев|ёв|ин|ын|ский|цкий)$/.test(surnameWord)
+	if (byName?.gender === 'female' && !byName.sure && clearlyMale) {
+		return 'male'
+	}
+	return byName?.gender ?? bySurname
 }
 
 // --------------------------------------------------------------- целиком
@@ -473,9 +489,31 @@ export function splitFullName(input: string): FullName {
 	if (words.length === 3 && genderByPatronymic(words[1])) {
 		return { first: words[0], middle: words[1], last: words[2] }
 	}
+	// «Мария Сергеевна» без фамилии
+	if (words.length === 2 && genderByPatronymic(words[1])) {
+		return { last: '', first: words[0], middle: words[1] }
+	}
 	return {
 		last: words[0],
 		first: words[1],
 		middle: words.slice(2).join(' ')
 	}
+}
+
+/**
+ * Если ФИО целиком набрали в одно поле (фамилии или имени), а остальные
+ * пустые, разложить его по полям. Без этого «Иванова Мария Сергеевна» в поле
+ * фамилии склонялось как одна мужская фамилия из трёх слов: «Ивановы Марии».
+ * Фамилии с приставкой (фон Браун, де Голль) не трогаем.
+ */
+export function expandFullName(name: FullName): FullName {
+	const filled = (['last', 'first', 'middle'] as const).filter(k =>
+		name[k].trim()
+	)
+	if (filled.length !== 1 || filled[0] === 'middle') return name
+	const text = name[filled[0]].trim()
+	const words = text.split(/\s+/)
+	if (words.length < 2) return name
+	if (SURNAME_PREFIXES.has(words[0].toLowerCase())) return name
+	return splitFullName(text)
 }

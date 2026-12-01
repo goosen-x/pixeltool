@@ -5,6 +5,7 @@ import {
 	declinePatronymic,
 	declineSurname,
 	detectGender,
+	expandFullName,
 	formatName,
 	splitFullName
 } from '@/lib/name-declension'
@@ -275,5 +276,53 @@ describe('приставки в фамилиях', () => {
 		expect(declineSurname('Сен-Жюст', 'male')[4]).toBe('Сен-Жюстом')
 		expect(declineSurname('фон Браун', 'male')[1]).toBe('фон Брауна')
 		expect(declineSurname('Тер-Петросян', 'female')[1]).toBe('Тер-Петросян')
+	})
+})
+
+describe('ФИО целиком в одном поле', () => {
+	it('набранное в поле фамилии раскладывается и склоняется как женское', () => {
+		const parts = expandFullName({
+			last: 'Иванова Мария Сергеевна',
+			first: '',
+			middle: ''
+		})
+		expect(parts).toEqual({
+			last: 'Иванова',
+			first: 'Мария',
+			middle: 'Сергеевна'
+		})
+		const d = declineFullName(parts)
+		expect(formatName(d, 1, 'fio')).toBe('Ивановой Марии Сергеевны')
+		expect(formatName(d, 2, 'fio')).toBe('Ивановой Марии Сергеевне')
+	})
+
+	it('имя с отчеством в поле имени', () => {
+		expect(
+			expandFullName({ last: '', first: 'Мария Сергеевна', middle: '' })
+		).toEqual({ last: '', first: 'Мария', middle: 'Сергеевна' })
+	})
+
+	it('фамилия с приставкой и заполненные поля не трогаются', () => {
+		const vonBraun = { last: 'фон Браун', first: '', middle: '' }
+		expect(expandFullName(vonBraun)).toBe(vonBraun)
+		const filled = { last: 'Иванов Петров', first: 'Иван', middle: '' }
+		expect(expandFullName(filled)).toBe(filled)
+	})
+})
+
+describe('пол: имя на -а и мужская фамилия', () => {
+	it('Иванов Муса мужчина, Цой Анна и Калина Иван без изменений', () => {
+		expect(detectGender({ last: 'Иванов', first: 'Муса', middle: '' })).toBe(
+			'male'
+		)
+		expect(detectGender({ last: 'Цой', first: 'Анна', middle: '' })).toBe(
+			'female'
+		)
+		expect(detectGender({ last: 'Калина', first: 'Иван', middle: '' })).toBe(
+			'male'
+		)
+		expect(detectGender({ last: 'Иванова', first: 'Анна', middle: '' })).toBe(
+			'female'
+		)
 	})
 })
