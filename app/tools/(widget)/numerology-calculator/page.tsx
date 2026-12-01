@@ -6,6 +6,7 @@ import { DatePicker } from '@/components/ui/date-picker'
 import { toolBar, toolFooterBar } from '@/lib/ui/tool-pill'
 import {
 	birthdayNumber,
+	digitSum,
 	lifePathNumber,
 	personalYearNumber,
 	LIFE_PATH_MEANINGS,
@@ -26,6 +27,18 @@ function parseIso(
 	return { day, month, year }
 }
 
+/** Как получилось число дня рождения: 19 → 1 + 9 = 10 → 1, 11 остаётся 11. */
+function birthdayFormula(day: number, birthday: number): string {
+	if (day === birthday) {
+		return day > 9 ? `${day}, мастер-число не сворачивается` : `${day}`
+	}
+	const sum = digitSum(day)
+	const digits = String(day).split('').join(' + ')
+	return sum === birthday
+		? `${digits} = ${sum}`
+		: `${digits} = ${sum} → ${birthday}`
+}
+
 export default function NumerologyCalculatorPage() {
 	const widget = getWidgetById('numerology-calculator')!
 
@@ -41,8 +54,14 @@ export default function NumerologyCalculatorPage() {
 		return {
 			lifePath,
 			birthday: birthdayNumber(parsed.day),
+			birthdayMeaning: LIFE_PATH_MEANINGS[birthdayNumber(parsed.day)],
 			meaning: LIFE_PATH_MEANINGS[lifePath],
 			personalYear: personalYearNumber(parsed.day, parsed.month, currentYear),
+			nextPersonalYear: personalYearNumber(
+				parsed.day,
+				parsed.month,
+				currentYear + 1
+			),
 			day: parsed.day,
 			month: parsed.month,
 			year: parsed.year
@@ -92,21 +111,18 @@ export default function NumerologyCalculatorPage() {
 							</p>
 						</div>
 
-						<div className='grid grid-cols-2 gap-4 border-t px-5 py-6 text-center sm:px-6'>
+						<div className='flex items-start gap-4 border-t px-5 py-6 sm:px-6'>
+							<span className='w-12 shrink-0 text-center font-mono text-3xl font-bold text-foreground'>
+								{result.birthday}
+							</span>
 							<div>
-								<span className='block font-mono text-xl font-semibold text-foreground'>
-									{result.lifePath}
+								<span className='block text-sm font-medium text-foreground'>
+									Число дня рождения: {result.birthdayMeaning.title.toLowerCase()}
 								</span>
 								<span className='mt-1 block text-sm text-muted-foreground'>
-									жизненный путь
-								</span>
-							</div>
-							<div>
-								<span className='block font-mono text-xl font-semibold text-foreground'>
-									{result.birthday}
-								</span>
-								<span className='mt-1 block text-sm text-muted-foreground'>
-									число дня рождения
+									Считается только по дню, без месяца и года:{' '}
+									{birthdayFormula(result.day, result.birthday)}. Трактуют как
+									частную черту рядом с жизненным путём.
 								</span>
 							</div>
 						</div>
@@ -121,6 +137,12 @@ export default function NumerologyCalculatorPage() {
 								</span>
 								<p className='mt-2 text-sm text-muted-foreground'>
 									{PERSONAL_YEAR_MEANINGS[result.personalYear]}
+								</p>
+								<p className='mt-3 border-t border-primary/20 pt-3 text-sm text-muted-foreground'>
+									<span className='font-medium text-foreground'>
+										{currentYear + 1}: персональный год {result.nextPersonalYear}.
+									</span>{' '}
+									{PERSONAL_YEAR_MEANINGS[result.nextPersonalYear]}
 								</p>
 							</div>
 
