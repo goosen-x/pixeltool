@@ -15,6 +15,7 @@ related:
   - favicon-guide
   - html-tree-vs-dom-tree
   - lighthouse-100
+updated: '2026-11-27'
 ---
 
 Вы отправляете ссылку в Telegram, и под ней появляется карточка: картинка,

@@ -13,6 +13,7 @@ author:
 related:
   - perevod-edinic-obyoma
   - perevod-edinic-vesa
+updated: '2026-11-25'
 ---
 
 Объявление обещает участок в 12 соток, кадастровая выписка называет 1200

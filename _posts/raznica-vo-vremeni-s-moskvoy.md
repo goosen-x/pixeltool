@@ -12,6 +12,7 @@ author:
   picture: '/images/avatar.jpeg'
 related:
   - tehnika-pomodoro
+updated: '2026-11-25'
 ---
 
 Позвонить маме во Владивосток, созвониться с коллегой в Дубае, не опоздать на

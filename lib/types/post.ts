@@ -4,6 +4,8 @@ export type Post = {
 	slug: string
 	title: string
 	date: string
+	/** Дата последней правки текста (YYYY-MM-DD), если статью переписывали после выхода */
+	updated?: string
 	coverImage: string
 	author: Author
 	excerpt: string

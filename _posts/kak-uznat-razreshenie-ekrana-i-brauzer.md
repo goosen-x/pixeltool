@@ -13,6 +13,7 @@ related:
   - preview-ssylki-open-graph
   - html-tree-vs-dom-tree
   - lighthouse-100
+updated: '2026-11-25'
 ---
 
 Разрешение экрана и версию браузера обычно спрашивают в трёх случаях. Техподдержка

@@ -13,6 +13,7 @@ author:
 related:
   - skolko-plitki-nuzhno-kupit
   - kak-schitayut-ploshchad-i-obyom
+updated: '2026-11-28'
 ---
 
 Перед заливкой фундамента, стяжки или плиты нужно знать два числа: сколько

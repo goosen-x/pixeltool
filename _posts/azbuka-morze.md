@@ -13,6 +13,7 @@ author:
 related:
   - smayliki-shrifty-simvoly-dlya-teksta
   - chto-takoe-base64
+updated: '2026-11-25'
 ---
 
 Морзянкой до сих пор пользуются радиолюбители, на ней строят задания в квестах,

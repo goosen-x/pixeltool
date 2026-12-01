@@ -18,6 +18,7 @@ related:
   - metriki-effektivnosti-reklamy
   - odno-chislo-raznye-zapisi
   - kapitalizatsiya-i-slozhnyy-protsent
+updated: '2026-11-27'
 ---
 
 Под словами «посчитать процент» прячутся четыре разные задачи, и у каждой своя

@@ -12,6 +12,7 @@ author:
   picture: '/images/avatar.jpeg'
 related:
   - test-skorosti-pechati
+updated: '2026-11-26'
 ---
 
 Перед стартом гонки Формулы-1 загораются пять красных огней, потом гаснут все

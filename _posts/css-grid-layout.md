@@ -16,6 +16,7 @@ related:
   - css-flexbox-guide
   - css-container-queries
   - css-shadows
+updated: '2026-11-26'
 ---
 
 [Flexbox](/blog/css-flexbox-guide) раскладывает элементы по одной оси. CSS Grid

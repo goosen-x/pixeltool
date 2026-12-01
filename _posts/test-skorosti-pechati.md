@@ -12,6 +12,7 @@ author:
   picture: '/images/avatar.jpeg'
 related:
   - test-na-reakciyu-online
+updated: '2026-11-27'
 ---
 
 «Печатаю быстро» про себя говорят почти все, а цифру в знаках в минуту назовёт

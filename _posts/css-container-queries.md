@@ -16,6 +16,7 @@ related:
   - css-clamp-complete-guide
   - css-grid-layout
   - css-flexbox-guide
+updated: '2026-11-29'
 ---
 
 Медиазапрос смотрит на ширину окна браузера. Контейнерный запрос смотрит на

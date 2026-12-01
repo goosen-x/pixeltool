@@ -12,6 +12,7 @@ author:
 related:
   - perevod-edinic-ploshchadi
   - perevod-edinic-dliny
+updated: '2026-11-25'
 ---
 
 Массу взвешивают на кухонных весах, в аптеке и на автомобильных весах у въезда в

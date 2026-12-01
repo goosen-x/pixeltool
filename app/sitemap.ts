@@ -164,7 +164,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	posts.forEach(post => {
 		sitemapEntries.push({
 			url: `${BASE_URL}/blog/${post.slug}`,
-			lastModified: post.date,
+			lastModified: post.updated || post.date,
 			changeFrequency: 'monthly',
 			priority: 0.7
 		})

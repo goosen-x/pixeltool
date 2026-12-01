@@ -16,6 +16,7 @@ related:
   - chto-takoe-json
   - chto-takoe-uuid
   - nadezhnyy-parol
+updated: '2026-11-28'
 ---
 
 Фронтенд получает от бэкенда 401, хотя пользователь только что залогинился. Или

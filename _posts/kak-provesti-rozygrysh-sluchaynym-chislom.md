@@ -14,6 +14,7 @@ related:
   - nadezhnyy-parol
   - kak-sozdat-qr-kod
   - chto-takoe-uuid
+updated: '2026-11-29'
 ---
 
 Под постом с итогами розыгрыша почти всегда появляется один и тот же

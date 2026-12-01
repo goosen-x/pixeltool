@@ -16,6 +16,7 @@ related:
   - chto-takoe-uuid
   - kak-sozdat-qr-kod
   - chto-takoe-jwt
+updated: '2026-11-28'
 ---
 
 В списках самых частых паролей из утечек год за годом наверху одно и то же:

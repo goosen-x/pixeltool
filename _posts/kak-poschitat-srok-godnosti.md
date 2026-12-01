@@ -13,6 +13,7 @@ author:
 related:
   - kak-rasschitat-imt
   - kak-poschitat-vozrast-po-date-rozhdeniya
+updated: '2026-11-26'
 ---
 
 Готовую дату «годен до» на упаковке пишут не всегда. Часто стоят две отдельные

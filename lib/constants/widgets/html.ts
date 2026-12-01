@@ -27,7 +27,7 @@ export const htmlWidgets: Widget[] = [
 		tags: ['html', 'проверка', 'валидатор', 'линтинг', 'ошибки', 'дерево'],
 		metaDescription:
 			'Проверить HTML-код на ошибки онлайн: валидатор W3C и линтинг разметки, семантика, доступность, порядок заголовков. Вставьте код, адрес или файл - оценка по категориям и отчёт в PDF.',
-		updatedAt: '2026-07-15',
+		updatedAt: '2026-12-01',
 		faqs: [
 			{
 				question: 'Как проверить HTML-код на ошибки?',
@@ -189,7 +189,7 @@ export const htmlWidgets: Widget[] = [
 			'соцсети'
 		],
 		difficulty: 'intermediate',
-		updatedAt: '2026-07-15',
+		updatedAt: '2026-11-25',
 		useCase:
 			'Проверить и настроить превью ссылки в соцсетях: Open Graph, og:image, предпросмотр для Telegram, Facebook, Twitter и WhatsApp',
 		metaDescription:

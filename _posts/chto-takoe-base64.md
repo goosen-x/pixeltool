@@ -16,6 +16,7 @@ related:
   - chto-takoe-jwt
   - preview-ssylki-open-graph
   - azbuka-morze
+updated: '2026-11-29'
 ---
 
 Открываете код страницы или ответ API, а вместо картинки там длиннющая строка

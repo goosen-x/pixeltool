@@ -17,6 +17,7 @@ related:
   - css-animations
   - css-clamp-complete-guide
   - css-grid-layout
+updated: '2026-11-29'
 ---
 
 За зелёной сотней в Lighthouse часто гонятся, толком не зная, из чего она

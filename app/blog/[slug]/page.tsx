@@ -31,7 +31,7 @@ export default async function Post(props: Params) {
 			? `${baseUrl}${post.coverImage}`
 			: `${baseUrl}/og-image.png`,
 		datePublished: post.date,
-		dateModified: post.date,
+		dateModified: post.updated || post.date,
 		author: {
 			'@type': 'Person',
 			name: post.author.name,
@@ -165,7 +165,7 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
 				}
 			],
 			publishedTime: post.date,
-			modifiedTime: post.date,
+			modifiedTime: post.updated || post.date,
 			authors: [post.author.name]
 		},
 		twitter: {

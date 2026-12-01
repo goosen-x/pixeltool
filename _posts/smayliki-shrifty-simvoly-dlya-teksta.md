@@ -14,6 +14,7 @@ related:
   - kak-provesti-rozygrysh-sluchaynym-chislom
   - kak-sdelat-nevidimyy-nik-v-telegram
   - azbuka-morze
+updated: '2026-11-27'
 ---
 
 В чатах, подписях к постам и никнеймах нельзя вставить картинку или задать

@@ -14,6 +14,7 @@ author:
   picture: '/images/avatar.jpeg'
 related:
   - kak-rasschitat-imt
+updated: '2026-11-28'
 ---
 
 Суточная норма калорий у всех разная. На неё влияют пол, вес, рост, возраст и

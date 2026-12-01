@@ -14,6 +14,7 @@ related:
   - preview-ssylki-open-graph
   - favicon-guide
   - lighthouse-100
+updated: '2026-11-29'
 ---
 
 Картинку обрезало пополам, текст на обложке уехал за край, а после загрузки всё

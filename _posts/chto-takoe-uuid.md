@@ -13,6 +13,7 @@ related:
   - chto-takoe-json
   - chto-takoe-base64
   - nadezhnyy-parol
+updated: '2026-11-27'
 ---
 
 `550e8400-e29b-41d4-a716-446655440000`. Если вы работали с базами данных, API

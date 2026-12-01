@@ -17,6 +17,7 @@ related:
   - css-shadows
   - lighthouse-100
   - css-pseudo-selectors
+updated: '2026-11-28'
 ---
 
 Анимация в CSS собирается из двух вещей: описания кадров и подключения их к
