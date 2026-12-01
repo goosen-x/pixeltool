@@ -90,7 +90,8 @@ export const textWidgets: Widget[] = [
 		recommendedTools: [
 			'special-symbols-picker',
 			'text-case-converter',
-			'password-generator'
+			'password-generator',
+			'nickname-generator'
 		],
 		difficulty: 'beginner',
 		tags: ['text', 'unicode', 'fonts', 'style', 'generator', 'nickname'],
@@ -591,7 +592,8 @@ export const textWidgets: Widget[] = [
 		recommendedTools: [
 			'special-symbols-picker',
 			'fancy-text-generator',
-			'emoji-list'
+			'emoji-list',
+			'nickname-generator'
 		],
 		difficulty: 'beginner',
 		tags: ['invisible', 'symbol', 'unicode', 'blank', 'nickname', 'zero-width'],
