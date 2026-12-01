@@ -64,23 +64,24 @@ export function MockDataGeneratorSeo() {
 						карточек.
 					</li>
 					<li>
-						Записи и контент. Посты блога с комментариями, цитаты,
+						Контент. Записи блога, цитаты, советы, рецепты и
 						изображения-заглушки для тестовых лент и превью.
 					</li>
 					<li>
-						Товары и e-commerce. Fake Store API и DummyJSON отдают товары с
-						ценами, категориями и изображениями для витрин и карточек товара.
+						Товары. Fake Store API и DummyJSON отдают товары с ценами,
+						категориями и изображениями для витрин и карточек товара.
 					</li>
 					<li>
-						Географические данные. Страны и погода для форм с выбором региона
-						или виджетов локации.
+						География. Справочник стран и текущая погода для форм с выбором
+						страны или виджетов локации.
 					</li>
 					<li>
 						Развлечения. Покемоны, персонажи сериалов, факты о животных. Удобно
 						для демо-контента, который не выглядит как унылый lorem ipsum.
 					</li>
 					<li>
-						Утилиты. Задачи, httpbin для проверки самого запроса, советы дня.
+						Утилиты. Список задач и httpbin, который возвращает заголовки
+						вашего же запроса.
 					</li>
 				</ul>
 				<p className='mt-4 text-muted-foreground'>
@@ -108,7 +109,7 @@ export function MockDataGeneratorSeo() {
 							<tr className='border-b'>
 								<td className='py-2 pr-4'>DummyJSON</td>
 								<td className='py-2'>
-									Случайные цитаты и товары с категориями
+									Случайные цитаты, товары с категориями и рецепты
 								</td>
 							</tr>
 							<tr className='border-b'>
@@ -153,13 +154,9 @@ export function MockDataGeneratorSeo() {
 								<td className='py-2 pr-4'>Cat Facts</td>
 								<td className='py-2'>Факты о кошках</td>
 							</tr>
-							<tr className='border-b'>
+							<tr>
 								<td className='py-2 pr-4'>Advice Slip API</td>
 								<td className='py-2'>Случайный совет дня</td>
-							</tr>
-							<tr>
-								<td className='py-2 pr-4'>Bored API</td>
-								<td className='py-2'>Идею, чем заняться от скуки</td>
 							</tr>
 						</tbody>
 					</table>

@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { type ComponentType, useState, useEffect, useRef } from 'react'
 import {
 	Copy,
+	ExternalLink,
 	Check,
 	RefreshCw,
 	Download,
@@ -27,295 +28,100 @@ import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { MockDataGeneratorSeo } from './MockDataGeneratorSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+import {
+	type ApiCategory,
+	categoryLabels,
+	categoryOrder,
+	describeFetchError,
+	filterApis,
+	formatBytes,
+	previewJson,
+	publicAPIs
+} from './apis'
 
-interface APIEndpoint {
-	id: string
-	name: string
-	description: string
-	endpoint: string
-	category: string
-	method: 'GET' | 'POST'
-	requiresAuth: boolean
-	rateLimit?: string
-	exampleResponse?: any
-	documentation?: string
+const categoryIcons: Record<
+	ApiCategory,
+	ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
+> = {
+	users: Users,
+	content: FileText,
+	products: ShoppingBag,
+	geographic: Globe,
+	entertainment: Gamepad2,
+	utilities: Wrench
 }
 
-const publicAPIs: APIEndpoint[] = [
-	// Users & Profiles
-	{
-		id: 'jsonplaceholder-users',
-		name: 'Список пользователей',
-		description: 'Список тестовых пользователей с полными профилями',
-		endpoint: 'https://jsonplaceholder.typicode.com/users',
-		category: 'users',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://jsonplaceholder.typicode.com/'
-	},
-	{
-		id: 'randomuser',
-		name: 'Случайный пользователь',
-		description: 'Случайные данные пользователей с фотографиями',
-		endpoint: 'https://randomuser.me/api/?results=5',
-		category: 'users',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://randomuser.me/'
-	},
-	// Posts & Content
-	{
-		id: 'jsonplaceholder-posts',
-		name: 'Записи блога',
-		description: 'Примеры записей блога с комментариями',
-		endpoint: 'https://jsonplaceholder.typicode.com/posts',
-		category: 'content',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://jsonplaceholder.typicode.com/'
-	},
-	{
-		id: 'dummyjson-quotes',
-		name: 'Случайные цитаты',
-		description: 'Вдохновляющие цитаты с авторами',
-		endpoint: 'https://dummyjson.com/quotes/random',
-		category: 'content',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://dummyjson.com/docs/quotes'
-	},
-	{
-		id: 'lorem-picsum',
-		name: 'Изображения Lorem Picsum',
-		description: 'Случайные изображения-заглушки',
-		endpoint: 'https://picsum.photos/v2/list?page=1&limit=10',
-		category: 'content',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://picsum.photos/'
-	},
-
-	// Products & E-commerce
-	{
-		id: 'fakestoreapi',
-		name: 'Товары Fake Store',
-		description: 'Товары интернет-магазина с ценами и изображениями',
-		endpoint: 'https://fakestoreapi.com/products?limit=5',
-		category: 'products',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://fakestoreapi.com/docs'
-	},
-	{
-		id: 'dummyjson-products',
-		name: 'Товары DummyJSON',
-		description: 'Подробные данные о товарах с категориями',
-		endpoint: 'https://dummyjson.com/products?limit=5',
-		category: 'products',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://dummyjson.com/docs/products'
-	},
-
-	// Geographic Data
-	{
-		id: 'countries-dataset',
-		name: 'Данные о странах',
-		description: 'Подробная информация о странах',
-		endpoint:
-			'https://cdn.jsdelivr.net/gh/mledoze/countries@master/dist/countries.json',
-		category: 'geographic',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://github.com/mledoze/countries'
-	},
-	{
-		id: 'open-meteo',
-		name: 'Данные о погоде',
-		description: 'Текущая погода в Лондоне',
-		endpoint:
-			'https://api.open-meteo.com/v1/forecast?latitude=51.5074&longitude=-0.1278&current_weather=true',
-		category: 'geographic',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://open-meteo.com/en/docs'
-	},
-
-	// Entertainment
-	{
-		id: 'pokemon',
-		name: 'Список покемонов',
-		description: 'Список покемонов с подробностями',
-		endpoint: 'https://pokeapi.co/api/v2/pokemon?limit=10',
-		category: 'entertainment',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: '100 запросов с IP в минуту',
-		documentation: 'https://pokeapi.co/'
-	},
-	{
-		id: 'rickandmorty',
-		name: 'Персонажи «Рика и Морти»',
-		description: 'Персонажи из сериала «Рик и Морти»',
-		endpoint: 'https://rickandmortyapi.com/api/character',
-		category: 'entertainment',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://rickandmortyapi.com/documentation'
-	},
-	{
-		id: 'chucknorris',
-		name: 'Шутки о Чаке Норрисе',
-		description: 'Случайные шутки о Чаке Норрисе',
-		endpoint: 'https://api.chucknorris.io/jokes/random',
-		category: 'entertainment',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://api.chucknorris.io/'
-	},
-
-	// Utilities
-	{
-		id: 'jsonplaceholder-todos',
-		name: 'Задачи',
-		description: 'Примеры пунктов списка задач',
-		endpoint: 'https://jsonplaceholder.typicode.com/todos?_limit=10',
-		category: 'utilities',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://jsonplaceholder.typicode.com/'
-	},
-	{
-		id: 'httpbin',
-		name: 'Тестирование HTTP',
-		description: 'Проверка HTTP-запросов и ответов',
-		endpoint: 'https://httpbin.org/get',
-		category: 'utilities',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://httpbin.org/'
-	},
-	{
-		id: 'dog-facts',
-		name: 'Факты о собаках',
-		description: 'Случайные факты о собаках',
-		endpoint: 'https://dog-api.kinduff.com/api/facts?number=5',
-		category: 'entertainment',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://kinduff.github.io/dog-api/'
-	},
-	{
-		id: 'cat-facts',
-		name: 'Факты о кошках',
-		description: 'Случайные факты о кошках',
-		endpoint: 'https://catfact.ninja/facts?limit=5',
-		category: 'entertainment',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://catfact.ninja/'
-	},
-	{
-		id: 'advice-slip',
-		name: 'Совет дня',
-		description: 'Генератор случайных советов',
-		endpoint: 'https://api.adviceslip.com/advice',
-		category: 'content',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: 'Unlimited',
-		documentation: 'https://api.adviceslip.com/'
-	},
-	{
-		id: 'bored-api',
-		name: 'Чем заняться',
-		description: 'Идея, чем заняться от скуки',
-		endpoint: 'https://bored-api.appbrewery.com/random',
-		category: 'entertainment',
-		method: 'GET',
-		requiresAuth: false,
-		rateLimit: '100 запросов за окно',
-		documentation: 'https://bored-api.appbrewery.com/documentation'
-	}
-]
-
-const categories = {
-	users: { name: 'Пользователи и профили', icon: Users },
-	content: { name: 'Записи и контент', icon: FileText },
-	products: { name: 'Товары и e-commerce', icon: ShoppingBag },
-	geographic: { name: 'Географические данные', icon: Globe },
-	entertainment: { name: 'Развлечения', icon: Gamepad2 },
-	utilities: { name: 'Утилиты', icon: Wrench }
-}
+const DEFAULT_API = publicAPIs[0].id
 
 export default function MockDataGeneratorPage() {
 	const widget = getWidgetById('mock-data-generator')!
-	const [selectedAPI, setSelectedAPI] = useState<string>('')
+	const [selectedAPI, setSelectedAPI] = useState<string>(DEFAULT_API)
 	const [loading, setLoading] = useState(false)
-	const [data, setData] = useState<any>(null)
+	const [data, setData] = useState<unknown>(null)
 	const [error, setError] = useState<string | null>(null)
 	const [copiedData, setCopiedData] = useState(false)
 	const [copiedEndpoint, setCopiedEndpoint] = useState(false)
-	const [activeCategory, setActiveCategory] = useState('users')
+	const [activeCategory, setActiveCategory] = useState<ApiCategory>('users')
 	const [searchQuery, setSearchQuery] = useState('')
 	const [responseTime, setResponseTime] = useState<number | null>(null)
 	const [dataSize, setDataSize] = useState<string | null>(null)
+	const [formatted, setFormatted] = useState('')
+	// Номер последнего запроса: если человек быстро кликнул два API подряд,
+	// поздний ответ первого не должен затереть ответ второго.
+	const requestId = useRef(0)
+	const resultRef = useRef<HTMLDivElement>(null)
 
-	useEffect(() => {}, [])
-
-	const fetchData = async (apiId?: string) => {
-		const targetApiId = apiId || selectedAPI
-		if (!targetApiId) {
-			setError('Выберите эндпоинт API')
-			return
-		}
-
-		const api = publicAPIs.find(a => a.id === targetApiId)
+	const fetchData = async (apiId: string = selectedAPI) => {
+		const api = publicAPIs.find(a => a.id === apiId)
 		if (!api) return
 
+		const id = ++requestId.current
 		setLoading(true)
 		setError(null)
 		setResponseTime(null)
 		setDataSize(null)
 
+		let status: number | undefined
 		try {
 			const startTime = performance.now()
-			const response = await fetch(api.endpoint)
-			const endTime = performance.now()
-
+			const response = await fetch(api.endpoint, { cache: 'no-store' })
 			if (!response.ok) {
-				throw new Error(`HTTP error! status: ${response.status}`)
+				status = response.status
+				throw new Error(`HTTP ${response.status}`)
 			}
+			const text = await response.text()
+			const jsonData = JSON.parse(text)
+			const endTime = performance.now()
+			if (id !== requestId.current) return
 
-			const jsonData = await response.json()
-			const responseTimeMs = Math.round(endTime - startTime)
-			const dataSizeBytes = new Blob([JSON.stringify(jsonData)]).size
-
+			const pretty = JSON.stringify(jsonData, null, 2)
 			setData(jsonData)
-			setResponseTime(responseTimeMs)
-			setDataSize(formatBytes(dataSizeBytes))
+			setFormatted(pretty)
+			setResponseTime(Math.round(endTime - startTime))
+			setDataSize(formatBytes(new Blob([text]).size))
 		} catch (err) {
-			setError(
-				err instanceof Error ? err.message : 'Не удалось загрузить данные'
-			)
+			if (id !== requestId.current) return
+			setError(describeFetchError(err, status))
 			setData(null)
+			setFormatted('')
 		} finally {
-			setLoading(false)
+			if (id === requestId.current) setLoading(false)
+		}
+	}
+
+	// Сразу показываем пример ответа, чтобы с первого взгляда было понятно,
+	// что делает инструмент. Раньше правая часть стояла пустой до клика.
+	useEffect(() => {
+		fetchData(DEFAULT_API)
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [])
+
+	const selectApi = (apiId: string) => {
+		setSelectedAPI(apiId)
+		fetchData(apiId)
+		// На телефоне ответ под списком, за краем экрана: подкручиваем к нему.
+		if (window.matchMedia('(max-width: 1023px)').matches) {
+			resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 		}
 	}
 
@@ -323,7 +129,7 @@ export default function MockDataGeneratorPage() {
 		if (!data) return
 
 		try {
-			await navigator.clipboard.writeText(JSON.stringify(data, null, 2))
+			await navigator.clipboard.writeText(formatted)
 			setCopiedData(true)
 			setTimeout(() => setCopiedData(false), 2000)
 		} catch (err) {
@@ -346,35 +152,17 @@ export default function MockDataGeneratorPage() {
 	const downloadJSON = () => {
 		if (!data) return
 
-		const blob = new Blob([JSON.stringify(data, null, 2)], {
-			type: 'application/json'
-		})
+		const blob = new Blob([formatted], { type: 'application/json' })
 		const url = URL.createObjectURL(blob)
 		const a = document.createElement('a')
 		a.href = url
-		a.download = `mock-data-${new Date().toISOString().split('T')[0]}.json`
+		a.download = `${selectedAPI}.json`
 		a.click()
 		URL.revokeObjectURL(url)
 	}
 
-	const formatBytes = (bytes: number) => {
-		if (bytes === 0) return '0 Bytes'
-		const k = 1024
-		const sizes = ['Bytes', 'KB', 'MB', 'GB']
-		const i = Math.floor(Math.log(bytes) / Math.log(k))
-		return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
-	}
-
-	const getAPIsByCategory = (category: string) => {
-		return publicAPIs.filter(api => {
-			const matchesCategory = api.category === category
-			const matchesSearch =
-				searchQuery.trim() === '' ||
-				api.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-				api.description.toLowerCase().includes(searchQuery.toLowerCase())
-			return matchesCategory && matchesSearch
-		})
-	}
+	const visibleApis = filterApis(publicAPIs, activeCategory, searchQuery)
+	const preview = previewJson(formatted)
 
 	const selectedApiInfo = publicAPIs.find(api => api.id === selectedAPI)
 
@@ -386,21 +174,27 @@ export default function MockDataGeneratorPage() {
 			    оставались одни иконки без подписей. */}
 				<div className={toolBar}>
 					<div className='flex flex-wrap items-center gap-1.5'>
-						{Object.entries(categories).map(([key, category]) => (
-							<button
-								key={key}
-								type='button'
-								onClick={() => setActiveCategory(key)}
-								aria-pressed={activeCategory === key}
-								className={toolPill(
-									activeCategory === key,
-									'flex items-center gap-1.5'
-								)}
-							>
-								<category.icon className='h-3.5 w-3.5' aria-hidden />
-								{category.name.split(' ')[0]}
-							</button>
-						))}
+						{categoryOrder.map(key => {
+							const Icon = categoryIcons[key]
+							// Во время поиска список идёт по всему каталогу, поэтому
+							// ни одна вкладка не подсвечена; клик по вкладке сбрасывает поиск.
+							const active = !searchQuery.trim() && activeCategory === key
+							return (
+								<button
+									key={key}
+									type='button'
+									onClick={() => {
+										setActiveCategory(key)
+										setSearchQuery('')
+									}}
+									aria-pressed={active}
+									className={toolPill(active, 'flex items-center gap-1.5')}
+								>
+									<Icon className='h-3.5 w-3.5' aria-hidden />
+									{categoryLabels[key]}
+								</button>
+							)
+						})}
 					</div>
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
@@ -408,7 +202,7 @@ export default function MockDataGeneratorPage() {
 							size='icon'
 							variant='ghost'
 							onClick={() => fetchData()}
-							disabled={!selectedAPI || loading}
+							disabled={loading}
 							title='Загрузить заново'
 							className={toolIconButton}
 						>
@@ -448,7 +242,8 @@ export default function MockDataGeneratorPage() {
 							<input
 								value={searchQuery}
 								onChange={event => setSearchQuery(event.target.value)}
-								placeholder='Поиск по названию'
+								type='search'
+								placeholder='Поиск по всем API'
 								spellCheck={false}
 								aria-label='Поиск по API'
 								className='w-full rounded-md border bg-background px-2 py-1 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
@@ -456,19 +251,17 @@ export default function MockDataGeneratorPage() {
 						</div>
 
 						<div className='max-h-[28rem] overflow-y-auto py-2'>
-							{getAPIsByCategory(activeCategory).length === 0 ? (
+							{visibleApis.length === 0 ? (
 								<p className='px-5 py-8 text-center text-sm text-muted-foreground sm:px-6'>
-									Ничего не найдено
+									Ничего не нашлось. Попробуйте другое слово или откройте
+									вкладку выше.
 								</p>
 							) : (
-								getAPIsByCategory(activeCategory).map(api => (
+								visibleApis.map(api => (
 									<button
 										key={api.id}
 										type='button'
-										onClick={() => {
-											setSelectedAPI(api.id)
-											fetchData(api.id)
-										}}
+										onClick={() => selectApi(api.id)}
 										aria-pressed={selectedAPI === api.id}
 										className={cn(
 											'block w-full cursor-pointer px-5 py-2 text-left transition-colors hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-6',
@@ -483,7 +276,7 @@ export default function MockDataGeneratorPage() {
 										>
 											{api.name}
 										</span>
-										<span className='mt-0.5 block truncate text-xs text-muted-foreground'>
+										<span className='mt-0.5 block text-xs text-muted-foreground'>
 											{api.description}
 										</span>
 									</button>
@@ -493,11 +286,34 @@ export default function MockDataGeneratorPage() {
 					</div>
 
 					{/* Справа — ответ выбранного эндпоинта. */}
-					<div className='min-w-0'>
+					<div ref={resultRef} className='min-w-0 scroll-mt-20'>
 						{error ? (
-							<p className='px-5 py-16 text-center text-sm text-destructive sm:px-6'>
-								{error}
-							</p>
+							<div className='flex flex-col items-center gap-3 px-5 py-14 text-center sm:px-6'>
+								<p className='max-w-md text-sm text-destructive'>{error}</p>
+								<div className='flex flex-wrap justify-center gap-2'>
+									<Button
+										size='sm'
+										variant='outline'
+										onClick={() => fetchData()}
+										className='cursor-pointer'
+									>
+										<RefreshCw className='h-3.5 w-3.5' />
+										Попробовать ещё раз
+									</Button>
+									{selectedApiInfo && (
+										<Button size='sm' variant='ghost' asChild>
+											<a
+												href={selectedApiInfo.endpoint}
+												target='_blank'
+												rel='noopener noreferrer'
+											>
+												<ExternalLink className='h-3.5 w-3.5' />
+												Открыть адрес в новой вкладке
+											</a>
+										</Button>
+									)}
+								</div>
+							</div>
 						) : loading ? (
 							// Строки повторяют силуэт JSON-ответа, а не абстрактный
 							// спиннер: форма результата видна ещё до того, как он придёт.
@@ -510,15 +326,23 @@ export default function MockDataGeneratorPage() {
 								<Skeleton className='ml-4 h-3.5 w-1/3' />
 								<Skeleton className='h-3.5 w-1/5' />
 							</div>
-						) : data ? (
+						) : data !== null ? (
 							<div className='max-h-[30rem] overflow-auto px-5 py-4 sm:px-6'>
-								<pre className='font-mono text-xs leading-relaxed whitespace-pre-wrap'>
-									{JSON.stringify(data, null, 2)}
+								<pre className='font-mono text-xs leading-relaxed break-all whitespace-pre-wrap'>
+									{preview.text}
 								</pre>
+								{/* Ответ «Стран мира» весит ~800 КБ: целиком в <pre> он
+								    подвешивал вкладку. Показываем начало, остальное в файле. */}
+								{preview.truncated && (
+									<p className='mt-3 text-xs text-muted-foreground'>
+										Ответ большой, здесь показано начало. Полностью он
+										копируется и скачивается кнопками вверху.
+									</p>
+								)}
 							</div>
 						) : (
 							<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-								Выберите эндпоинт слева — ответ появится здесь
+								Выберите API в списке, ответ появится здесь
 							</p>
 						)}
 					</div>
@@ -544,6 +368,14 @@ export default function MockDataGeneratorPage() {
 									<Copy className='h-3 w-3' />
 								)}
 							</Button>
+							<a
+								href={selectedApiInfo.documentation}
+								target='_blank'
+								rel='noopener noreferrer'
+								className='shrink-0 cursor-pointer text-xs text-primary hover:underline'
+							>
+								Документация
+							</a>
 						</span>
 					)}
 

@@ -239,7 +239,7 @@ export const toolScreenshots: Record<string, ToolScreenshotCopy> = {
 		file: 'publichnye-api',
 		alt: 'Каталог бесплатных публичных API: список эндпоинтов и живой JSON-ответ рядом',
 		caption:
-			'Больше 20 бесплатных публичных API с живым JSON-ответом без ключей и регистрации'
+			'18 бесплатных публичных API с живым JSON-ответом без ключей и регистрации'
 	},
 	'numerology-calculator': {
 		file: 'numerologiya-po-date-rozhdeniya',
