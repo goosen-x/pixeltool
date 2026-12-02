@@ -79,7 +79,7 @@ export const cssWidgets: Widget[] = [
 		path: 'flexbox-generator',
 		gradient: 'from-blue-500 to-indigo-500',
 		title: 'CSS Flexbox генератор',
-		metaTitle: 'CSS Flexbox generator онлайн - justify-content и align-items',
+		metaTitle: 'CSS Flexbox генератор: justify-content и align-items',
 		// Карточка тула (ToolCard) обрезает description через line-clamp-2 — с
 		// прежней формулировкой обрыв приходился прямо на середину
 		// перечисления через запятую («настройте направление,...»), выглядело
@@ -167,7 +167,7 @@ export const cssWidgets: Widget[] = [
 		path: 'grid-generator',
 		gradient: 'from-green-500 to-emerald-500',
 		title: 'CSS Grid генератор',
-		metaTitle: 'CSS Grid онлайн - генератор сетки, grid-template-columns и gap',
+		metaTitle: 'CSS Grid генератор: grid-template-columns и gap онлайн',
 		description:
 			'Визуальный генератор CSS Grid: постройте адаптивную сетку без кода и скопируйте результат в CSS или Tailwind.',
 		useCase:
