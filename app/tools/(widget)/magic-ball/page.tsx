@@ -237,8 +237,8 @@ export default function MagicBallPage() {
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
 						{mode === 'binary'
-							? 'Два ответа с равными шансами — честнее монетки не бывает'
-							: `${counts.positive} ответов «да», ${counts.neutral} уклончивых, ${counts.negative} «нет» — как у настоящей игрушки`}
+							? 'Два ответа с равными шансами, честно, как монетка'
+							: `${counts.positive} ответов «да», ${counts.neutral} уклончивых, ${counts.negative} «нет», как у настоящей игрушки`}
 					</span>
 					{history.length > 0 && (
 						<span className='text-sm text-muted-foreground sm:ml-auto'>

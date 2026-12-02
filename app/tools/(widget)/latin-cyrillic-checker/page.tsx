@@ -57,7 +57,7 @@ export default function LatinCyrillicCheckerPage() {
 			<Card className='overflow-hidden p-0'>
 				<div className={toolBar}>
 					<span className='text-sm text-muted-foreground'>
-						Вставьте текст — найдём буквы, набранные не тем алфавитом
+						Вставьте текст, и мы найдём буквы, набранные не тем алфавитом
 					</span>
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
@@ -169,12 +169,12 @@ export default function LatinCyrillicCheckerPage() {
 										</span>
 										<span className='text-muted-foreground'>
 											{word.ambiguous
-												? 'слово из двух алфавитов сразу — похоже, так и задумано, автозамену не предлагаем'
+												? 'слово из двух алфавитов сразу. Похоже, так и задумано, автозамену не предлагаем'
 												: `${word.dominant === 'cyrillic' ? 'русское' : 'латинское'} слово, ${word.issues
 														.map(issue =>
 															issue.suggestion
 																? `«${issue.char}» → «${issue.suggestion}»`
-																: `«${issue.char}» — замены нет`
+																: `«${issue.char}»: замены нет`
 														)
 														.join(', ')}`}
 										</span>
@@ -189,7 +189,7 @@ export default function LatinCyrillicCheckerPage() {
 					<span className='text-sm text-muted-foreground'>
 						{unfixable > 0
 							? `${unfixable} ${pluralizeRu(unfixable, ['букву', 'буквы', 'букв'])} автоматически заменить нельзя: пары в другом алфавите не существует`
-							: 'Слово считается подозрительным, только если в нём смешаны оба алфавита — «купить iPhone» инструмент не тронет'}
+							: 'Слово считается подозрительным, только если в нём смешаны оба алфавита. «Купить iPhone» инструмент не тронет'}
 					</span>
 				</div>
 			</Card>

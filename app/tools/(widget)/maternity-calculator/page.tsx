@@ -82,14 +82,14 @@ export default function MaternityCalculatorPage() {
 						label='Исключаемые дни'
 						value={excluded}
 						onChange={setExcluded}
-						hint='Больничные и прошлые декреты — вычитаются из 730'
+						hint='Больничные и прошлые декреты, их вычитают из 730'
 					/>
 					<LaborField
 						label='МРОТ'
 						suffix='₽'
 						value={mrot}
 						onChange={setMrot}
-						hint={`Значение на ${LABOR_VALUES_YEAR} год — проверьте актуальность`}
+						hint={`Значение на ${LABOR_VALUES_YEAR} год, проверьте актуальность`}
 					/>
 					<LaborField
 						label='Предельная база взносов за год'
@@ -122,7 +122,7 @@ export default function MaternityCalculatorPage() {
 							<p>Делили на {result.daysBase} дней вместо 730.</p>
 							{result.cappedByBase && (
 								<p>
-									Заработок превысил предельную базу — в расчёт взята только её
+									Заработок превысил предельную базу, поэтому в расчёт взята только её
 									величина.
 								</p>
 							)}
@@ -140,7 +140,7 @@ export default function MaternityCalculatorPage() {
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
 						Пособие по беременности и родам НДФЛ не облагается, и стаж на его
-						размер не влияет — платят 100% независимо от него
+						размер не влияет: платят 100% при любом стаже
 					</span>
 				</div>
 			</Card>
