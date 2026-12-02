@@ -180,7 +180,7 @@ export default function YouTubeThumbnailPage() {
 								<div className='relative aspect-video overflow-hidden rounded-xl border bg-muted'>
 									<Image
 										src={thumbnail.url}
-										alt={`Обложка видео — ${thumbnail.label}`}
+										alt={`Обложка видео: ${thumbnail.label}`}
 										fill
 										className='object-cover'
 										unoptimized
@@ -241,7 +241,7 @@ export default function YouTubeThumbnailPage() {
 				) : (
 					<div className='px-5 py-12 text-center sm:px-6'>
 						<p className='text-sm text-muted-foreground'>
-							{error || 'Вставьте ссылку — обложки появятся здесь'}
+							{error || 'Вставьте ссылку, и обложки появятся здесь'}
 						</p>
 						<div className='mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground'>
 							<span>Понимает форматы:</span>
