@@ -9,7 +9,12 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Mail, Send } from 'lucide-react'
 
-export default function ContactForm() {
+export default function ContactForm({
+	defaultSubject = ''
+}: {
+	/** Тема из карточки «повод написать» (/contact?topic=...). */
+	defaultSubject?: string
+}) {
 	const [isSubmitting, setIsSubmitting] = useState(false)
 	const [isSubmitted, setIsSubmitted] = useState(false)
 	const [error, setError] = useState('')
@@ -99,6 +104,7 @@ export default function ContactForm() {
 					name='subject'
 					type='text'
 					placeholder='О чём ваше сообщение?'
+					defaultValue={defaultSubject}
 					required
 					className='w-full'
 				/>
@@ -109,7 +115,7 @@ export default function ContactForm() {
 				<Textarea
 					id='message'
 					name='message'
-					placeholder='Расскажите нам о вашем проекте...'
+					placeholder='Опишите, что случилось или что хотите предложить. Если речь об инструменте, вставьте ссылку на него.'
 					required
 					rows={6}
 					className='w-full resize-none'

@@ -1,4 +1,4 @@
-import { Mail, Phone } from 'lucide-react'
+import { Mail, Send } from 'lucide-react'
 import { FaTelegram, FaGithub, FaLinkedin } from 'react-icons/fa'
 import { FaXTwitter } from 'react-icons/fa6'
 
@@ -15,7 +15,7 @@ export default function ContactInfo({ locale }: Props) {
 			href: 'mailto:pixeltool@gooselabs.ru'
 		},
 		{
-			icon: Phone,
+			icon: Send,
 			label: 'Telegram',
 			value: '@borisenko_dmitry',
 			href: 'https://t.me/borisenko_dmitry'
@@ -50,20 +50,20 @@ export default function ContactInfo({ locale }: Props) {
 	]
 
 	return (
-		<div className='space-y-8'>
+		<div className='space-y-6'>
 			{/* Contact Details */}
-			<div className='space-y-6'>
+			<div className='space-y-4'>
 				{contactItems.map((item, index) => (
 					<div key={index} className='flex items-start gap-4'>
 						<div className='flex-shrink-0'>
-							<div className='w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center'>
+							<div className='w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center'>
 								<item.icon className='w-5 h-5 text-primary' />
 							</div>
 						</div>
 						<div className='flex-1'>
-							<h3 className='font-semibold text-foreground mb-1'>
+							<p className='mb-0.5 text-sm text-muted-foreground'>
 								{item.label}
-							</h3>
+							</p>
 							{item.href ? (
 								<a
 									href={item.href}
@@ -73,7 +73,7 @@ export default function ContactInfo({ locale }: Props) {
 											? undefined
 											: 'noopener noreferrer'
 									}
-									className='text-muted-foreground hover:text-primary transition-colors'
+									className='cursor-pointer break-all font-medium text-foreground transition-colors hover:text-primary'
 								>
 									{item.value}
 								</a>
@@ -87,15 +87,15 @@ export default function ContactInfo({ locale }: Props) {
 
 			{/* Social Media */}
 			<div>
-				<h3 className='font-semibold text-foreground mb-4'>Социальные сети</h3>
-				<div className='flex gap-4'>
+				<p className='mb-3 text-sm text-muted-foreground'>Соцсети</p>
+				<div className='flex gap-2'>
 					{socialLinks.map(social => (
 						<a
 							key={social.name}
 							href={social.href}
 							target='_blank'
 							rel='noopener noreferrer'
-							className={`w-12 h-12 bg-card border rounded-lg flex items-center justify-center text-muted-foreground transition-colors ${social.color}`}
+							className={`w-10 h-10 cursor-pointer bg-card border rounded-lg flex items-center justify-center text-muted-foreground transition-colors ${social.color}`}
 							title={social.name}
 						>
 							<social.icon className='w-5 h-5' />
