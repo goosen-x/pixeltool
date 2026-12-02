@@ -131,6 +131,34 @@ async function decodeNative(file: File, canvas: HTMLCanvasElement) {
 /** Ошибка, которую можно показать человеку как есть. */
 class ReadableError extends Error {}
 
+// Android отдаёт фото из галереи по временной ссылке. Если фото лежит только
+// в облаке (Google Фото) или ещё скачивается, чтение падает с NotReadableError:
+// «The requested file could not be read…» (отчёт 02.12.2026, Chrome на Android).
+// Копируем файл в память сразу после выбора, при сбое — ещё раз через полсекунды;
+// дальше всё читается из копии, и временная ссылка больше не нужна.
+const isNotReadable = (err: unknown) =>
+	err instanceof DOMException && err.name === 'NotReadableError'
+
+async function copyToMemory(file: File): Promise<File> {
+	for (let attempt = 0; ; attempt++) {
+		try {
+			const bytes = await file.arrayBuffer()
+			return new File([bytes], file.name, {
+				type: file.type,
+				lastModified: file.lastModified
+			})
+		} catch (err) {
+			if (!isNotReadable(err)) throw err
+			if (attempt >= 1) {
+				throw new ReadableError(
+					'Телефон не дал открыть это фото. Если оно хранится в облаке (Google Фото), сначала скачайте его на телефон или выберите через «Файлы».'
+				)
+			}
+			await new Promise(resolve => setTimeout(resolve, 500))
+		}
+	}
+}
+
 // TIFF открывает только Safari. Остальным браузерам раньше показывали
 // «пересохраните в JPG», но в TIFF обычно приходят сканы документов
 // (отзыв 03.11.2026: скан заявления), и пересохранять человеку нечем.
@@ -451,6 +479,7 @@ export default function PhotoColorPickerPage() {
 		if (!canvas) return
 
 		try {
+			file = await copyToMemory(file)
 			await decodeToCanvas(file, canvas)
 			setHasImage(true)
 			setPicked(null)
