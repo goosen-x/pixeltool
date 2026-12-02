@@ -43,15 +43,24 @@ function getSecureRandomNumber(min: number, max: number): number {
 function generateRandomNumbers(
 	min: number,
 	max: number,
-	count: number
+	count: number,
+	unique: boolean
 ): number[] {
-	const numbers: number[] = []
-
-	for (let i = 0; i < count; i++) {
-		numbers.push(getSecureRandomNumber(min, max))
+	if (!unique) {
+		const numbers: number[] = []
+		for (let i = 0; i < count; i++) {
+			numbers.push(getSecureRandomNumber(min, max))
+		}
+		return numbers
 	}
 
-	return numbers
+	// Без повторов: тянем, пока не наберём count разных. Диапазон не больше
+	// миллиона, count не больше 1000 и не больше диапазона (проверяет validate).
+	const picked = new Set<number>()
+	while (picked.size < count) {
+		picked.add(getSecureRandomNumber(min, max))
+	}
+	return [...picked]
 }
 
 export default function RandomNumberGeneratorPage() {
@@ -65,6 +74,7 @@ export default function RandomNumberGeneratorPage() {
 	const min = minText === '' ? NaN : Number(minText)
 	const max = maxText === '' ? NaN : Number(maxText)
 	const [count, setCount] = useState(5)
+	const [unique, setUnique] = useState(false)
 	const [results, setResults] = useState<GeneratedResult[]>([])
 	const [error, setError] = useState<string | null>(null)
 	const [copiedId, setCopiedId] = useState<string | null>(null)
@@ -82,6 +92,9 @@ export default function RandomNumberGeneratorPage() {
 		if (count < 1 || count > 1000) {
 			return 'Количество должно быть от 1 до 1000'
 		}
+		if (unique && count > max - min + 1) {
+			return `Без повторов в диапазоне от ${min} до ${max} можно получить не больше ${max - min + 1} чисел`
+		}
 		return null
 	}
 
@@ -94,7 +107,7 @@ export default function RandomNumberGeneratorPage() {
 
 		setError(null)
 		try {
-			const numbers = generateRandomNumbers(min, max, count)
+			const numbers = generateRandomNumbers(min, max, count, unique)
 			const newResult: GeneratedResult = {
 				numbers,
 				timestamp: new Date(),
@@ -203,6 +216,16 @@ export default function RandomNumberGeneratorPage() {
 								<Plus className='h-3.5 w-3.5' />
 							</Button>
 						</span>
+					</label>
+
+					<label className='flex cursor-pointer items-center gap-2 text-sm text-muted-foreground'>
+						<input
+							type='checkbox'
+							checked={unique}
+							onChange={event => setUnique(event.target.checked)}
+							className='h-4 w-4 cursor-pointer accent-primary'
+						/>
+						без повторов
 					</label>
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
