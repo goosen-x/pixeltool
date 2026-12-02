@@ -188,7 +188,7 @@ export default function FortuneWheelPage() {
 						)}
 					>
 						{tooMany
-							? `Максимум ${MAX_SEGMENTS} вариантов — лишние не попадут на колесо`
+							? `Максимум ${MAX_SEGMENTS} вариантов, лишние не попадут на колесо`
 							: `${items.length} из ${MAX_SEGMENTS} вариантов · один на строку`}
 					</span>
 

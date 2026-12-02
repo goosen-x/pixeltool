@@ -56,7 +56,7 @@ export function FaviconLookup() {
 			const found = (data.icons as FoundIcon[]).filter(icon => icon.reachable)
 			if (found.length === 0) {
 				toast.warning(
-					'Фавикон не найден — сайт его не объявил и /favicon.ico пуст'
+					'Фавикон не найден: сайт его не объявил, а /favicon.ico пуст'
 				)
 			} else {
 				toast.success(`Найдено иконок: ${found.length}`)
@@ -80,7 +80,7 @@ export function FaviconLookup() {
 			<div>
 				<h3 className='text-sm font-medium'>Найти фавикон чужого сайта</h3>
 				<p className='mt-1 text-xs text-muted-foreground'>
-					Введите адрес — покажем, какие иконки объявлены в разметке и лежит ли
+					Введите адрес, и мы покажем, какие иконки объявлены в разметке и лежит ли
 					что-то по стандартному пути /favicon.ico.
 				</p>
 			</div>
@@ -107,7 +107,7 @@ export function FaviconLookup() {
 				<div className='space-y-2'>
 					{result.title && (
 						<p className='text-xs text-muted-foreground'>
-							{result.title} — {result.icons.filter(i => i.reachable).length} из{' '}
+							{result.title}: {result.icons.filter(i => i.reachable).length} из{' '}
 							{result.icons.length} иконок доступны
 						</p>
 					)}
