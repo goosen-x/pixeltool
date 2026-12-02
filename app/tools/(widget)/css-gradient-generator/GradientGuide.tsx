@@ -84,8 +84,8 @@ export function GradientGuide() {
 				Что такое CSS-градиент
 			</h2>
 			<p className='mt-3 text-foreground leading-relaxed'>
-				CSS-градиент — это плавный переход между двумя и более цветами, который
-				задаётся прямо в CSS как значение{' '}
+				CSS-градиентом называют плавный переход между двумя и более цветами,
+				который задаётся прямо в CSS как значение{' '}
 				<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
 					background
 				</code>

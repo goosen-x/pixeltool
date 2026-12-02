@@ -97,7 +97,7 @@ function RatioBadge({ image }: { image: ImageInfo }) {
 	return (
 		<Badge
 			variant='outline'
-			title={`Точное соотношение ${image.aspectRatio} — ближе всего к ${hint}, но не совпадает. При вставке в формат ${hint} края обрежутся.`}
+			title={`Точное соотношение ${image.aspectRatio} ближе всего к ${hint}, но не совпадает. При вставке в формат ${hint} края обрежутся.`}
 			className='gap-1 border-amber-500/40 font-mono text-amber-700 dark:text-amber-400'
 		>
 			Примерно {hint}

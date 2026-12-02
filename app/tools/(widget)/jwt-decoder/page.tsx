@@ -245,7 +245,7 @@ export default function JWTDecoderPage() {
 			}
 			setJwt(text.trim())
 		} catch {
-			toast.error('Браузер не дал доступ к буферу — вставьте вручную')
+			toast.error('Браузер не дал доступ к буферу, вставьте вручную')
 		}
 	}
 
@@ -348,13 +348,13 @@ export default function JWTDecoderPage() {
 
 	const getClaimDescription = (key: string): string => {
 		const descriptions: { [key: string]: string } = {
-			iss: 'Issuer — кто выпустил токен',
-			sub: 'Subject — идентификатор пользователя',
-			aud: 'Audience — для кого предназначен токен',
-			exp: 'Expiration Time — время истечения',
-			nbf: 'Not Before — токен не действителен до',
-			iat: 'Issued At — время выпуска',
-			jti: 'JWT ID — уникальный идентификатор токена',
+			iss: 'Issuer, кто выпустил токен',
+			sub: 'Subject, идентификатор пользователя',
+			aud: 'Audience, для кого предназначен токен',
+			exp: 'Expiration Time, время истечения',
+			nbf: 'Not Before, токен не действителен до',
+			iat: 'Issued At, время выпуска',
+			jti: 'JWT ID, уникальный идентификатор токена',
 			email: 'Email адрес пользователя',
 			name: 'Имя пользователя',
 			role: 'Роль пользователя',
@@ -600,7 +600,7 @@ export default function JWTDecoderPage() {
 							{/* Раньше это был жёлтый блок в половину экрана. Смысл тот же,
 							    но предупреждение не должно кричать громче данных. */}
 							<p className='mt-2 text-xs text-muted-foreground'>
-								Подпись здесь не проверяется — для этого нужен секретный или
+								Подпись здесь не проверяется: для этого нужен секретный или
 								публичный ключ.
 							</p>
 						</div>

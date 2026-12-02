@@ -140,7 +140,7 @@ export default function PricingCalculatorPage() {
 					</p>
 				) : result.invalid ? (
 					<p className='px-5 py-12 text-center text-sm text-red-600 dark:text-red-400 sm:px-6'>
-						Маржа не может быть 100% и больше — это цена без себестоимости
+						Маржа не может быть 100% и больше: такая цена означала бы нулевую себестоимость
 					</p>
 				) : (
 					<div className='px-5 py-8 text-center sm:px-6'>
@@ -157,7 +157,7 @@ export default function PricingCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Наценка считается от себестоимости, маржа — от цены; это всегда
+						Наценка считается от себестоимости, маржа от цены, и это всегда
 						разные числа
 					</span>
 				</div>

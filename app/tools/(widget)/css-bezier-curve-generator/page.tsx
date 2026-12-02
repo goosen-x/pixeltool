@@ -467,7 +467,7 @@ export default function BezierCurvePage() {
 						<p className='mt-2 text-sm text-muted-foreground'>
 							{dragging
 								? `Тянете точку ${dragging.toUpperCase()}`
-								: 'Тяните точки P1 и P2 мышью — или впишите координаты ниже'}
+								: 'Тяните точки P1 и P2 мышью или впишите координаты ниже'}
 						</p>
 					</div>
 
@@ -517,8 +517,8 @@ export default function BezierCurvePage() {
 						</div>
 
 						<p className='text-sm text-muted-foreground'>
-							Движение, масштаб и вращение с этой кривой — нажмите «играть» в
-							шапке инструмента
+							Чтобы увидеть движение, масштаб и вращение с этой кривой, нажмите
+							«играть» в шапке инструмента
 						</p>
 					</div>
 				</div>
@@ -643,7 +643,7 @@ export default function BezierCurvePage() {
 			    поэтому клик грузит её в график, а не просто копирует числа. */}
 			<div className='mt-6'>
 				<p className='px-1 text-sm text-muted-foreground'>
-					Библиотека кривых — кликните, чтобы загрузить в график
+					Библиотека кривых: кликните, чтобы загрузить в график
 				</p>
 				<div className='mt-2 flex flex-wrap gap-1.5'>
 					{Object.entries(EASING_PRESETS)
@@ -672,7 +672,7 @@ export default function BezierCurvePage() {
 					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
 						cubic-bezier(x1, y1, x2, y2)
 					</code>{' '}
-					— функция плавности (easing) для{' '}
+					это функция плавности (easing) для{' '}
 					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
 						transition-timing-function
 					</code>{' '}
@@ -680,7 +680,7 @@ export default function BezierCurvePage() {
 					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
 						animation-timing-function
 					</code>
-					. Четыре числа — координаты двух контрольных точек кривой Безье,
+					. Четыре числа задают координаты двух контрольных точек кривой Безье,
 					которая описывает скорость движения во времени: где анимация
 					разгоняется, а где тормозит. Ключевые слова{' '}
 					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
@@ -694,7 +694,7 @@ export default function BezierCurvePage() {
 					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
 						ease-out
 					</code>{' '}
-					— просто готовые cubic-bezier с заранее подобранными числами.
+					это просто готовые cubic-bezier с заранее подобранными числами.
 				</p>
 
 				<h2 className='mt-10 text-2xl font-bold tracking-tight'>
@@ -702,7 +702,7 @@ export default function BezierCurvePage() {
 				</h2>
 				<ol className='mt-3 space-y-2 leading-relaxed'>
 					<li>
-						Перетащите точки P1 и P2 на графике — или впишите координаты
+						Перетащите точки P1 и P2 на графике или впишите координаты
 						вручную.
 					</li>
 					<li>
@@ -710,7 +710,7 @@ export default function BezierCurvePage() {
 						примерах.
 					</li>
 					<li>
-						Настройте длительность анимации ползунком — форма кривой от неё не
+						Настройте длительность анимации ползунком. Форма кривой от неё не
 						зависит.
 					</li>
 					<li>
@@ -722,8 +722,8 @@ export default function BezierCurvePage() {
 					Готовые кривые и их числа
 				</h2>
 				<p className='mt-3 leading-relaxed'>
-					Стандартные ключевые слова — это конкретные cubic-bezier, только с
-					именем вместо чисел.
+					За каждым стандартным ключевым словом стоит конкретная cubic-bezier,
+					просто с именем вместо чисел.
 				</p>
 				<div className='mt-4 overflow-x-auto'>
 					<table className='w-full border-collapse text-sm'>
@@ -760,11 +760,11 @@ export default function BezierCurvePage() {
 					Как читать контрольные точки
 				</h2>
 				<p className='mt-3 leading-relaxed'>
-					P1 отвечает за начало движения, P2 — за конец. Чем дальше точка от
+					P1 отвечает за начало движения, P2 за конец. Чем дальше точка от
 					своего края графика, тем резче эффект в этой части анимации.
-					Координата X всегда лежит между 0 и 1 — это время, от начала до конца
+					Координата X всегда лежит между 0 и 1, это время от начала до конца
 					перехода. Координата Y может выходить за пределы 0–1: тогда элемент
-					«перелетает» конечное значение и возвращается — получается эффект
+					«перелетает» конечное значение и возвращается. Получается эффект
 					отскока, как в{' '}
 					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
 						easeOutBack
@@ -776,13 +776,13 @@ export default function BezierCurvePage() {
 					Какую кривую выбрать
 				</h2>
 				<p className='mt-3 leading-relaxed'>
-					Для интерфейсных переходов — открытие меню, появление модалки,
-					наведение на кнопку — обычно нужен ease-out: движение начинается
-					быстро и мягко останавливается, это ощущается отзывчивее, чем плавный
-					разгон. Ease-in подходит, когда элемент уходит со экрана —
+					Для переходов в интерфейсе (открытие меню, появление модалки,
+					наведение на кнопку) обычно нужен ease-out: движение начинается быстро
+					и мягко останавливается, и интерфейс кажется отзывчивее, чем с плавным
+					разгоном. Ease-in подходит, когда элемент уходит с экрана:
 					исчезновение можно начать неспешно. Linear уместен только для
-					механических процессов вроде прогресс-бара или бесконечного вращения —
-					в остальных случаях он выглядит неестественно.
+					механических процессов вроде прогресс-бара или бесконечного вращения.
+					В остальных случаях он выглядит неестественно.
 				</p>
 
 				<p className='mt-8 leading-relaxed'>

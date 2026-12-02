@@ -85,12 +85,12 @@ export function ContrastGuide() {
 				Что такое контраст текста и фона
 			</h2>
 			<p className='mt-3 leading-relaxed'>
-				Контраст — это отношение яркости двух цветов. Шкала идёт от 1:1 (цвета
+				Контрастом называют отношение яркостей двух цветов. Шкала идёт от 1:1 (цвета
 				совпадают, текст не виден) до 21:1 (чистый чёрный на чистом белом).
 			</p>
 			<Formula
 				latex='K = \dfrac{L_1 + 0{,}05}{L_2 + 0{,}05}'
-				caption='L₁ — относительная яркость светлого цвета, L₂ — тёмного'
+				caption='L₁ (относительная яркость светлого цвета), L₂ (то же для тёмного)'
 			/>
 			<p className='mt-3 leading-relaxed'>
 				Главная ловушка в том, что контраст не равен «разнице цветов на глаз».
@@ -146,7 +146,7 @@ export function ContrastGuide() {
 						</div>
 						<div className='min-w-0'>
 							<p className='font-semibold'>
-								{s.label} — <span className='font-mono'>{s.ratio}</span>
+								{s.label}: <span className='font-mono'>{s.ratio}</span>
 							</p>
 							<p
 								className={`mt-1 text-sm ${
@@ -201,7 +201,7 @@ export function ContrastGuide() {
 					текст.
 				</li>
 				<li>
-					Неактивные элементы. Задизейбленную кнопку часто делают почти
+					Неактивные элементы. Такую кнопку часто делают почти
 					невидимой. Формально к ней требований нет, но пользователь должен
 					понимать, что она вообще существует.
 				</li>
@@ -216,7 +216,7 @@ export function ContrastGuide() {
 			</ul>
 
 			<p className='mt-8 leading-relaxed'>
-				Про то, что будет с этими порогами дальше, почему APCA не заменил WCAG
+				Что будет с этими порогами дальше, почему APCA не заменил WCAG
 				2.2 в WCAG 3 и как контраст влияет на балл{' '}
 				<Link
 					href='/blog/lighthouse-100'
@@ -224,7 +224,7 @@ export function ContrastGuide() {
 				>
 					Lighthouse
 				</Link>
-				, — в статье{' '}
+				, разобрано в статье{' '}
 				<Link
 					href='/blog/kontrast-teksta-i-fona'
 					className='cursor-pointer font-medium text-primary hover:underline'

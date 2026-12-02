@@ -393,7 +393,7 @@ div.container > p::first-line
 					<div className='min-h-[24rem] overflow-y-auto px-5 py-6 sm:px-6 md:max-h-[32rem]'>
 						{results.length === 0 ? (
 							<p className='py-16 text-center text-sm text-muted-foreground'>
-								Вставьте селекторы слева — вес посчитается сам
+								Вставьте селекторы слева, вес посчитается сам
 							</p>
 						) : (
 							<div className='space-y-4'>
@@ -456,7 +456,7 @@ div.container > p::first-line
 				</p>
 				<p className='mt-3 leading-relaxed'>
 					Вес записывают четвёркой чисел и сравнивают слева направо. Любой
-					селектор с одним id перебьёт селектор хоть с сотней классов — разряды
+					селектор с одним id перебьёт селектор хоть с сотней классов: разряды
 					не переполняются.
 				</p>
 
@@ -471,12 +471,12 @@ div.container > p::first-line
 						<tbody>
 							{[
 								['1-0-0-0', 'Инлайн-стиль в атрибуте style'],
-								['0-1-0-0', 'Идентификатор — #main'],
+								['0-1-0-0', 'Идентификатор (#main)'],
 								[
 									'0-0-1-0',
-									'Класс, атрибут, псевдокласс — .btn, [type], :hover'
+									'Класс, атрибут, псевдокласс (.btn, [type], :hover)'
 								],
-								['0-0-0-1', 'Тег и псевдоэлемент — div, ::before']
+								['0-0-0-1', 'Тег и псевдоэлемент (div, ::before)']
 							].map(([weight, desc]) => (
 								<tr key={weight} className='border-b align-top last:border-0'>
 									<td className='py-2 pr-4'>
@@ -495,10 +495,10 @@ div.container > p::first-line
 					Почему не применяются стили
 				</h2>
 				<p className='mt-3 leading-relaxed'>
-					Самая частая причина — как раз специфичность: где-то лежит более
+					Чаще всего виновата специфичность: где-то лежит более
 					тяжёлый селектор, и он перебивает ваш, даже если ваш написан ниже.
 					Вставьте оба в калькулятор и сравните вес. Если веса равны, а стиль
-					всё равно не виден — ищите опечатку в имени класса, чужой{' '}
+					всё равно не виден, ищите опечатку в имени класса, чужой{' '}
 					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
 						!important
 					</code>{' '}
@@ -515,7 +515,7 @@ div.container > p::first-line
 				</p>
 				<p className='mt-3 leading-relaxed'>
 					Перебивать чужой стиль лучше аккуратно: добавьте класс родителя или
-					продублируйте свой класс —{' '}
+					продублируйте свой класс:{' '}
 					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
 						.btn.btn
 					</code>{' '}

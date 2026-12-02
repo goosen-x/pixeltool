@@ -141,13 +141,13 @@ export default function PxRemConverterPage() {
 			label: 'Базовый шрифт',
 			value: converter.config.baseFontSize,
 			onChange: converter.setBaseFont,
-			title: 'font-size у html — от него считается rem'
+			title: 'font-size у html, от него считается rem'
 		},
 		{
 			label: 'Родительский',
 			value: converter.config.parentFontSize,
 			onChange: converter.setParentFont,
-			title: 'font-size родительского элемента — от него считается em'
+			title: 'font-size родительского элемента, от него считается em'
 		},
 		{
 			label: 'Ширина экрана',

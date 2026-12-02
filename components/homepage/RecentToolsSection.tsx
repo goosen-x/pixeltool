@@ -67,7 +67,7 @@ export function RecentToolsSection() {
 					</Carousel>
 
 					<p className='mt-4 text-center text-xs text-muted-foreground sm:hidden'>
-						Свайпайте для просмотра
+						Листайте вбок, там есть ещё
 					</p>
 				</div>
 			</div>

@@ -161,7 +161,7 @@ export default function CompressPdfPage() {
 					<span className='text-sm text-muted-foreground'>
 						{mode === 'lossless'
 							? 'текст, поиск и выделение сохраняются'
-							: 'страницы станут картинками — поиск по тексту пропадёт'}
+							: 'страницы станут картинками, поиск по тексту пропадёт'}
 					</span>
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
@@ -223,8 +223,8 @@ export default function CompressPdfPage() {
 									{grew ? (
 										<span className='max-w-xs text-center text-sm text-muted-foreground'>
 											{result.mode === 'raster'
-												? 'Стало тяжелее: на страницах текст, а не сканы — картинка такой страницы весит больше самого текста. Здесь поможет бережный режим, а не этот.'
-												: 'Меньше не стало — документ уже оптимизирован'}
+												? 'Стало тяжелее: на страницах текст, а не сканы, и картинка такой страницы весит больше самого текста. Здесь поможет бережный режим.'
+												: 'Меньше не стало: документ уже оптимизирован'}
 										</span>
 									) : (
 										<span className='text-sm font-medium text-green-600 dark:text-green-400'>
@@ -273,7 +273,7 @@ export default function CompressPdfPage() {
 							<Upload className='h-6 w-6 text-muted-foreground' />
 							<span className='text-sm'>Выберите PDF или перетащите сюда</span>
 							<span className='text-xs text-muted-foreground'>
-								Документ не загружается на сервер — сжатие идёт в браузере
+								Документ не загружается на сервер, сжатие идёт в браузере
 							</span>
 						</button>
 					</div>

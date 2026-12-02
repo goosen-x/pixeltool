@@ -81,7 +81,7 @@ export default function ReactionTestPage() {
 		if (phase === 'finished') return 'Тест завершён'
 		return results.length === 0
 			? 'Нажмите, чтобы начать'
-			: `Раунд ${results.length + 1} из ${ROUNDS} — нажмите, чтобы начать`
+			: `Раунд ${results.length + 1} из ${ROUNDS}. Нажмите, чтобы начать`
 	})()
 
 	const zoneClass = cn(
@@ -132,7 +132,7 @@ export default function ReactionTestPage() {
 								{average} мс
 							</span>
 							<span className='mt-2 block text-base font-normal text-muted-foreground'>
-								средняя реакция, лучшая — {best} мс
+								средняя реакция, лучшая {best} мс
 							</span>
 						</div>
 					) : (

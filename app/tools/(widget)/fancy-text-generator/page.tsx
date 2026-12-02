@@ -134,7 +134,7 @@ export default function FancyTextGeneratorPage() {
 						</div>
 					) : (
 						<p className='border-t px-5 py-12 text-center text-sm text-muted-foreground'>
-							Введите текст — он появится здесь во всех начертаниях
+							Введите текст, и он появится здесь во всех начертаниях
 						</p>
 					)
 				) : (
@@ -156,7 +156,7 @@ export default function FancyTextGeneratorPage() {
 								</button>
 							) : (
 								<p className='text-center text-sm text-muted-foreground'>
-									Введите текст — он станет «глючным»
+									Введите текст, и он станет «глючным»
 								</p>
 							)}
 						</div>

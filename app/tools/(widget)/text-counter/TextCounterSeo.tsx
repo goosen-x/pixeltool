@@ -38,8 +38,8 @@ export function TextCounterSeo() {
 					<code className='rounded bg-muted px-1.5 py-0.5 text-sm'>
 						meta description
 					</code>
-					. Считать символы вручную или искать эти цифры отдельно не нужно,
-					прогресс-бар сразу показывает, сколько места осталось.
+					. Искать эти цифры отдельно не нужно, остаток до лимита видно на
+					прогресс-баре.
 				</p>
 
 				<p className='mt-4 text-muted-foreground'>
@@ -120,15 +120,15 @@ export function TextCounterSeo() {
 			</section>
 
 			<p className='text-muted-foreground'>
-				Готовый текст можно не только посчитать, но и прослушать через{' '}
+				Готовый текст можно прослушать через{' '}
 				<Link
 					href='/tools/text-to-speech'
 					className='cursor-pointer font-medium text-primary hover:underline'
 				>
 					синтез речи
 				</Link>
-				, а если нужно сравнить две версии текста и увидеть отличия построчно,
-				для этого есть{' '}
+				, а чтобы сравнить две версии текста и увидеть отличия построчно,
+				есть{' '}
 				<Link
 					href='/tools/text-diff-tool'
 					className='cursor-pointer font-medium text-primary hover:underline'

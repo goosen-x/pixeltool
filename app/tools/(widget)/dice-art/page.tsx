@@ -47,13 +47,13 @@ const SETS: Record<
 		label: 'Кости',
 		levels: DICE_LEVELS,
 		ratio: 1,
-		hint: 'Шесть градаций, все кости одного цвета — чем плотнее сетка, тем лучше читается'
+		hint: 'Шесть градаций, все кости одного цвета. Чем плотнее сетка, тем лучше читается'
 	},
 	braille: {
 		label: 'Брайль',
 		levels: BRAILLE_GLYPHS.length,
 		ratio: 1,
-		hint: '9 градаций — мелкие детали читаются лучше всего'
+		hint: '9 градаций, мелкие детали читаются лучше всего'
 	},
 	domino: {
 		label: 'Домино',
@@ -61,7 +61,7 @@ const SETS: Record<
 		// Костяшка вдвое выше своей ширины, и сетка считается под неё: иначе
 		// картинка растянулась бы по вертикали ровно вдвое.
 		ratio: DOMINO_RATIO,
-		hint: '13 градаций по сумме точек — от пустой костяшки до 6–6'
+		hint: '13 градаций по сумме точек: от пустой костяшки до 6–6'
 	}
 }
 
@@ -374,7 +374,7 @@ export default function DiceArtPage() {
 	const loadFile = (file: File) => {
 		setErrorMessage(null)
 		if (file.type && !file.type.startsWith('image/')) {
-			setErrorMessage('Это не изображение — нужен файл JPG, PNG, WebP или GIF')
+			setErrorMessage('Это не изображение. Нужен файл JPG, PNG, WebP или GIF')
 			return
 		}
 
@@ -583,7 +583,7 @@ export default function DiceArtPage() {
 							Загрузите своё фото
 						</button>
 						<span>
-							или перетащите его сюда — лучше всего выходят контрастные кадры:
+							или перетащите его сюда. Лучше всего выходят контрастные кадры:
 							портрет крупным планом, силуэт, логотип.
 						</span>
 					</div>

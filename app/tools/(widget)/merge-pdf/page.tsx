@@ -58,7 +58,7 @@ export default function MergePdfPage() {
 		for (const file of files) {
 			const problem = checkPdfFile(file)
 			if (problem) {
-				skipped.push(`${file.name} — ${problem.message.toLowerCase()}`)
+				skipped.push(`${file.name}: ${problem.message.toLowerCase()}`)
 				continue
 			}
 
@@ -211,7 +211,7 @@ export default function MergePdfPage() {
 									<span className='block text-xs text-muted-foreground'>
 										{item.pageCount === null ? (
 											<span className='text-destructive'>
-												не читается — уберите из списка
+												не читается, уберите из списка
 											</span>
 										) : (
 											<>
@@ -276,7 +276,7 @@ export default function MergePdfPage() {
 								Выберите PDF-файлы или перетащите сюда
 							</span>
 							<span className='text-xs text-muted-foreground'>
-								Файлы не загружаются на сервер — склейка идёт в браузере
+								Файлы не загружаются на сервер, склейка идёт в браузере
 							</span>
 						</button>
 					</div>

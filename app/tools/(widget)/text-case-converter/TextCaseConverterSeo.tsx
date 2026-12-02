@@ -52,9 +52,9 @@ export function TextCaseConverterSeo() {
 					<code className='rounded bg-muted px-1.5 py-0.5 text-sm'>
 						PascalCase
 					</code>
-					. Раздел «Для кода» переводит текст сразу во все эти форматы, чтобы не
-					переключаться между стилями вручную при переносе имени между языком
-					программирования и базой данных, URL или CSS.
+					. Раздел «Для кода» показывает имя сразу во всех этих форматах. Это
+					удобно, когда одно и то же поле называется по-разному в коде, базе
+					данных, URL и CSS.
 				</p>
 				<div className='mt-4 overflow-x-auto'>
 					<table className='w-full border-collapse text-sm'>
@@ -98,9 +98,9 @@ export function TextCaseConverterSeo() {
 						</tbody>
 					</table>
 					<p className='mt-2 text-xs text-muted-foreground'>
-						Пример на латинице не случаен: camelCase и snake_case — это
-						соглашения именования в коде, а не способ записи русских слов, они
-						рассчитаны на латинские буквы.
+						Пример на латинице не случаен: camelCase и snake_case придуманы
+						для имён в коде и рассчитаны на латинские буквы, русские слова так
+						не записывают.
 					</p>
 				</div>
 			</section>

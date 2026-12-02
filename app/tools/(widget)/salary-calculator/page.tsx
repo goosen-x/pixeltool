@@ -128,7 +128,7 @@ export default function SalaryCalculatorPage() {
 							</p>
 							{result.deduction > 0 && (
 								<p>
-									Вычет на детей за год: {money(result.deduction)} ₽ — на эту
+									Вычет на детей за год: {money(result.deduction)} ₽, на эту
 									сумму уменьшена облагаемая база.
 								</p>
 							)}
@@ -142,7 +142,7 @@ export default function SalaryCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Взносы в фонды платит работодатель сверх оклада — из вашей зарплаты
+						Взносы в фонды платит работодатель сверх оклада, из вашей зарплаты
 						они не удерживаются и здесь не показаны
 					</span>
 				</div>

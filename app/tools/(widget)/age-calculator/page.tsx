@@ -156,7 +156,7 @@ export default function AgeCalculatorPage() {
 					<span className='text-sm text-muted-foreground'>
 						{birth
 							? `Родились в ${formatDate(birth)}, это ${weekdayNameRu(birth)}`
-							: 'Формула — календарная разница дат, без округления по 365 дням в году'}
+							: 'Считается календарная разница дат, без округления по 365 дням в году'}
 					</span>
 				</div>
 			</Card>

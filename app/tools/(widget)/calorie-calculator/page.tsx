@@ -240,7 +240,7 @@ export default function CalorieCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Формула Миффлина-Сан Жеора — ориентир, не медицинское назначение
+						Формула Миффлина-Сан Жеора даёт ориентир, а не медицинское назначение
 					</span>
 				</div>
 			</Card>

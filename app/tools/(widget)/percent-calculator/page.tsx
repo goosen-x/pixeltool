@@ -118,7 +118,7 @@ export default function PercentCalculatorPage() {
 			return `${percent}% от ${number} = ${formatNumber(result.value)}`
 		}
 		if (mode === 'to' && result.kind === 'value') {
-			return `${value} — это ${percentTo}% от ${formatNumber(result.value)}`
+			return `${value} составляет ${percentTo}% от ${formatNumber(result.value)}`
 		}
 		if (result.kind === 'share') {
 			return `${part} от ${whole} = ${formatNumber(result.share)}%`
@@ -408,7 +408,7 @@ export default function PercentCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						«Разница в процентах» считает от числа B — при сравнении в обратную
+						«Разница в процентах» считает от числа B. При сравнении в обратную
 						сторону результат будет другим
 					</span>
 				</div>

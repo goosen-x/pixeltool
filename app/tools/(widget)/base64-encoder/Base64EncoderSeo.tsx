@@ -90,7 +90,7 @@ export function Base64EncoderSeo() {
 						className='cursor-pointer font-medium text-primary hover:underline'
 					>
 						JWT-токенов
-					</Link>{' '}
+					</Link>
 					. Для раскодирования переключатель не нужен: инструмент сам узнаёт
 					такой алфавит и дописывает недостающие знаки = на конце. Включать его
 					стоит, только когда вы сами собираете строку для ссылки.

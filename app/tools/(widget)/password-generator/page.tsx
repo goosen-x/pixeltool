@@ -360,7 +360,7 @@ export default function PasswordGeneratorPage() {
 				toast.success('Скопировано')
 				setTimeout(() => setCopied(false), 2000)
 			} catch {
-				toast.error('Не удалось скопировать — сохраните пароль вручную')
+				toast.error('Не удалось скопировать, сохраните пароль вручную')
 			}
 		},
 		[password]
@@ -398,12 +398,12 @@ export default function PasswordGeneratorPage() {
 		{
 			key: 'excludeSimilar',
 			label: 'Без похожих',
-			title: 'Убирает i l 1 L o 0 O — их путают при чтении и наборе вручную'
+			title: 'Убирает i l 1 L o 0 O: их путают при чтении и наборе вручную'
 		},
 		{
 			key: 'excludeAmbiguous',
 			label: 'Без скобок и кавычек',
-			title: 'Убирает { } [ ] ( ) / \\ " \' — их ломают некоторые формы ввода'
+			title: 'Убирает { } [ ] ( ) / \\ " \': их ломают некоторые формы ввода'
 		}
 	]
 
@@ -624,7 +624,7 @@ export default function PasswordGeneratorPage() {
 										type='button'
 										onClick={() => setWordCount(count)}
 										aria-pressed={wordCount === count}
-										title={`${count} слова — около ${Math.round(count * Math.log2(7776))} бит`}
+										title={`${count} слова, около ${Math.round(count * Math.log2(7776))} бит`}
 										className={toolPill(
 											wordCount === count,
 											'min-w-10 text-center'

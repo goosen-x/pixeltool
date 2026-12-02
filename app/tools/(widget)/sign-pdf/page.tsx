@@ -150,7 +150,7 @@ export default function SignPdfPage() {
 			setFile(chosen)
 			setBytes(buffer)
 		} catch {
-			setError('Не удалось прочитать PDF — файл повреждён или запаролен')
+			setError('Не удалось прочитать PDF: файл повреждён или запаролен')
 			setFile(null)
 			setBytes(null)
 			setTotalPages(0)
@@ -230,7 +230,7 @@ export default function SignPdfPage() {
 		if (!chosen) return
 
 		if (!chosen.type.startsWith('image/')) {
-			setError('Нужна картинка — PNG или JPEG')
+			setError('Нужна картинка в PNG или JPEG')
 			return
 		}
 
@@ -701,7 +701,7 @@ export default function SignPdfPage() {
 							<Upload className='h-6 w-6 text-muted-foreground' />
 							<span className='text-sm'>Выберите PDF или перетащите сюда</span>
 							<span className='text-xs text-muted-foreground'>
-								Документ не загружается на сервер — всё происходит в браузере
+								Документ не загружается на сервер, всё происходит в браузере
 							</span>
 						</button>
 					</div>

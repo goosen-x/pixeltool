@@ -250,7 +250,7 @@ export default function QRScannerPage() {
 										{starting ? 'Запрашиваем доступ…' : 'Включить камеру'}
 									</Button>
 									<p className='text-sm text-white/60'>
-										Наведите камеру на QR-код — он распознается сам
+										Наведите камеру на QR-код, он распознается сам
 									</p>
 								</div>
 							) : (
@@ -330,7 +330,7 @@ export default function QRScannerPage() {
 						</div>
 					) : (
 						<p className='text-sm text-muted-foreground'>
-							Наведите камеру на QR-код или загрузите изображение — распознанный
+							Наведите камеру на QR-код или загрузите изображение. Распознанный
 							текст появится здесь.
 						</p>
 					)}

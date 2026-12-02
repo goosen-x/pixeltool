@@ -458,7 +458,7 @@ export default function UTMBuilderPage() {
 						</button>
 					) : (
 						<p className='mt-6 text-center text-sm text-muted-foreground'>
-							Заполните адрес, источник, канал и кампанию — ссылка соберётся
+							Заполните адрес, источник, канал и кампанию, и ссылка соберётся
 							сама
 						</p>
 					)}
@@ -490,7 +490,7 @@ export default function UTMBuilderPage() {
 						'content',
 						'utm_content',
 						'banner-header',
-						'Что именно нажали — для A/B-тестов'
+						'Что именно нажали, для A/B-тестов'
 					)}
 					{paramField(
 						'term',

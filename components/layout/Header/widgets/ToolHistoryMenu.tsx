@@ -101,7 +101,7 @@ export function ToolHistoryMenu() {
 
 	const content = !hasContent ? (
 		<p className='text-xs text-muted-foreground'>
-			Отметьте инструмент звёздочкой на его странице — он закрепится здесь.
+			Отметьте инструмент звёздочкой на его странице, и он закрепится здесь.
 			Недавно открытые появятся сами.
 		</p>
 	) : (

@@ -39,7 +39,7 @@ export default function InnCheckerPage() {
 			<Card className='overflow-hidden p-0'>
 				<div className={toolBar}>
 					<span className='text-sm text-muted-foreground'>
-						Введите ИНН — 10 цифр у организации, 12 у человека
+						Введите ИНН: 10 цифр у организации, 12 у человека
 					</span>
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
@@ -101,7 +101,7 @@ export default function InnCheckerPage() {
 								)}
 								<span className='text-sm font-medium'>
 									{result.valid
-										? 'Контрольная сумма сходится — номер набран верно'
+										? 'Контрольная сумма сходится, номер набран верно'
 										: result.problem}
 								</span>
 							</div>

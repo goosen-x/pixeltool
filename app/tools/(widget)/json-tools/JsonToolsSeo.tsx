@@ -11,8 +11,7 @@ export function JsonToolsSeo() {
 			<section>
 				<h2 className='text-2xl font-bold tracking-tight'>Что такое JSON</h2>
 				<p className='mt-3 text-muted-foreground'>
-					JSON (JavaScript Object Notation) — текстовый формат для обмена
-					данными. Это пары «ключ — значение», собранные в объекты{' '}
+					JSON (JavaScript Object Notation) это текстовый формат для обмена данными. Данные в нём записаны парами ключа и значения, собранными в объекты{' '}
 					<code className='font-mono'>{'{ }'}</code> и списки{' '}
 					<code className='font-mono'>[ ]</code>. На нём отвечают почти все API,
 					в нём хранят настройки и передают данные между сервером и браузером.
@@ -124,7 +123,7 @@ export function JsonToolsSeo() {
 					JSON и YAML: в чём разница
 				</h2>
 				<p className='mt-3 text-muted-foreground'>
-					YAML — тот же набор данных, но записанный отступами вместо скобок. Он
+					YAML хранит те же данные, но записывает их отступами вместо скобок. Он
 					читается легче и допускает комментарии, поэтому в нём удобно держать
 					конфиги. JSON строже и компактнее, им передают данные между
 					программами. Инструмент переводит в обе стороны: вставьте JSON и

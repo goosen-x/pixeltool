@@ -227,7 +227,7 @@ export default function TileCalculatorPage() {
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
 						{result
-							? `Без запаса — ${Math.ceil(result.tilesExact)} плиток. Затирка — по формуле производителей, реальный расход зависит от марки смеси`
+							? `Без запаса: ${Math.ceil(result.tilesExact)} плиток. Затирка посчитана по формуле производителей, реальный расход зависит от марки смеси`
 							: 'Расход затирки считается по формуле (L+W)/(L×W) × толщина × шов × плотность'}
 					</span>
 				</div>

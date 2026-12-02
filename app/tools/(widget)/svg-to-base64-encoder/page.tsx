@@ -320,7 +320,7 @@ export default function SVGEncoderPage() {
 						{
 							key: 'encoded',
 							title: 'Кодированный SVG',
-							hint: 'можно править прямо здесь — пересоберётся вся строка',
+							hint: 'можно править прямо здесь, вся строка пересоберётся',
 							value: encodedResult,
 							onChange: handleEncodedChange
 						},

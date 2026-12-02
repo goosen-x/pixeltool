@@ -169,8 +169,8 @@ export default function ZodiacCompatibilityPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Оценка выводится из угла между знаками в круге, а не написана на
-						глаз — поэтому таблица симметрична и объяснима
+						Оценка выводится из угла между знаками в круге, поэтому таблица
+						симметрична и каждую клетку можно объяснить
 					</span>
 					<Link
 						href='/tools/zodiac-sign'

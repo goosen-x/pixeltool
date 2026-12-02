@@ -134,7 +134,7 @@ export default function BreakevenCalculatorPage() {
 					</p>
 				) : result.invalid ? (
 					<p className='px-5 py-12 text-center text-sm text-red-600 dark:text-red-400 sm:px-6'>
-						Переменные затраты не ниже цены — каждая продажа в убыток, точки
+						Переменные затраты не ниже цены: каждая продажа в убыток, точки
 						безубыточности не существует
 					</p>
 				) : (
@@ -154,7 +154,7 @@ export default function BreakevenCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Знаменатель формулы — маржинальная прибыль с одной продажи; если она
+						В знаменателе формулы маржинальная прибыль с одной продажи. Если она
 						нулевая или отрицательная, объём не спасёт
 					</span>
 				</div>

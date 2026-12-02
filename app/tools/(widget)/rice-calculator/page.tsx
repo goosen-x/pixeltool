@@ -19,11 +19,11 @@ import { RiceCalculatorSeo } from './RiceCalculatorSeo'
 type Mode = 'rice' | 'ice'
 
 const IMPACT_OPTIONS: [number, string][] = [
-	[3, 'Огромное — 3'],
-	[2, 'Большое — 2'],
-	[1, 'Среднее — 1'],
-	[0.5, 'Малое — 0,5'],
-	[0.25, 'Минимальное — 0,25']
+	[3, 'Огромное (3)'],
+	[2, 'Большое (2)'],
+	[1, 'Среднее (1)'],
+	[0.5, 'Малое (0,5)'],
+	[0.25, 'Минимальное (0,25)']
 ]
 
 function toNumber(value: string): number | null {
@@ -134,7 +134,7 @@ export default function RiceCalculatorPage() {
 					<div className='grid gap-4 border-b px-5 py-6 sm:grid-cols-2 sm:px-6'>
 						<label className='block'>
 							<span className='mb-1.5 block text-sm text-muted-foreground'>
-								Reach — охват за период, людей
+								Reach: охват за период, людей
 							</span>
 							<input
 								type='text'
@@ -147,7 +147,7 @@ export default function RiceCalculatorPage() {
 						</label>
 						<label className='block'>
 							<span className='mb-1.5 block text-sm text-muted-foreground'>
-								Impact — сила эффекта
+								Impact: сила эффекта
 							</span>
 							<select
 								value={impact}
@@ -164,7 +164,7 @@ export default function RiceCalculatorPage() {
 						</label>
 						<label className='block'>
 							<span className='mb-1.5 block text-sm text-muted-foreground'>
-								Confidence — уверенность, %
+								Confidence: уверенность, %
 							</span>
 							<input
 								type='text'
@@ -177,7 +177,7 @@ export default function RiceCalculatorPage() {
 						</label>
 						<label className='block'>
 							<span className='mb-1.5 block text-sm text-muted-foreground'>
-								Effort — трудозатраты, человеко-месяцев
+								Effort: трудозатраты, человеко-месяцев
 							</span>
 							<input
 								type='text'
@@ -192,14 +192,14 @@ export default function RiceCalculatorPage() {
 				) : (
 					<div className='grid gap-4 border-b px-5 py-6 sm:grid-cols-3 sm:px-6'>
 						{[
-							['Impact — эффект, 1–10', iceImpact, setIceImpact, 'Impact'],
+							['Impact: эффект, 1–10', iceImpact, setIceImpact, 'Impact'],
 							[
-								'Confidence — уверенность, 1–10',
+								'Confidence: уверенность, 1–10',
 								iceConfidence,
 								setIceConfidence,
 								'Confidence'
 							],
-							['Ease — простота, 1–10', iceEase, setIceEase, 'Ease']
+							['Ease: простота, 1–10', iceEase, setIceEase, 'Ease']
 						].map(([label, value, setter, aria]) => (
 							<label key={label as string} className='block'>
 								<span className='mb-1.5 block text-sm text-muted-foreground'>

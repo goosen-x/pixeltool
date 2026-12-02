@@ -87,9 +87,9 @@ function normalizePeriod(
 	if (unit === 'years' && Number.isInteger(amount * 12)) {
 		return { amount: amount * 12, unit: 'months' }
 	}
-	if (unit === 'years') return { error: 'Годы — целым числом или по полгода' }
+	if (unit === 'years') return { error: 'Годы: целым числом или по полгода' }
 	if (unit === 'months') {
-		return { error: 'Месяцы — целым числом: 1,5 месяца переведите в дни' }
+		return { error: 'Месяцы: только целым числом, 1,5 месяца переведите в дни' }
 	}
 	return { error: 'Укажите целое число' }
 }

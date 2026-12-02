@@ -111,7 +111,7 @@ export default function PdfToJpgPage() {
 				return URL.createObjectURL(blob)
 			})
 		} catch {
-			setError('Не удалось прочитать PDF — файл повреждён или запаролен')
+			setError('Не удалось прочитать PDF: файл повреждён или запаролен')
 			setFile(null)
 			setBytes(null)
 			setTotalPages(0)
@@ -306,7 +306,7 @@ export default function PdfToJpgPage() {
 							<Upload className='h-6 w-6 text-muted-foreground' />
 							<span className='text-sm'>Выберите PDF или перетащите сюда</span>
 							<span className='text-xs text-muted-foreground'>
-								Файл не загружается на сервер — страницы рисует сам браузер
+								Файл не загружается на сервер, страницы рисует сам браузер
 							</span>
 						</button>
 					</div>

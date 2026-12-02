@@ -280,14 +280,14 @@ export default function ColorContrastCheckerPage() {
 		if (ratio >= 7)
 			return {
 				label: 'AAA',
-				hint: 'Отлично — проходит самый строгий уровень',
+				hint: 'Отлично, проходит самый строгий уровень',
 				text: 'text-green-700 dark:text-green-400',
 				chip: 'bg-green-600 text-white'
 			}
 		if (ratio >= 4.5)
 			return {
 				label: 'AA',
-				hint: 'Хорошо — годится для обычного текста',
+				hint: 'Хорошо, годится для обычного текста',
 				text: 'text-blue-700 dark:text-blue-400',
 				chip: 'bg-blue-600 text-white'
 			}
@@ -300,7 +300,7 @@ export default function ColorContrastCheckerPage() {
 			}
 		return {
 			label: 'Fail',
-			hint: 'Не проходит — текст будет плохо читаться',
+			hint: 'Не проходит, текст будет плохо читаться',
 			text: 'text-red-700 dark:text-red-400',
 			chip: 'bg-red-600 text-white'
 		}
@@ -536,8 +536,8 @@ export default function ColorContrastCheckerPage() {
 
 					<span className='text-sm text-muted-foreground'>
 						{isLargeText(fontSize, fontWeight)
-							? 'Считается крупным текстом — порог AA 3:1'
-							: 'Считается обычным текстом — порог AA 4.5:1'}
+							? 'Считается крупным текстом, порог AA 3:1'
+							: 'Считается обычным текстом, порог AA 4.5:1'}
 					</span>
 				</div>
 
@@ -607,7 +607,7 @@ export default function ColorContrastCheckerPage() {
 			{/* Готовые пары — тихая полка под инструментом. */}
 			<div className='mt-6'>
 				<p className='px-1 text-sm text-muted-foreground'>
-					Готовые пары — кликните, чтобы проверить
+					Готовые пары: кликните, чтобы проверить
 				</p>
 				<div className='mt-2 flex flex-wrap gap-2'>
 					{COLOR_PAIRS.map((pair, index) => (

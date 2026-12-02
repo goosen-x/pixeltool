@@ -129,7 +129,7 @@ export function JsSyntaxSeo() {
 					А что с TypeScript
 				</h2>
 				<p className='mt-3 text-muted-foreground'>
-					TypeScript — это тот же JavaScript плюс типы:{' '}
+					TypeScript это тот же JavaScript плюс типы:{' '}
 					<code className='font-mono'>name: string</code>, интерфейсы,
 					дженерики. Обычная проверка JS на таком коде споткнётся уже на
 					двоеточии с типом, для JavaScript это чужой синтаксис. Типы проверяет

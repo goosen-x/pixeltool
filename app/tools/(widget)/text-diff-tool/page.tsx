@@ -624,7 +624,7 @@ export default function TextDiffToolPage() {
 						<p className='py-10 text-center text-sm text-muted-foreground'>
 							{isProcessing
 								? 'Сравниваем…'
-								: 'Вставьте два текста — различия появятся здесь'}
+								: 'Вставьте два текста, различия появятся здесь'}
 						</p>
 					)}
 				</div>

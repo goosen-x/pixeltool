@@ -65,7 +65,7 @@ export default function CycleTimeCalculatorPage() {
 			<Card className='overflow-hidden p-0'>
 				<div className={toolBar}>
 					<span className='text-sm text-muted-foreground'>
-						Закон Литтла — заполните два поля из трёх
+						Закон Литтла: заполните два поля из трёх
 					</span>
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
 						<Button
@@ -147,8 +147,8 @@ export default function CycleTimeCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Формула верна для устойчивого потока без всплесков. Меньше задач в
-						работе одновременно — короче cycle time
+						Формула верна для устойчивого потока без всплесков. Чем меньше задач в
+						работе одновременно, тем короче cycle time
 					</span>
 				</div>
 			</Card>

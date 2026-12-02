@@ -68,13 +68,13 @@ export default function VacationPayCalculatorPage() {
 						label='Календарных дней в неполных месяцах'
 						value={partialDays}
 						onChange={setPartialDays}
-						hint='Если весь период отработан полностью — ноль'
+						hint='Если весь период отработан полностью, ставьте ноль'
 					/>
 					<LaborField
 						label='Дней отпуска'
 						value={days}
 						onChange={setDays}
-						hint='Стандартный отпуск — 28 календарных дней'
+						hint='Стандартный отпуск длится 28 календарных дней'
 					/>
 				</div>
 

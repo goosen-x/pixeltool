@@ -33,7 +33,7 @@ export default function ServiceLengthCalculatorPage() {
 			<Card className='overflow-hidden p-0'>
 				<div className={toolBar}>
 					<span className='text-sm text-muted-foreground'>
-						Периоды работы из трудовой книжки — день увольнения входит в стаж
+						Периоды работы из трудовой книжки. День увольнения входит в стаж
 					</span>
 					<Button
 						variant='ghost'
@@ -94,7 +94,7 @@ export default function ServiceLengthCalculatorPage() {
 							всего {result.totalDays.toLocaleString('ru-RU')} календарных дней
 						</span>
 						<span className='mt-3 block text-sm'>
-							Больничный при таком стаже —{' '}
+							Больничный при таком стаже:{' '}
 							<span className='font-medium'>
 								{sickLeavePercent(result.years)}%
 							</span>{' '}
@@ -109,7 +109,7 @@ export default function ServiceLengthCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Годы и месяцы считаются по 360 и 30 дней — так предписано для
+						Годы и месяцы считаются по 360 и 30 дней: так предписано для
 						подсчёта стажа, хотя календарно месяцы разной длины
 					</span>
 				</div>

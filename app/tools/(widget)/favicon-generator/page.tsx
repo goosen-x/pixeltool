@@ -170,7 +170,7 @@ export default function FaviconGeneratorPage() {
 		link.href = url
 		link.click()
 		URL.revokeObjectURL(url)
-		toast.success('Скачан favicon.ico — внутри 16, 32 и 48 пикселей')
+		toast.success('Скачан favicon.ico, внутри 16, 32 и 48 пикселей')
 	}
 
 	/**
@@ -296,7 +296,7 @@ export default function FaviconGeneratorPage() {
 								Перетащите картинку или нажмите, чтобы выбрать
 							</span>
 							<span className='text-xs text-muted-foreground'>
-								PNG, JPG, SVG до 5 МБ. Лучше квадрат от 512 пикселей — мелкие
+								PNG, JPG, SVG до 5 МБ. Лучше квадрат от 512 пикселей: мелкие
 								детали при 16 пикселях всё равно не видны
 							</span>
 						</button>
@@ -319,7 +319,7 @@ export default function FaviconGeneratorPage() {
 										key={favicon.size}
 										type='button'
 										onClick={() => downloadFavicon(favicon)}
-										title={`${favicon.name} — скачать`}
+										title={`${favicon.name}: скачать`}
 										className='flex cursor-pointer flex-col items-center gap-1 rounded-lg border p-2 transition-colors hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 									>
 										<span className='relative h-8 w-8'>

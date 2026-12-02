@@ -421,7 +421,7 @@ ${stats.commonWords.map(({ word, count }) => `• ${word} (${count})`).join('\n'
 					id='text-input'
 					value={text}
 					onChange={e => setText(e.target.value)}
-					placeholder='Введите или вставьте текст — счёт идёт на лету'
+					placeholder='Введите или вставьте текст, счёт идёт на лету'
 					aria-label='Текст для анализа'
 					className='min-h-[16rem] resize-y rounded-none border-0 px-5 py-6 text-base focus-visible:ring-0 sm:px-6'
 				/>

@@ -175,7 +175,7 @@ export function GridGuide() {
 		<section className='mt-12 max-w-3xl mx-auto text-left text-foreground'>
 			<h2 className='text-2xl font-bold tracking-tight'>Что такое CSS Grid</h2>
 			<p className='mt-3 text-foreground leading-relaxed'>
-				CSS Grid — двумерная система раскладки, она управляет строками и
+				CSS Grid это двумерная система раскладки, она управляет строками и
 				колонками одновременно. Этим Grid отличается от Flexbox, который
 				раскладывает элементы в одном направлении. Сетка задаётся свойствами{' '}
 				<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
