@@ -4,16 +4,24 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Loader2, RotateCcw } from 'lucide-react'
-import { toolIconButton } from '@/lib/ui/tool-pill'
+import {
+	toolFooterBar,
+	toolIconButton,
+	toolPill,
+	toolToggleOption,
+	toolToggleTrack
+} from '@/lib/ui/tool-pill'
 import Image from 'next/image'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { CoinFlipSeo } from './CoinFlipSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
+type Side = 'heads' | 'tails'
+
 interface FlipResult {
 	id: string
-	result: 'heads' | 'tails'
+	result: Side
 	timestamp: Date
 	coinType: string
 }
@@ -65,6 +73,58 @@ const EDGE_TEXTURE = [
 // Длину нормируем pathLength=100, долю показываем через strokeDashoffset.
 const GAUGE_ARC = 'M 10 100 A 90 90 0 0 1 190 100'
 
+// В списке держим только последние броски: тысяча строк в таблице и в
+// localStorage никому не нужна. Общий счёт живёт отдельно, в двух числах.
+const HISTORY_LIMIT = 100
+const MAX_BATCH = 1000
+const BATCH_PRESETS = [1, 10, 100]
+const HISTORY_KEY = 'coinFlipHistory'
+const TOTALS_KEY = 'coinFlipTotals'
+const LABELS_KEY = 'coinFlipLabels'
+
+type LabelMode = 'coin' | 'yesno'
+const LABELS: Record<LabelMode, Record<Side, string>> = {
+	coin: { heads: 'Орёл', tails: 'Решка' },
+	yesno: { heads: 'Да', tails: 'Нет' }
+}
+
+interface Totals {
+	heads: number
+	tails: number
+}
+
+interface BatchSummary {
+	count: number
+	heads: number
+	tails: number
+	longest: number
+	longestSide: Side
+}
+
+// Хранилище может быть недоступно или переполнено: бросок от этого
+// ломаться не должен.
+function saveItem(key: string, value: string) {
+	try {
+		localStorage.setItem(key, value)
+	} catch {
+		// остаёмся без сохранения
+	}
+}
+
+function countSides(history: FlipResult[]): Totals {
+	const heads = history.filter(h => h.result === 'heads').length
+	return { heads, tails: history.length - heads }
+}
+
+// «1 бросок», «3 броска», «100 бросков».
+function flipsWord(n: number) {
+	const mod10 = n % 10
+	const mod100 = n % 100
+	if (mod10 === 1 && mod100 !== 11) return 'бросок'
+	if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'броска'
+	return 'бросков'
+}
+
 // «2 раза», «5 раз», «22 раза».
 function timesWord(n: number) {
 	const mod10 = n % 10
@@ -76,30 +136,40 @@ function timesWord(n: number) {
 export default function CoinFlipPage() {
 	const widget = getWidgetById('coin-flip')!
 	const [isFlipping, setIsFlipping] = useState(false)
-	const [currentResult, setCurrentResult] = useState<'heads' | 'tails' | null>(
-		null
-	)
+	const [currentResult, setCurrentResult] = useState<Side | null>(null)
 	const [flipHistory, setFlipHistory] = useState<FlipResult[]>([])
 	// Монета одна — рубль; состояние здесь ни к чему.
 	const selectedCoin = coinTypes[0]
 	const [rotation, setRotation] = useState(0)
 	const flipLayerRef = useRef<HTMLDivElement>(null)
-	const [headsCount, setHeadsCount] = useState(0)
-	const [tailsCount, setTailsCount] = useState(0)
+	const [totals, setTotals] = useState<Totals>({ heads: 0, tails: 0 })
+	const [countInput, setCountInput] = useState('1')
+	const [batch, setBatch] = useState<BatchSummary | null>(null)
+	const [labelMode, setLabelMode] = useState<LabelMode>('coin')
+	// Свежие история и счёт для колбэка, который срабатывает после анимации.
+	const dataRef = useRef<{ history: FlipResult[]; totals: Totals }>({
+		history: [],
+		totals: { heads: 0, tails: 0 }
+	})
 
-	const updateCounts = useCallback((history: FlipResult[]) => {
-		const heads = history.filter(h => h.result === 'heads').length
-		const tails = history.filter(h => h.result === 'tails').length
-		setHeadsCount(heads)
-		setTailsCount(tails)
-	}, [])
+	const labels = LABELS[labelMode]
+	const flipCount = Math.min(
+		MAX_BATCH,
+		Math.max(1, Number.parseInt(countInput, 10) || 1)
+	)
 
 	useEffect(() => {
+		try {
+			if (localStorage.getItem(LABELS_KEY) === 'yesno') setLabelMode('yesno')
+		} catch {
+			// подписи остаются обычными
+		}
+
 		// Load history from localStorage
 		// Битая запись в localStorage не должна ронять страницу: просто
 		// начинаем историю заново.
 		try {
-			const savedHistory = localStorage.getItem('coinFlipHistory')
+			const savedHistory = localStorage.getItem(HISTORY_KEY)
 			if (!savedHistory) return
 			const raw: unknown = JSON.parse(savedHistory)
 			if (!Array.isArray(raw)) throw new Error('bad history')
@@ -108,31 +178,134 @@ export default function CoinFlipPage() {
 				.filter(
 					item => item && (item.result === 'heads' || item.result === 'tails')
 				)
+				.slice(0, HISTORY_LIMIT)
 				.map(item => ({
 					id: String(item.id ?? crypto.randomUUID()),
 					result: item.result as FlipResult['result'],
 					timestamp: new Date(String(item.timestamp)),
 					coinType: String(item.coinType ?? selectedCoin.name)
 				}))
+
+			// Общий счёт появился позже истории: если его нет или он не
+			// сходится со списком, считаем по списку.
+			let loadedTotals = countSides(parsed)
+			try {
+				const saved = JSON.parse(
+					localStorage.getItem(TOTALS_KEY) ?? 'null'
+				) as Partial<Totals> | null
+				if (
+					saved &&
+					Number.isSafeInteger(saved.heads) &&
+					Number.isSafeInteger(saved.tails) &&
+					saved.heads! >= loadedTotals.heads &&
+					saved.tails! >= loadedTotals.tails
+				) {
+					loadedTotals = { heads: saved.heads!, tails: saved.tails! }
+				}
+			} catch {
+				// счёт по списку уже посчитан
+			}
+
+			dataRef.current = { history: parsed, totals: loadedTotals }
 			setFlipHistory(parsed)
-			updateCounts(parsed)
+			setTotals(loadedTotals)
 		} catch {
-			localStorage.removeItem('coinFlipHistory')
+			localStorage.removeItem(HISTORY_KEY)
+			localStorage.removeItem(TOTALS_KEY)
 		}
-	}, [updateCounts, selectedCoin.name])
+	}, [selectedCoin.name])
+
+	// Записывает броски (по порядку, от первого к последнему) в историю,
+	// счёт и localStorage. В списке остаются только последние HISTORY_LIMIT.
+	const commitFlips = useCallback(
+		(results: Side[]) => {
+			const { history, totals: prev } = dataRef.current
+			const timestamp = new Date()
+			const fresh: FlipResult[] = results
+				.slice(-HISTORY_LIMIT)
+				.reverse()
+				.map(result => ({
+					id: crypto.randomUUID(),
+					result,
+					timestamp,
+					coinType: selectedCoin.name
+				}))
+			const newHistory = [...fresh, ...history].slice(0, HISTORY_LIMIT)
+			const heads = results.filter(r => r === 'heads').length
+			const newTotals = {
+				heads: prev.heads + heads,
+				tails: prev.tails + results.length - heads
+			}
+			dataRef.current = { history: newHistory, totals: newTotals }
+			setFlipHistory(newHistory)
+			setTotals(newTotals)
+			saveItem(HISTORY_KEY, JSON.stringify(newHistory))
+			saveItem(TOTALS_KEY, JSON.stringify(newTotals))
+		},
+		[selectedCoin.name]
+	)
+
+	// Пакет: все броски считаются сразу, монета без полёта ложится стороной
+	// последнего броска.
+	const flipBatch = useCallback(
+		(count: number) => {
+			// Один байт на бросок из системного ГПСЧ; половина значений байта
+			// даёт орла, половина решку, перекоса нет.
+			const bytes = new Uint8Array(count)
+			crypto.getRandomValues(bytes)
+			const results: Side[] = Array.from(bytes, b =>
+				b < 128 ? 'heads' : 'tails'
+			)
+
+			let heads = 0
+			let longest = 0
+			let longestSide: Side = results[0]
+			let run = 0
+			results.forEach((side, i) => {
+				if (side === 'heads') heads++
+				run = i > 0 && results[i - 1] === side ? run + 1 : 1
+				if (run > longest) {
+					longest = run
+					longestSide = side
+				}
+			})
+
+			const last = results[results.length - 1]
+			setRotation(prev => {
+				const position = ((prev % 360) + 360) % 360
+				const showsHeads = position < 90 || position > 270
+				return showsHeads === (last === 'heads') ? prev : prev + 180
+			})
+			setCurrentResult(last)
+			setBatch({
+				count,
+				heads,
+				tails: count - heads,
+				longest,
+				longestSide
+			})
+			commitFlips(results)
+		},
+		[commitFlips]
+	)
 
 	const flipCoin = useCallback(() => {
 		if (isFlipping) return
+		if (flipCount > 1) {
+			flipBatch(flipCount)
+			return
+		}
 		const layer = flipLayerRef.current
 		if (!layer) return
 
 		setIsFlipping(true)
 		setCurrentResult(null)
+		setBatch(null)
 
 		// Сторона — из системного ГПСЧ, не из Math.random().
 		const randomArray = new Uint8Array(1)
 		crypto.getRandomValues(randomArray)
-		const result: 'heads' | 'tails' = randomArray[0] < 128 ? 'heads' : 'tails'
+		const result: Side = randomArray[0] < 128 ? 'heads' : 'tails'
 
 		// Целые обороты не меняют видимую сторону, доворот на 180° — меняет.
 		const currentPosition = ((rotation % 360) + 360) % 360
@@ -147,17 +320,7 @@ export default function CoinFlipPage() {
 		const finish = () => {
 			setCurrentResult(result)
 			setIsFlipping(false)
-
-			const newResult: FlipResult = {
-				id: crypto.randomUUID(),
-				result,
-				timestamp: new Date(),
-				coinType: selectedCoin.name
-			}
-			const newHistory = [newResult, ...flipHistory].slice(0, 100)
-			setFlipHistory(newHistory)
-			updateCounts(newHistory)
-			localStorage.setItem('coinFlipHistory', JSON.stringify(newHistory))
+			commitFlips([result])
 		}
 
 		const reduceMotion = window.matchMedia(
@@ -219,19 +382,31 @@ export default function CoinFlipPage() {
 				{ duration: dur, easing: 'linear', fill: 'none' }
 			)
 			.finished.then(finish, finish)
-	}, [isFlipping, rotation, selectedCoin, flipHistory, updateCounts])
+	}, [isFlipping, rotation, flipCount, flipBatch, commitFlips])
 
 	const clearHistory = useCallback(() => {
+		dataRef.current = { history: [], totals: { heads: 0, tails: 0 } }
 		setFlipHistory([])
-		setHeadsCount(0)
-		setTailsCount(0)
-		localStorage.removeItem('coinFlipHistory')
+		setTotals({ heads: 0, tails: 0 })
+		setBatch(null)
+		try {
+			localStorage.removeItem(HISTORY_KEY)
+			localStorage.removeItem(TOTALS_KEY)
+		} catch {
+			// хранилище недоступно, чистить нечего
+		}
 	}, [])
 
+	const changeLabels = useCallback((mode: LabelMode) => {
+		setLabelMode(mode)
+		saveItem(LABELS_KEY, mode)
+	}, [])
+
+	const headsCount = totals.heads
+	const tailsCount = totals.tails
+	const totalFlips = headsCount + tailsCount
 	const headsPercentage =
-		flipHistory.length > 0
-			? Math.round((headsCount / flipHistory.length) * 100)
-			: 50
+		totalFlips > 0 ? Math.round((headsCount / totalFlips) * 100) : 50
 	// Остаток до 100, чтобы округление не давало в сумме 101%.
 	const tailsPercentage = 100 - headsPercentage
 
@@ -241,6 +416,11 @@ export default function CoinFlipPage() {
 		if (flip.result !== flipHistory[0].result) break
 		streak++
 	}
+
+	const batchHeadsPercent = batch
+		? Math.round((batch.heads / batch.count) * 100)
+		: 0
+	const batchTailsPercent = 100 - batchHeadsPercent
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
@@ -314,28 +494,106 @@ export default function CoinFlipPage() {
 							</div>
 						</div>
 
-						<p className='h-8 text-2xl font-semibold'>
-							{currentResult && !isFlipping
-								? currentResult === 'heads'
-									? 'Орёл'
-									: 'Решка'
-								: ''}
-						</p>
+						{batch ? (
+							<div className='w-full max-w-xs' aria-live='polite'>
+								<p className='text-center text-sm text-muted-foreground'>
+									{batch.count} {flipsWord(batch.count)} за раз
+								</p>
+								<dl className='mt-2 grid grid-cols-3 gap-2 text-center'>
+									<div className='rounded-lg border px-1 py-2'>
+										<dt className='text-xs text-muted-foreground'>
+											{labels.heads}
+										</dt>
+										<dd className='text-xl font-semibold tabular-nums text-primary'>
+											{batch.heads}
+										</dd>
+										<dd className='text-xs tabular-nums text-muted-foreground'>
+											{batchHeadsPercent}%
+										</dd>
+									</div>
+									<div className='rounded-lg border px-1 py-2'>
+										<dt className='text-xs text-muted-foreground'>
+											{labels.tails}
+										</dt>
+										<dd className='text-xl font-semibold tabular-nums'>
+											{batch.tails}
+										</dd>
+										<dd className='text-xs tabular-nums text-muted-foreground'>
+											{batchTailsPercent}%
+										</dd>
+									</div>
+									<div className='rounded-lg border px-1 py-2'>
+										<dt className='text-xs text-muted-foreground'>
+											Макс. серия
+										</dt>
+										<dd className='text-xl font-semibold tabular-nums'>
+											{batch.longest}
+										</dd>
+										<dd className='text-xs text-muted-foreground'>
+											{labels[batch.longestSide].toLowerCase()}
+										</dd>
+									</div>
+								</dl>
+							</div>
+						) : (
+							<p className='h-8 text-2xl font-semibold' aria-live='polite'>
+								{currentResult && !isFlipping ? labels[currentResult] : ''}
+							</p>
+						)}
 
-						<Button
-							onClick={flipCoin}
-							disabled={isFlipping}
-							className='mt-auto h-auto w-full max-w-xs cursor-pointer rounded-xl py-6 text-xl font-semibold'
-						>
-							{isFlipping ? (
-								<>
-									<Loader2 className='mr-2 h-5 w-5 animate-spin' />
-									Подбрасываем
-								</>
-							) : (
-								'Подбросить'
-							)}
-						</Button>
+						<div className='mt-auto flex w-full max-w-xs flex-col gap-3'>
+							<div className='flex flex-wrap items-center justify-center gap-1'>
+								{BATCH_PRESETS.map(preset => (
+									<button
+										key={preset}
+										type='button'
+										onClick={() => setCountInput(String(preset))}
+										aria-pressed={flipCount === preset}
+										className={toolPill(flipCount === preset, 'font-mono')}
+									>
+										×{preset}
+									</button>
+								))}
+								<label className='ml-1 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground'>
+									<span>своё</span>
+									<input
+										type='number'
+										inputMode='numeric'
+										min={1}
+										max={MAX_BATCH}
+										value={countInput}
+										onChange={e =>
+											setCountInput(
+												e.target.value.replace(/\D/g, '').slice(0, 4)
+											)
+										}
+										onBlur={() => setCountInput(String(flipCount))}
+										onKeyDown={e => {
+											if (e.key === 'Enter') flipCoin()
+										}}
+										aria-label={`Сколько раз подбросить, от 1 до ${MAX_BATCH}`}
+										className='h-8 w-[4.5rem] rounded-md border bg-background px-2 text-center font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+									/>
+								</label>
+							</div>
+
+							<Button
+								onClick={flipCoin}
+								disabled={isFlipping}
+								className='h-auto w-full cursor-pointer rounded-xl py-6 text-xl font-semibold'
+							>
+								{isFlipping ? (
+									<>
+										<Loader2 className='mr-2 h-5 w-5 animate-spin' />
+										Подбрасываем
+									</>
+								) : flipCount > 1 ? (
+									`Подбросить ${flipCount} ${timesWord(flipCount)}`
+								) : (
+									'Подбросить'
+								)}
+							</Button>
+						</div>
 					</div>
 
 					<div
@@ -345,8 +603,8 @@ export default function CoinFlipPage() {
 					>
 						{flipHistory.length === 0 && (
 							<p className='flex h-full items-center justify-center rounded-lg border border-dashed px-4 text-center text-sm text-muted-foreground'>
-								После первого броска здесь появятся счёт орлов и решек и
-								история бросков
+								После первого броска здесь появятся счёт орлов и решек и история
+								бросков
 							</p>
 						)}
 						{flipHistory.length > 0 && (
@@ -382,7 +640,7 @@ export default function CoinFlipPage() {
 										textAnchor='middle'
 										className='fill-current text-primary [font-size:13px] [font-weight:600]'
 									>
-										Орёл {headsCount} · {headsPercentage}%
+										{labels.heads} {headsCount} · {headsPercentage}%
 									</text>
 									<text
 										x='100'
@@ -390,19 +648,21 @@ export default function CoinFlipPage() {
 										textAnchor='middle'
 										className='fill-current text-muted-foreground [font-size:11px]'
 									>
-										Решка {tailsCount} · {tailsPercentage}%
+										{labels.tails} {tailsCount} · {tailsPercentage}%
 									</text>
 								</svg>
 
 								<p className='mt-1 text-center text-xs text-muted-foreground'>
-									Бросков: {flipHistory.length}
+									Бросков: {totalFlips}
 									{streak > 1 &&
-										` · ${flipHistory[0].result === 'heads' ? 'орёл' : 'решка'} ${streak} ${timesWord(streak)} подряд`}
+										` · ${labels[flipHistory[0].result].toLowerCase()} ${streak} ${timesWord(streak)} подряд`}
 								</p>
 
 								<div className='mt-3 flex items-center justify-between'>
 									<span className='text-xs uppercase tracking-wide text-muted-foreground'>
-										История
+										{totalFlips > flipHistory.length
+											? `История, последние ${flipHistory.length}`
+											: 'История'}
 									</span>
 									<Button
 										size='icon'
@@ -419,10 +679,12 @@ export default function CoinFlipPage() {
 									<table className='w-full text-sm'>
 										<thead className='sticky top-0 bg-card'>
 											<tr className='border-b text-xs uppercase tracking-wide text-muted-foreground'>
-												<th className='w-10 py-2 font-medium'>№</th>
-												<th className='border-l py-2 font-medium'>Орёл</th>
+												<th className='w-12 py-2 font-medium'>№</th>
 												<th className='border-l py-2 font-medium'>
-													Решка
+													{labels.heads}
+												</th>
+												<th className='border-l py-2 font-medium'>
+													{labels.tails}
 												</th>
 											</tr>
 										</thead>
@@ -433,7 +695,7 @@ export default function CoinFlipPage() {
 													className='border-b border-border/50 last:border-0'
 												>
 													<td className='h-8 text-center text-xs tabular-nums text-muted-foreground'>
-														{flipHistory.length - i}
+														{totalFlips - i}
 													</td>
 													<td className='h-8 border-l text-center'>
 														{flip.result === 'heads' && (
@@ -452,6 +714,28 @@ export default function CoinFlipPage() {
 								</div>
 							</>
 						)}
+					</div>
+				</div>
+
+				<div className={toolFooterBar}>
+					<span className='text-sm text-muted-foreground'>Подписи сторон</span>
+					<div className={toolToggleTrack}>
+						<button
+							type='button'
+							onClick={() => changeLabels('coin')}
+							aria-pressed={labelMode === 'coin'}
+							className={toolToggleOption(labelMode === 'coin')}
+						>
+							Орёл / Решка
+						</button>
+						<button
+							type='button'
+							onClick={() => changeLabels('yesno')}
+							aria-pressed={labelMode === 'yesno'}
+							className={toolToggleOption(labelMode === 'yesno')}
+						>
+							Да / Нет
+						</button>
 					</div>
 				</div>
 			</Card>
