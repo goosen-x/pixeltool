@@ -73,7 +73,7 @@ export default function NumerologyCalculatorPage() {
 			<Card className='overflow-hidden p-0'>
 				<div className={toolBar}>
 					<span className='text-sm text-muted-foreground'>
-						Дата рождения — число жизненного пути считается по всем её цифрам
+						Дата рождения: число жизненного пути считается по всем её цифрам
 					</span>
 				</div>
 
@@ -162,8 +162,8 @@ export default function NumerologyCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Нумерология — традиция толкования чисел, а не наука. Расчёт
-						детерминированный, трактовка — фольклор
+						Нумерология это традиция толкования чисел, а не наука. Расчёт
+						всегда один и тот же, трактовка взята из фольклора
 					</span>
 				</div>
 			</Card>
