@@ -131,8 +131,7 @@ export const healthWidgets: Widget[] = [
 		path: 'pregnancy-calculator',
 		gradient: 'from-pink-400 to-rose-600',
 		title: 'Калькулятор беременности и ПДР',
-		description:
-			'Предполагаемая дата родов, акушерский срок в неделях, триместр и дата выхода в декрет. Считает по первому дню последней менструации или по дате зачатия.',
+		description: 'Дата родов, срок в неделях, триместр и дата выхода в декрет',
 		useCase:
 			'Узнать предполагаемую дату родов и текущий срок беременности в неделях, чтобы спланировать приёмы и декретный отпуск',
 		recommendedTools: ['expiry-date-calculator', 'date-difference-calculator'],

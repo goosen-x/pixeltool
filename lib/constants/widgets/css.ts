@@ -601,7 +601,7 @@ export const cssWidgets: Widget[] = [
 		title: 'CSS градиент: генератор фона онлайн',
 		metaTitle: 'CSS градиент онлайн - генератор фона linear, radial, conic',
 		description:
-			'Соберите CSS-градиент визуально — линейный, радиальный или конический — настройте цветовые точки и направление и скопируйте готовый код CSS и Tailwind.',
+			'Линейный, радиальный и конический градиент с кодом CSS и Tailwind',
 		recommendedTools: [
 			'css-box-shadow',
 			'color-converter',

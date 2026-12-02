@@ -477,7 +477,11 @@ export default function HTMLTreePage() {
 
 				{source === 'url' && (
 					<div className='px-5 py-6 sm:px-6'>
-						<div className='flex flex-wrap items-center gap-2'>
+						{/* Колонка на телефоне, строка с sm: поле тянется на всю свободную
+						    ширину, кнопка той же высоты (h-10) стоит справа, а на узком
+						    экране уходит под поле во всю ширину. text-base до md — иначе
+						    iOS Safari зумит страницу при фокусе на поле мельче 16px. */}
+						<div className='flex flex-col gap-2 sm:flex-row sm:items-center'>
 							<input
 								value={urlValue}
 								onChange={e => setUrlValue(e.target.value)}
@@ -485,12 +489,12 @@ export default function HTMLTreePage() {
 								placeholder='example.com'
 								spellCheck={false}
 								aria-label='Адрес страницы для загрузки HTML'
-								className='min-w-0 flex-1 rounded-md border bg-background px-2 py-1.5 font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-md'
+								className='h-10 w-full min-w-0 rounded-md border bg-background px-3 font-mono text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-1 md:text-sm'
 							/>
 							<Button
 								onClick={loadFromUrl}
 								disabled={isFetchingUrl}
-								className='cursor-pointer'
+								className='h-10 w-full shrink-0 cursor-pointer sm:w-auto'
 							>
 								{isFetchingUrl ? 'Загружаем…' : 'Загрузить'}
 							</Button>
