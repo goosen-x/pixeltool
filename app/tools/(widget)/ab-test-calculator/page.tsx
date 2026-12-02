@@ -125,7 +125,7 @@ export default function AbTestCalculatorPage() {
 			return ['Заполните данные хотя бы двух вариантов, чтобы увидеть вывод.']
 		}
 		if (verdict.kind === 'no-difference') {
-			return ['Значимых различий пока не видно — нужно больше данных.']
+			return ['Значимых различий пока не видно, нужно больше данных.']
 		}
 
 		return verdict.lines.map(({ winnerLabel, loserLabels }) => {
@@ -139,9 +139,9 @@ export default function AbTestCalculatorPage() {
 			if (winnerRate === undefined || loserRate === undefined) return base
 
 			if (loserRate === 0) {
-				return `${base} — у него не было конверсий, а у ${winnerLabel} уже есть`
+				return `${base}: у него не было конверсий, а у ${winnerLabel} уже есть`
 			}
-			return `${base} — конверсия выше на ${formatPercent(winnerRate / loserRate - 1, 0)}`
+			return `${base}: конверсия выше на ${formatPercent(winnerRate / loserRate - 1, 0)}`
 		})
 	}, [verdict, computed])
 

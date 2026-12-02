@@ -146,7 +146,7 @@ export default function BmiCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Пороги категорий — стандарт ВОЗ для взрослых, для детей не применимы
+						Пороги категорий взяты из стандарта ВОЗ для взрослых, к детям они не применимы
 					</span>
 				</div>
 			</Card>
