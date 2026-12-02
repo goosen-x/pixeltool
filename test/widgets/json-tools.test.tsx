@@ -16,7 +16,9 @@ describe('json-tools: перевод между JSON и YAML', () => {
 		await user.click(input)
 		await user.paste('{"name":"Аня","tags":["a","b"]}')
 
-		const yamlTab = await screen.findByRole('button', { name: /yaml/i })
+		// Точное имя: у кнопки загрузки title «…файл .json или .yaml», и /yaml/i
+		// находил её тоже.
+		const yamlTab = await screen.findByRole('button', { name: /^yaml$/i })
 		await user.click(yamlTab)
 
 		await waitFor(() => {

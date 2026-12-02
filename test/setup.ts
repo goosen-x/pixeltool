@@ -30,11 +30,14 @@ vi.mock('next/image', () => ({
 }))
 
 // Add custom matchers if needed
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
-	observe: vi.fn(),
-	unobserve: vi.fn(),
-	disconnect: vi.fn()
-}))
+// Vitest 4: мок, который вызывают через new, должен быть function, не стрелкой.
+global.ResizeObserver = vi.fn().mockImplementation(function () {
+	return {
+		observe: vi.fn(),
+		unobserve: vi.fn(),
+		disconnect: vi.fn()
+	}
+})
 
 /**
  * jsdom не реализует matchMedia, а компоненты шапки читают его в эффектах
@@ -57,8 +60,11 @@ Object.defineProperty(window, 'matchMedia', {
 })
 
 // Mock IntersectionObserver
-global.IntersectionObserver = vi.fn().mockImplementation(() => ({
-	observe: vi.fn(),
-	unobserve: vi.fn(),
-	disconnect: vi.fn()
-}))
+// Vitest 4: мок, который вызывают через new, должен быть function, не стрелкой.
+global.IntersectionObserver = vi.fn().mockImplementation(function () {
+	return {
+		observe: vi.fn(),
+		unobserve: vi.fn(),
+		disconnect: vi.fn()
+	}
+})

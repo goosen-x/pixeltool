@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { getApplicationCategory } from '@/lib/seo/widget-schemas'
+import { getWidgetByPath } from '@/lib/constants/widgets'
 import Link from 'next/link'
 import {
 	unitPairs,
@@ -145,7 +147,11 @@ export default async function UnitPairValuePage(props: Params) {
 		name: h1,
 		description: `${sourceQty} ${unitPrepositional(targetId)} — это ${resultQty}`,
 		url,
-		applicationCategory: 'UtilityApplication',
+		// Как на странице пары: категория родительского тула вместо
+		// несуществующего в schema.org 'UtilityApplication'.
+		applicationCategory: getApplicationCategory(
+			getWidgetByPath('unit-converter')!.category
+		),
 		operatingSystem: 'Web Browser',
 		offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
 		isAccessibleForFree: true,
