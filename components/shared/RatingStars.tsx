@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { cn } from '@/lib/utils'
 
 const STAR_VALUES = [1, 2, 3, 4, 5] as const
@@ -15,10 +15,28 @@ const STAR_ANIMATION_MS = 1000
 const STAR_POINTS =
 	'0,15 4.41,6.07 14.27,4.64 7.13,-2.32 8.82,-12.14 0,-7.5 -8.82,-12.14 -7.13,-2.32 -14.27,4.64 -4.41,6.07'
 
-type StarState = 'empty' | 'hover' | 'solid' | 'animating'
+type StarState = 'empty' | 'hover' | 'solid' | 'partial' | 'animating'
 
-function StarIcon({ state, delayMs }: { state: StarState; delayMs: number }) {
+// Крайние точки звезды по горизонтали: дробную заливку меряем по видимой
+// ширине фигуры, а не по всему viewBox, иначе 0.4 выглядело бы как 0.3.
+const STAR_HALF_WIDTH = 14.27
+
+function StarIcon({
+	state,
+	delayMs,
+	fraction = 1
+}: {
+	state: StarState
+	delayMs: number
+	/** Доля заливки для state='partial', от 0 до 1. */
+	fraction?: number
+}) {
 	const isAnimating = state === 'animating'
+	const clipId = useId()
+	// Делим звезду по вертикали: слева заливка без контура (как у полных
+	// звёзд), справа серый контур (как у пустых). Иначе частичная звезда
+	// с контуром целиком выглядит крупнее соседних.
+	const splitX = -STAR_HALF_WIDTH + 2 * STAR_HALF_WIDTH * fraction
 
 	return (
 		<svg className='h-5 w-5 overflow-visible' viewBox='0 0 32 32' aria-hidden>
@@ -45,6 +63,7 @@ function StarIcon({ state, delayMs }: { state: StarState; delayMs: number }) {
 						strokeLinejoin='round'
 						className={cn(
 							'rating-star-stroke transition-[stroke] duration-200',
+							state === 'partial' && 'hidden',
 							state === 'empty'
 								? 'stroke-muted-foreground/50'
 								: 'stroke-amber-500'
@@ -66,6 +85,35 @@ function StarIcon({ state, delayMs }: { state: StarState; delayMs: number }) {
 						}
 					/>
 				</g>
+				{state === 'partial' && (
+					<>
+						<clipPath id={`${clipId}-fill`}>
+							<rect x={-16} y={-16} width={splitX + 16} height={32} />
+						</clipPath>
+						<clipPath id={`${clipId}-rest`}>
+							<rect x={splitX} y={-17} width={17 - splitX} height={34} />
+						</clipPath>
+						<g clipPath={`url(#${clipId}-rest)`}>
+							<polygon
+								points={STAR_POINTS}
+								transform='rotate(180)'
+								fill='none'
+								strokeWidth={2}
+								strokeLinecap='round'
+								strokeLinejoin='round'
+								className='stroke-muted-foreground/50'
+							/>
+						</g>
+						<g clipPath={`url(#${clipId}-fill)`}>
+							<polygon
+								points={STAR_POINTS}
+								transform='rotate(180)'
+								fill='currentColor'
+								className='text-amber-500'
+							/>
+						</g>
+					</>
+				)}
 			</g>
 		</svg>
 	)
@@ -98,8 +146,9 @@ export function RatingStars({
 	// кнопки снова стали активными.
 	const [voteAttempt, setVoteAttempt] = useState(0)
 
-	const baseFilled = Math.round(rating)
-	const displayValue = hoverValue ?? pendingValue ?? baseFilled
+	// В покое звёзды показывают средний рейтинг с дробной частью (2.4 — две
+	// полные и 40 % третьей). При наведении и голосовании — целые значения.
+	const previewValue = hoverValue ?? pendingValue
 
 	async function handleVote(value: StarValue) {
 		setPendingValue(value)
@@ -126,13 +175,21 @@ export function RatingStars({
 		>
 			{STAR_VALUES.map((value, index) => {
 				const animating = pendingValue !== null && value <= pendingValue
+				const fraction =
+					previewValue === null
+						? Math.round(Math.min(1, Math.max(0, rating - (value - 1))) * 10) / 10
+						: value <= previewValue
+							? 1
+							: 0
 				const state: StarState = animating
 					? 'animating'
-					: value > displayValue
+					: fraction === 0
 						? 'empty'
 						: hoverValue !== null
 							? 'hover'
-							: 'solid'
+							: fraction < 1
+								? 'partial'
+								: 'solid'
 
 				return (
 					<button
@@ -155,7 +212,7 @@ export function RatingStars({
 						aria-label={`Оценить на ${value} из 5`}
 						className={hasVoted ? 'cursor-default' : 'cursor-pointer'}
 					>
-						<StarIcon state={state} delayMs={index * 50} />
+						<StarIcon state={state} delayMs={index * 50} fraction={fraction} />
 					</button>
 				)
 			})}
