@@ -88,8 +88,11 @@ export function HeroSection() {
 			    даёт вырезка-бейдж сверху) отключает маскирование backdrop-filter
 			    у потомков — feathering у блюра под заголовком переставал
 			    работать. clip-path даёт ту же форму без этого побочного эффекта. */}
+			{/* Высота экрана минус реальная шапка (--chrome-h: баннер инструмента месяца
+			    + Header, lib/ui/chrome-height.ts) и 3rem отступов. Было 100dvh − 8rem
+			    с шапкой 5rem: с баннером hero уезжал ниже экрана. */}
 			<div
-				className='relative flex min-h-[580px] flex-col overflow-hidden bg-[#060912] md:min-h-[calc(100dvh-8rem)]'
+				className='relative flex min-h-[580px] flex-col overflow-hidden bg-[#060912] md:min-h-[calc(100dvh-var(--chrome-h,5rem)-3rem)]'
 				style={{ clipPath: 'inset(0 round 0 1.5rem 1.5rem 1.5rem)' }}
 			>
 				{/* Дизеринг-фон — живой шейдер Dithering (Paper Shaders, оптимизирован) */}
