@@ -66,7 +66,7 @@ export default function SickLeaveCalculatorPage() {
 						suffix='лет'
 						value={years}
 						onChange={setYears}
-						hint='До 5 лет — 60%, от 5 до 8 — 80%, от 8 — 100%'
+						hint='До 5 лет 60%, от 5 до 8 лет 80%, от 8 лет 100%'
 					/>
 					<LaborField label='Дней болезни' value={days} onChange={setDays} />
 					<LaborField
@@ -74,7 +74,7 @@ export default function SickLeaveCalculatorPage() {
 						suffix='₽'
 						value={mrot}
 						onChange={setMrot}
-						hint={`Значение на ${LABOR_VALUES_YEAR} год — проверьте актуальность`}
+						hint={`Значение на ${LABOR_VALUES_YEAR} год, проверьте актуальность`}
 					/>
 					<LaborField
 						label='Предельная база взносов за год'
@@ -107,7 +107,7 @@ export default function SickLeaveCalculatorPage() {
 							<div className='border-t px-5 py-4 text-sm text-muted-foreground sm:px-6'>
 								{result.cappedByBase && (
 									<p>
-										Заработок превысил предельную базу — в расчёт взята только
+										Заработок превысил предельную базу, в расчёт взята только
 										её величина за два года.
 									</p>
 								)}
@@ -129,7 +129,7 @@ export default function SickLeaveCalculatorPage() {
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
 						Пособие облагается НДФЛ. Первые три дня болезни оплачивает
-						работодатель, остальные — Соцфонд
+						работодатель, остальные Соцфонд
 					</span>
 				</div>
 			</Card>
