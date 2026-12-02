@@ -247,7 +247,7 @@ export default function TextCaseConverterPage() {
 				<Textarea
 					value={input}
 					onChange={e => setInput(e.target.value)}
-					placeholder='Введите текст — все регистры пересчитаются сразу'
+					placeholder='Введите текст, все регистры пересчитаются сразу'
 					autoFocus
 					spellCheck={false}
 					aria-label='Текст для преобразования'

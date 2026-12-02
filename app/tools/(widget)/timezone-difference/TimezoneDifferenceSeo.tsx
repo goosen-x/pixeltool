@@ -130,8 +130,8 @@ export function TimezoneDifferenceSeo() {
 
 			<section>
 				<p className='text-muted-foreground'>
-					Разбор всех одиннадцати поясов России по регионам, с таблицей смещений
-					и объяснением, почему у части стран разница дробная, — в статье{' '}
+					Разбор всех одиннадцати поясов России по регионам с таблицей смещений
+					и объяснением, почему у части стран разница дробная, есть в статье{' '}
 					<Link
 						href='/blog/raznica-vo-vremeni-s-moskvoy'
 						className='cursor-pointer font-medium text-primary hover:underline'

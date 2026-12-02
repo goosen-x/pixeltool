@@ -16,8 +16,7 @@ export function TeamRandomizerSeo() {
 
 				<p className='mt-4 text-muted-foreground'>
 					Участники раздаются по кругу, поэтому лишние достаются первым
-					командам, а разница между самой большой и самой маленькой никогда не
-					превышает одного человека:
+					командам. Несколько примеров:
 				</p>
 				<div className='mt-4 overflow-x-auto'>
 					<table className='w-full text-left text-sm'>
