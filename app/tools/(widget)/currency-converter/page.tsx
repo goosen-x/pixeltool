@@ -88,7 +88,7 @@ export default function CurrencyConverterPage() {
 
 				{error ? (
 					<p className='px-5 py-16 text-center text-sm text-destructive sm:px-6'>
-						{error}. Попробуйте обновить страницу — возможно, сайт Центробанка
+						{error}. Попробуйте обновить страницу. Возможно, сайт Центробанка
 						временно недоступен.
 					</p>
 				) : !rates ? (

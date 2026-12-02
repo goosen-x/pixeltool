@@ -107,7 +107,7 @@ export default function DrawLotsPage() {
 		}
 
 		if (lines.length > MAX_PARTICIPANTS) {
-			const message = `Слишком много участников — максимум ${MAX_PARTICIPANTS}`
+			const message = `Слишком много участников, максимум ${MAX_PARTICIPANTS}`
 			setError(message)
 			toast.error(message)
 			return

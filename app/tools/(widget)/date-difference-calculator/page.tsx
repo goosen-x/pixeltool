@@ -199,8 +199,8 @@ export default function DateDifferenceCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Первая группа чисел — точная календарная разбивка (годы, месяцы,
-						дни), «рабочих» — дни с понедельника по пятницу
+						Первая группа чисел показывает точную календарную разбивку (годы,
+						месяцы, дни), в «рабочих» входят дни с понедельника по пятницу
 					</span>
 				</div>
 			</Card>
