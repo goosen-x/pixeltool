@@ -169,7 +169,7 @@ export default function VatCalculatorPage() {
 
 						<div className='border-t px-5 py-4 sm:px-6'>
 							<span className='block text-sm text-muted-foreground'>
-								Сумма с НДС прописью — для счёта и договора
+								Сумма с НДС прописью для счёта и договора
 							</span>
 							<span className='mt-1 block text-sm'>
 								{moneyToWords(result.gross)}
@@ -185,7 +185,7 @@ export default function VatCalculatorPage() {
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
 						Ставки действуют с {RATES_VALID_FROM}. Налоговое законодательство
-						меняется — сверяйтесь с актуальной редакцией НК РФ
+						меняется, сверяйтесь с актуальной редакцией НК РФ
 					</span>
 				</div>
 			</Card>

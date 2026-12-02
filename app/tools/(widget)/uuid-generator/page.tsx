@@ -296,7 +296,7 @@ export default function UUIDGeneratorPage() {
 							value={value}
 							onChange={event => setValue(event.target.value)}
 							spellCheck={false}
-							placeholder='UUID появится здесь — или вставьте свой для разбора'
+							placeholder='UUID появится здесь. Или вставьте свой для разбора'
 							className='w-full bg-transparent text-center font-mono text-lg break-all select-all placeholder:font-sans placeholder:text-base placeholder:text-muted-foreground/60 focus:outline-none sm:text-2xl'
 						/>
 					) : (
@@ -315,7 +315,7 @@ export default function UUIDGeneratorPage() {
 									<Check className='mt-0.5 h-4 w-4 shrink-0 text-green-600 dark:text-green-400' />
 									<span className='text-muted-foreground'>
 										{analysis.isNil ? (
-											'Нулевой UUID (nil) — все биты равны нулю'
+											'Нулевой UUID (nil): все биты равны нулю'
 										) : (
 											<>
 												Версия {analysis.version} · вариант {analysis.variant}
@@ -334,7 +334,7 @@ export default function UUIDGeneratorPage() {
 								<>
 									<AlertCircle className='mt-0.5 h-4 w-4 shrink-0 text-destructive' />
 									<span className='text-destructive'>
-										Это не похоже на UUID — нужно 32 шестнадцатеричных символа
+										Это не похоже на UUID: нужно 32 шестнадцатеричных символа
 									</span>
 								</>
 							)}

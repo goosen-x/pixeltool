@@ -134,7 +134,7 @@ export default function TvSizePage() {
 							/>
 
 							<p className='text-center text-base'>
-								{cm(size.diagonalInches)} {inchesWord(size.diagonalInches)} —{' '}
+								{cm(size.diagonalInches)} {inchesWord(size.diagonalInches)} это{' '}
 								<span className='font-mono font-medium'>
 									{cm(size.diagonalCm)} см
 								</span>{' '}
@@ -211,8 +211,8 @@ export default function TvSizePage() {
 									</span>
 									{nicheFit.common !== null && (
 										<>
-											{' '}
-											— из ходовых это{' '}
+											,{' '}
+											из ходовых это{' '}
 											<button
 												type='button'
 												onClick={() => setDiagonal(String(nicheFit.common))}
@@ -301,7 +301,7 @@ export default function TvSizePage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Размеры даны по экрану. Корпус шире и выше на рамку — обычно от
+						Размеры даны по экрану. Корпус шире и выше на рамку: обычно от
 						половины до двух сантиметров с каждой стороны, у моделей с
 						подставкой добавьте её ширину
 					</span>
