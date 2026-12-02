@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Code2, Github, Mail, ExternalLink, Sparkles } from 'lucide-react'
+import { Code2, Github, Mail, Sparkles } from 'lucide-react'
 import { Logo } from '@/components/global/Logo'
 import { GooseLabsCredit } from '@/components/layout/GooseLabsCredit'
 import { widgetCategories } from '@/lib/constants/widgets'
@@ -86,12 +86,7 @@ export const Footer = () => {
 									className='group p-2.5 rounded-lg bg-muted/50 hover:bg-muted transition-all duration-200 border border-transparent hover:border-border/50'
 									aria-label={social.label}
 								>
-									<div className='relative'>
-										<social.icon className='w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors' />
-										{social.showExternal && (
-											<ExternalLink className='w-2.5 h-2.5 absolute -top-1 -right-1 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity' />
-										)}
-									</div>
+									<social.icon className='w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors' />
 								</Link>
 							))}
 						</div>
