@@ -39,7 +39,7 @@ export default async function ContactPage(props: Props) {
 	const params = await props.params
 
 	return (
-		<main className='min-h-screen bg-background'>
+		<main className='bg-background'>
 			<div className='max-w-7xl mx-auto px-5 py-12'>
 				{/* Header */}
 				<div className='text-center mb-16'>
