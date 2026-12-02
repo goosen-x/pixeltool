@@ -37,12 +37,16 @@ import {
 	createFrameId,
 	resizeGrid,
 	imageDataToGrid,
+	centerSquareCrop,
+	gridToRgba,
+	pngCellSize,
 	DEFAULT_FRAME_DELAY_MS,
 	type PixelFrame,
 	type PixelGrid
 } from '@/lib/utils/pixel-art'
 import {
 	DEFAULT_PALETTE_ID,
+	PIXEL_PALETTES,
 	getPaletteById
 } from '@/lib/constants/pixel-palettes'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
@@ -59,6 +63,16 @@ type GridSize = (typeof GRID_SIZES)[number]
  *  фактический отображаемый размер. */
 const CANVAS_DISPLAY_SIZE = 576
 
+/** Холст на 100% вписывается в ширину колонки, но не больше 576 px. Раньше
+ *  он всегда был 576 px: на телефоне шириной 390 px влезало 9 колонок из 16,
+ *  а прокрутить к остальным было нечем, касание холста рисует. */
+function fitCanvasSize(availableWidth: number): number {
+	return Math.max(
+		160,
+		Math.min(CANVAS_DISPLAY_SIZE, Math.floor(availableWidth))
+	)
+}
+
 const ZOOM_MIN = 1
 const ZOOM_MAX = 4
 const ZOOM_STEP = 0.25
@@ -71,6 +85,7 @@ const STORAGE_KEY = 'pixel-art-editor-state'
 interface StoredState {
 	gridSize: GridSize
 	frames: PixelFrame[]
+	paletteId?: string
 }
 
 /** Формат до появления анимации — один кадр без обёртки. Читаем старые
@@ -127,10 +142,14 @@ export default function PixelArtEditorPage() {
 	const [zoom, setZoom] = useState(1)
 	const [past, setPast] = useState<PixelGrid[]>([])
 	const [future, setFuture] = useState<PixelGrid[]>([])
+	const [paletteId, setPaletteId] = useState(DEFAULT_PALETTE_ID)
+	const [baseSize, setBaseSize] = useState(CANVAS_DISPLAY_SIZE)
+	const [photoError, setPhotoError] = useState<string | null>(null)
 
 	const grid = frames[frameIndex].grid
 
 	const canvasRef = useRef<HTMLCanvasElement>(null)
+	const canvasColumnRef = useRef<HTMLDivElement>(null)
 	const viewportRef = useRef<HTMLDivElement>(null)
 	const fileInputRef = useRef<HTMLInputElement>(null)
 	const paintButtonRef = useRef<0 | 2 | null>(null)
@@ -157,10 +176,21 @@ export default function PixelArtEditorPage() {
 		colorsRef.current = { primary: primaryColor, secondary: secondaryColor }
 	}, [primaryColor, secondaryColor])
 
-	// Единственная палитра — стандартная; выбор набора убрали из UI, но
-	// getPaletteById всегда возвращает один и тот же объект из PIXEL_PALETTES,
-	// так что ссылка стабильна между рендерами.
-	const palette = getPaletteById(DEFAULT_PALETTE_ID)
+	// getPaletteById возвращает объект из PIXEL_PALETTES, ссылка стабильна
+	// между рендерами, пока не сменился paletteId.
+	const palette = getPaletteById(paletteId)
+
+	// Ширина колонки с холстом: от неё считается размер холста на 100%.
+	useLayoutEffect(() => {
+		const column = canvasColumnRef.current
+		if (!column) return
+		// −2 px на рамку вокруг холста
+		const update = () => setBaseSize(fitCanvasSize(column.clientWidth - 2))
+		update()
+		const observer = new ResizeObserver(update)
+		observer.observe(column)
+		return () => observer.disconnect()
+	}, [])
 
 	// Загрузка сохранённого рисунка — один раз при монтировании.
 	useEffect(() => {
@@ -168,6 +198,7 @@ export default function PixelArtEditorPage() {
 		if (stored) {
 			setGridSize(stored.gridSize)
 			setFrames(stored.frames)
+			if (stored.paletteId) setPaletteId(stored.paletteId)
 		}
 		setHydrated(true)
 	}, [])
@@ -176,10 +207,13 @@ export default function PixelArtEditorPage() {
 	useEffect(() => {
 		if (!hydrated) return
 		const timeout = setTimeout(() => {
-			localStorage.setItem(STORAGE_KEY, JSON.stringify({ gridSize, frames }))
+			localStorage.setItem(
+				STORAGE_KEY,
+				JSON.stringify({ gridSize, frames, paletteId })
+			)
 		}, 500)
 		return () => clearTimeout(timeout)
-	}, [hydrated, gridSize, frames])
+	}, [hydrated, gridSize, frames, paletteId])
 
 	const cellSize = CANVAS_DISPLAY_SIZE / gridSize
 
@@ -205,7 +239,7 @@ export default function PixelArtEditorPage() {
 
 		// Сетку прячем на мелких клетках (64×64 при zoom=1 — 7px на клетку) —
 		// она там не помогает целиться, а только зашумляет рисунок.
-		if (cellSize * zoom >= 8) {
+		if ((baseSize / gridSize) * zoom >= 8) {
 			const lineColor = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)'
 			const blockColor = isDark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.18)'
 			ctx.lineWidth = 1
@@ -221,7 +255,7 @@ export default function PixelArtEditorPage() {
 				ctx.stroke()
 			}
 		}
-	}, [grid, gridSize, cellSize, zoom, isDark])
+	}, [grid, gridSize, cellSize, zoom, baseSize, isDark])
 
 	function getCell(clientX: number, clientY: number): Cell | null {
 		const canvas = canvasRef.current
@@ -369,13 +403,31 @@ export default function PixelArtEditorPage() {
 		setFrames(prev => prev.map((f, i) => (i === index ? { ...f, delayMs } : f)))
 	}
 
+	// PNG собирается из данных сетки, а не снимается с экранного холста:
+	// иначе в файл попадали шахматка под пустыми клетками и линии сетки.
 	function downloadPng() {
-		const canvas = canvasRef.current
-		if (!canvas) return
+		const { width, height, data } = gridToRgba(grid, pngCellSize(gridSize))
+		const out = document.createElement('canvas')
+		out.width = width
+		out.height = height
+		const ctx = out.getContext('2d')
+		if (!ctx) return
+		const image = ctx.createImageData(width, height)
+		image.data.set(data)
+		ctx.putImageData(image, 0, 0)
 		const link = document.createElement('a')
 		link.download = 'pixel-art.png'
-		link.href = canvas.toDataURL('image/png')
+		link.href = out.toDataURL('image/png')
 		link.click()
+	}
+
+	function selectPalette(id: string) {
+		const next = getPaletteById(id)
+		setPaletteId(next.id)
+		if (!next.colors.includes(colorsRef.current.primary)) {
+			setPrimaryColor(next.colors[0])
+		}
+		setTool('brush')
 	}
 
 	// gifenc со своим кодировщиком весит заметно больше самого редактора, а
@@ -396,17 +448,36 @@ export default function PixelArtEditorPage() {
 	function handleImageUpload(event: React.ChangeEvent<HTMLInputElement>) {
 		const file = event.target.files?.[0]
 		if (!file) return
+		setPhotoError(null)
 
 		const reader = new FileReader()
+		reader.onerror = () => setPhotoError('Не удалось прочитать файл.')
 		reader.onload = e => {
 			const img = new window.Image()
+			img.onerror = () =>
+				setPhotoError(
+					'Браузер не смог открыть этот файл. Подойдёт JPG, PNG или WebP; снимок HEIC с айфона сначала сохраните как JPG.'
+				)
 			img.onload = () => {
+				// Сетка квадратная, поэтому берём квадрат из центра фото, а не
+				// сжимаем его по одной стороне.
+				const crop = centerSquareCrop(img.naturalWidth, img.naturalHeight)
 				const offscreen = document.createElement('canvas')
-				offscreen.width = img.width
-				offscreen.height = img.height
+				offscreen.width = crop.size
+				offscreen.height = crop.size
 				const ctx = offscreen.getContext('2d')!
-				ctx.drawImage(img, 0, 0)
-				const imageData = ctx.getImageData(0, 0, img.width, img.height)
+				ctx.drawImage(
+					img,
+					crop.x,
+					crop.y,
+					crop.size,
+					crop.size,
+					0,
+					0,
+					crop.size,
+					crop.size
+				)
+				const imageData = ctx.getImageData(0, 0, crop.size, crop.size)
 				pushHistory()
 				updateFrameGrid(frameIndexRef.current, () =>
 					imageDataToGrid(imageData, gridSize, palette.colors)
@@ -454,7 +525,7 @@ export default function PixelArtEditorPage() {
 		const rect = container.getBoundingClientRect()
 		const viewportX = event.clientX - rect.left
 		const viewportY = event.clientY - rect.top
-		const oldSize = CANVAS_DISPLAY_SIZE * zoom
+		const oldSize = baseSize * zoom
 		const ratioX = (container.scrollLeft + viewportX) / oldSize
 		const ratioY = (container.scrollTop + viewportY) / oldSize
 
@@ -474,10 +545,10 @@ export default function PixelArtEditorPage() {
 		const container = viewportRef.current
 		if (!anchor || !container) return
 		zoomAnchorRef.current = null
-		const newSize = CANVAS_DISPLAY_SIZE * zoom
+		const newSize = baseSize * zoom
 		container.scrollLeft = anchor.ratioX * newSize - anchor.viewportX
 		container.scrollTop = anchor.ratioY * newSize - anchor.viewportY
-	}, [zoom])
+	}, [zoom, baseSize])
 
 	// Проигрывание превью: рекурсивный setTimeout, а не setInterval — у
 	// каждого кадра своя задержка (delayMs), фиксированный период тут не
@@ -536,7 +607,7 @@ export default function PixelArtEditorPage() {
 
 	const hasContent = grid.some(row => row.some(cell => cell !== null))
 	const hasMultipleFrames = frames.length > 1
-	const viewportSize = CANVAS_DISPLAY_SIZE * zoom
+	const viewportSize = baseSize * zoom
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
@@ -590,26 +661,28 @@ export default function PixelArtEditorPage() {
 							className='hidden'
 						/>
 						<Button
-							size='icon'
+							size='sm'
 							variant='ghost'
 							onClick={() => fileInputRef.current?.click()}
 							title='Сделать пиксель-арт из фото'
-							className={toolIconButton}
+							className={cn(toolIconButton, 'w-auto gap-1.5 px-2.5')}
 						>
 							<Upload className='h-4 w-4' />
+							Из фото
 						</Button>
 						<Button
-							size='icon'
+							size='sm'
 							variant='ghost'
 							onClick={downloadPng}
 							disabled={!hasContent}
 							title='Скачать PNG (текущий кадр)'
-							className={toolIconButton}
+							className={cn(toolIconButton, 'w-auto gap-1.5 px-2.5')}
 						>
 							<Download className='h-4 w-4' />
+							PNG
 						</Button>
 						<Button
-							size='icon'
+							size='sm'
 							variant='ghost'
 							onClick={downloadGif}
 							disabled={!hasMultipleFrames}
@@ -618,9 +691,10 @@ export default function PixelArtEditorPage() {
 									? 'Скачать анимацию GIF'
 									: 'Добавьте ещё кадр, чтобы собрать анимацию'
 							}
-							className={toolIconButton}
+							className={cn(toolIconButton, 'w-auto gap-1.5 px-2.5')}
 						>
 							<Film className='h-4 w-4' />
+							GIF
 						</Button>
 						<Button
 							size='icon'
@@ -635,9 +709,21 @@ export default function PixelArtEditorPage() {
 					</div>
 				</div>
 
+				{photoError && (
+					<p
+						role='alert'
+						className='border-b bg-destructive/10 px-5 py-2 text-sm text-destructive sm:px-6'
+					>
+						{photoError}
+					</p>
+				)}
+
 				{/* Рабочая область: холст в центре, палитра и инструмент справа. */}
 				<div className='flex flex-col gap-4 bg-muted/10 p-5 sm:p-6 lg:flex-row lg:items-stretch'>
-					<div className='flex min-w-0 flex-1 flex-col items-center justify-center gap-3'>
+					<div
+						ref={canvasColumnRef}
+						className='flex min-w-0 flex-1 flex-col items-center justify-center gap-3'
+					>
 						<div className='flex items-center gap-1 self-center'>
 							<Button
 								size='icon'
@@ -698,6 +784,13 @@ export default function PixelArtEditorPage() {
 								/>
 							</div>
 						</div>
+						<p className='text-center text-xs text-muted-foreground'>
+							Кликайте или ведите по клеткам.
+							<span className='max-sm:hidden'>
+								{' '}
+								Правая кнопка мыши красит вторым цветом, колесо меняет масштаб.
+							</span>
+						</p>
 					</div>
 
 					<div className='flex w-full shrink-0 flex-col gap-3 rounded-xl border bg-background p-2 lg:w-36'>
@@ -778,6 +871,28 @@ export default function PixelArtEditorPage() {
 							</div>
 						)}
 
+						<div
+							className='flex flex-wrap gap-1'
+							role='group'
+							aria-label='Палитра'
+						>
+							{PIXEL_PALETTES.map(p => (
+								<button
+									key={p.id}
+									type='button'
+									onClick={() => selectPalette(p.id)}
+									aria-pressed={paletteId === p.id}
+									title={`${p.name}: ${p.colors.length} цветов`}
+									className={toolPill(
+										paletteId === p.id,
+										'px-2 py-0.5 text-xs'
+									)}
+								>
+									{p.name}
+								</button>
+							))}
+						</div>
+
 						<div className='flex flex-wrap gap-1.5'>
 							{palette.colors.map(color => (
 								<button
@@ -787,7 +902,10 @@ export default function PixelArtEditorPage() {
 									title={color}
 									aria-pressed={tool === 'brush' && primaryColor === color}
 									className={cn(
-										'h-9 w-9 cursor-pointer rounded-md border transition-transform',
+										// В NES 37 цветов: крупные плашки растянули бы колонку
+										// на высоту двух экранов.
+										palette.colors.length > 24 ? 'h-7 w-7' : 'h-9 w-9',
+										'cursor-pointer rounded-md border transition-transform',
 										tool === 'brush' && primaryColor === color
 											? 'scale-110 border-foreground ring-2 ring-ring'
 											: 'border-border/50 hover:scale-105'

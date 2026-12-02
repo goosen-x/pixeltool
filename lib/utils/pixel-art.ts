@@ -131,3 +131,62 @@ export function imageDataToGrid(
 
 	return grid
 }
+
+/**
+ * Квадратная область исходника, которую забирает конвертация фото: центр
+ * длинной стороны. Сетка всегда квадратная, и без обрезки фото 16:9
+ * сплющивалось бы по ширине, лица выходили вытянутыми.
+ */
+export function centerSquareCrop(
+	width: number,
+	height: number
+): { x: number; y: number; size: number } {
+	const size = Math.min(width, height)
+	return {
+		x: Math.floor((width - size) / 2),
+		y: Math.floor((height - size) / 2),
+		size
+	}
+}
+
+/** Размер клетки в PNG: сетка любого размера даёт картинку около 512 px. */
+export const PNG_TARGET_SIZE = 512
+
+export function pngCellSize(gridSize: number): number {
+	return Math.max(1, Math.floor(PNG_TARGET_SIZE / gridSize))
+}
+
+/**
+ * RGBA-буфер для PNG: каждая клетка становится блоком cellPx×cellPx, пустые
+ * клетки прозрачные. Рисуем из данных сетки, а не копируем экранный холст:
+ * на экране под пустыми клетками шахматка и линии сетки, в файл они попадать
+ * не должны.
+ */
+export function gridToRgba(
+	grid: PixelGrid,
+	cellPx: number
+): { width: number; height: number; data: Uint8ClampedArray } {
+	const size = grid.length
+	const dim = size * cellPx
+	const data = new Uint8ClampedArray(dim * dim * 4)
+
+	for (let row = 0; row < size; row++) {
+		for (let col = 0; col < size; col++) {
+			const hex = grid[row][col]
+			if (!hex) continue
+			const [r, g, b] = hexToRgb(hex)
+			for (let dy = 0; dy < cellPx; dy++) {
+				let offset = ((row * cellPx + dy) * dim + col * cellPx) * 4
+				for (let dx = 0; dx < cellPx; dx++) {
+					data[offset] = r
+					data[offset + 1] = g
+					data[offset + 2] = b
+					data[offset + 3] = 255
+					offset += 4
+				}
+			}
+		}
+	}
+
+	return { width: dim, height: dim, data }
+}

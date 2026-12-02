@@ -5,7 +5,10 @@ import {
 	colorDistance,
 	nearestColor,
 	imageDataToGrid,
-	resizeGrid
+	resizeGrid,
+	centerSquareCrop,
+	pngCellSize,
+	gridToRgba
 } from '@/lib/utils/pixel-art'
 
 describe('createEmptyGrid', () => {
@@ -134,5 +137,50 @@ describe('imageDataToGrid', () => {
 		}
 		const grid = imageDataToGrid(source, 1, ['#000000', '#ffffff'])
 		expect(grid[0][0]).toBeNull()
+	})
+})
+
+describe('centerSquareCrop', () => {
+	it('у горизонтального фото берёт центр по ширине', () => {
+		expect(centerSquareCrop(1920, 1080)).toEqual({ x: 420, y: 0, size: 1080 })
+	})
+
+	it('у вертикального фото берёт центр по высоте', () => {
+		expect(centerSquareCrop(300, 500)).toEqual({ x: 0, y: 100, size: 300 })
+	})
+
+	it('квадрат не обрезает', () => {
+		expect(centerSquareCrop(64, 64)).toEqual({ x: 0, y: 0, size: 64 })
+	})
+})
+
+describe('pngCellSize', () => {
+	it('любая сетка даёт PNG 512 px', () => {
+		expect(pngCellSize(16) * 16).toBe(512)
+		expect(pngCellSize(32) * 32).toBe(512)
+		expect(pngCellSize(64) * 64).toBe(512)
+	})
+})
+
+describe('gridToRgba', () => {
+	it('пустые клетки прозрачные, без шахматки и линий сетки', () => {
+		const grid = createEmptyGrid(2)
+		grid[0][0] = '#ff0000'
+		const { width, height, data } = gridToRgba(grid, 3)
+
+		expect(width).toBe(6)
+		expect(height).toBe(6)
+		// верхний левый блок 3×3 — красный и непрозрачный
+		for (let y = 0; y < 3; y++) {
+			for (let x = 0; x < 3; x++) {
+				const i = (y * 6 + x) * 4
+				expect([...data.slice(i, i + 4)]).toEqual([255, 0, 0, 255])
+			}
+		}
+		// всё остальное полностью прозрачно
+		const i = (4 * 6 + 4) * 4
+		expect(data[i + 3]).toBe(0)
+		const opaque = data.filter((_, idx) => idx % 4 === 3 && data[idx] === 255)
+		expect(opaque.length).toBe(9)
 	})
 })
