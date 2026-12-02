@@ -16,15 +16,17 @@ import { getWidgetById } from '@/lib/constants/widgets'
 import { PercentCalculatorSeo } from './PercentCalculatorSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
-type Mode = 'from' | 'to' | 'diff' | 'discount'
+type Mode = 'from' | 'share' | 'to' | 'diff' | 'discount'
 
 type Result =
 	| { kind: 'value'; value: number }
+	| { kind: 'share'; share: number }
 	| { kind: 'diff'; diff: number }
 	| { kind: 'discount'; discounted: number; markedUp: number }
 
 const MODES: [Mode, string][] = [
 	['from', 'Процент от числа'],
+	['share', 'Сколько % составляет'],
 	['to', 'Число по проценту'],
 	['diff', 'Разница в процентах'],
 	['discount', 'Скидка и наценка']
@@ -47,6 +49,8 @@ export default function PercentCalculatorPage() {
 	const [number, setNumber] = useState('2000')
 	const [value, setValue] = useState('300')
 	const [percentTo, setPercentTo] = useState('15')
+	const [part, setPart] = useState('30')
+	const [whole, setWhole] = useState('120')
 	const [numberA, setNumberA] = useState('120')
 	const [numberB, setNumberB] = useState('100')
 	const [amount, setAmount] = useState('1000')
@@ -60,6 +64,14 @@ export default function PercentCalculatorPage() {
 			const n = toNumber(number)
 			if (p === null || n === null) return null
 			return { kind: 'value', value: (n * p) / 100 }
+		}
+
+		// «Сколько процентов составляет число от числа»: часть ÷ целое × 100
+		if (mode === 'share') {
+			const a = toNumber(part)
+			const b = toNumber(whole)
+			if (a === null || b === null || b === 0) return null
+			return { kind: 'share', share: (a / b) * 100 }
 		}
 
 		if (mode === 'to') {
@@ -92,6 +104,8 @@ export default function PercentCalculatorPage() {
 		number,
 		value,
 		percentTo,
+		part,
+		whole,
 		numberA,
 		numberB,
 		amount,
@@ -105,6 +119,9 @@ export default function PercentCalculatorPage() {
 		}
 		if (mode === 'to' && result.kind === 'value') {
 			return `${value} — это ${percentTo}% от ${formatNumber(result.value)}`
+		}
+		if (result.kind === 'share') {
+			return `${part} от ${whole} = ${formatNumber(result.share)}%`
 		}
 		if (result.kind === 'diff') {
 			const abs = Math.abs(result.diff)
@@ -122,6 +139,8 @@ export default function PercentCalculatorPage() {
 		number,
 		value,
 		percentTo,
+		part,
+		whole,
 		numberA,
 		numberB,
 		percentDiscount
@@ -198,6 +217,37 @@ export default function PercentCalculatorPage() {
 								value={number}
 								onChange={event => setNumber(event.target.value)}
 								aria-label='Число'
+								className={numberInputClass}
+							/>
+						</label>
+					</div>
+				)}
+
+				{mode === 'share' && (
+					<div className='grid gap-4 border-b px-5 py-6 sm:grid-cols-2 sm:px-6'>
+						<label className='block'>
+							<span className='mb-1.5 block text-sm text-muted-foreground'>
+								Число (часть)
+							</span>
+							<input
+								type='text'
+								inputMode='decimal'
+								value={part}
+								onChange={event => setPart(event.target.value)}
+								aria-label='Число, долю которого ищем'
+								className={numberInputClass}
+							/>
+						</label>
+						<label className='block'>
+							<span className='mb-1.5 block text-sm text-muted-foreground'>
+								От какого числа (целое)
+							</span>
+							<input
+								type='text'
+								inputMode='decimal'
+								value={whole}
+								onChange={event => setWhole(event.target.value)}
+								aria-label='Целое, от которого считаем'
 								className={numberInputClass}
 							/>
 						</label>
@@ -332,6 +382,15 @@ export default function PercentCalculatorPage() {
 							</span>
 							<span className='mt-1 block text-sm text-muted-foreground'>
 								{numberA} {result.diff >= 0 ? 'больше' : 'меньше'} {numberB}
+							</span>
+						</div>
+					) : result.kind === 'share' ? (
+						<div className='px-5 py-8 text-center sm:px-6'>
+							<span className='block font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
+								{formatNumber(result.share)}%
+							</span>
+							<span className='mt-1 block text-sm text-muted-foreground'>
+								{part} от {whole}
 							</span>
 						</div>
 					) : result.kind === 'value' ? (
