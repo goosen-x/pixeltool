@@ -773,7 +773,7 @@ export default function CSSKeyframesGeneratorPage() {
 			{/* Готовые анимации — тихая полка под инструментом. */}
 			<div className='mt-6'>
 				<p className='px-1 text-sm text-muted-foreground'>
-					Готовые анимации — кликните, чтобы загрузить в конструктор
+					Готовые анимации: кликните, чтобы загрузить в конструктор
 				</p>
 				<div className='mt-2 flex flex-wrap gap-1.5'>
 					{ANIMATION_PRESETS.map((preset, index) => {

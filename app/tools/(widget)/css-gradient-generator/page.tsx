@@ -424,7 +424,7 @@ export default function CSSGradientGeneratorPage() {
 			    глазами, названия в списке ничего не дали бы. */}
 			<div className='mt-6'>
 				<p className='px-1 text-sm text-muted-foreground'>
-					Готовые градиенты — кликните, чтобы загрузить в конструктор
+					Готовые градиенты: кликните, чтобы загрузить в конструктор
 				</p>
 				<div className='mt-2 flex flex-wrap gap-2'>
 					{filteredGradients.map((preset, index) => (

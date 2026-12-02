@@ -368,7 +368,7 @@ export default function ClampCalculatorPage() {
 			    но не участвует в его получении. */}
 			<div className='mt-6'>
 				<p className='px-1 text-sm text-muted-foreground'>
-					Потяните за правый нижний угол — размер посчитан от ширины блока, как
+					Потяните за правый нижний угол. Размер посчитан от ширины блока, как
 					будто это экран. Сейчас {Math.round(demoWidth)}px →{' '}
 					<span className='font-mono'>{demoComputedPx.toFixed(1)}px</span>
 				</p>

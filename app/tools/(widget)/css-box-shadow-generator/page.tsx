@@ -898,7 +898,7 @@ export default function CSSBoxShadowGeneratorPage() {
 			    показаны как есть, а не списком в выпадающем меню. */}
 			<div className='mt-6'>
 				<p className='px-1 text-sm text-muted-foreground'>
-					Готовые тени — кликните, чтобы загрузить в конструктор
+					Готовые тени: кликните, чтобы загрузить в конструктор
 				</p>
 				<div className='mt-2 flex flex-wrap gap-4'>
 					{presets.map((preset, index) => {
