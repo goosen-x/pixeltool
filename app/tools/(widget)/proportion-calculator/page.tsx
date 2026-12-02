@@ -88,7 +88,7 @@ export default function ProportionCalculatorPage() {
 
 	const statusMessage = (() => {
 		if (emptyFields.length === 0)
-			return 'Очистите одно поле — оно станет искомым'
+			return 'Очистите одно поле, оно станет искомым'
 		if (emptyFields.length > 1)
 			return 'Заполните три поля, четвёртое оставьте пустым'
 		if (zeroDivision) return 'Известное число рядом с искомым не может быть 0'
@@ -109,7 +109,7 @@ export default function ProportionCalculatorPage() {
 			<Card className='overflow-hidden p-0'>
 				<div className={toolBar}>
 					<span className='text-sm text-muted-foreground'>
-						Пропорция a / b = c / d — оставьте одно поле пустым
+						Пропорция a / b = c / d: оставьте одно поле пустым
 					</span>
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
