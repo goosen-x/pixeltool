@@ -170,7 +170,7 @@ export default function GramsToCupsPage() {
 							<span className='mt-2 block text-sm text-muted-foreground'>
 								{result.kind === 'grams'
 									? `${product.name}: ${amount.trim() || '0'} × «${containerName.toLowerCase()}» = ${round(result.value)} ${unitsWord(result.value)}`
-									: `${product.name}: ${grams.trim() || '0'} г ≈ ${round(result.value)} × «${containerName.toLowerCase()}», крупно — с точностью до четверти меры`}
+									: `${product.name}: ${grams.trim() || '0'} г ≈ ${round(result.value)} × «${containerName.toLowerCase()}», с точностью до четверти меры`}
 							</span>
 						</p>
 					) : (

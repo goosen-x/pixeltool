@@ -344,7 +344,7 @@ export default function JavaScriptSyntaxCheckerPage() {
 							</>
 						) : (
 							<p className='flex h-full items-center justify-center text-center text-sm text-muted-foreground'>
-								Вставьте код — результат проверки появится здесь
+								Вставьте код, и результат проверки появится здесь
 							</p>
 						)}
 					</div>

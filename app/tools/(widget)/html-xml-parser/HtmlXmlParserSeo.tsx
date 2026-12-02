@@ -49,7 +49,7 @@ export function HtmlXmlParserSeo() {
 
 			<section>
 				<h2 className='text-2xl font-bold tracking-tight'>
-					Отформатировать и проверить — разные вещи
+					Отформатировать и проверить: разные задачи
 				</h2>
 				<p className='mt-3 text-muted-foreground'>
 					Этот инструмент приводит код в порядок, но не оценивает его качество.

@@ -72,7 +72,7 @@ export function HtmlAnalysis({ html }: { html: string }) {
 				validity = w3cCategory(await validateW3C(current))
 			} catch {
 				toast.warning(
-					'Валидатор W3C недоступен — отчёт без проверки валидности'
+					'Валидатор W3C недоступен, отчёт собран без проверки валидности'
 				)
 			}
 
@@ -171,7 +171,7 @@ export function HtmlAnalysis({ html }: { html: string }) {
 						)}
 					</h3>
 					<p className='text-sm text-muted-foreground'>
-						Семантика, доступность, заголовки и валидность W3C — одной оценкой.
+						Семантика, доступность, заголовки и валидность W3C в одной оценке.
 						Обновляется автоматически.
 					</p>
 				</div>
