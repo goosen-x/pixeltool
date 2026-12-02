@@ -64,7 +64,7 @@ export function SectionWidgetsCarousel() {
 					</h2>
 					<p className='text-base sm:text-lg text-muted-foreground max-w-3xl mx-auto mb-6 sm:mb-8 px-4 sm:px-0'>
 						То, за чем приходят чаще всего: случайные числа, QR-коды, пароли и
-						эмодзи. Открывается сразу, ничего устанавливать не нужно.
+						эмодзи. Открываются сразу, ничего устанавливать не нужно.
 					</p>
 				</div>
 
@@ -99,7 +99,7 @@ export function SectionWidgetsCarousel() {
 
 					{/* Touch hint - shown only on mobile */}
 					<p className='sm:hidden text-xs text-muted-foreground text-center mt-4'>
-						Свайпайте для просмотра
+						Листайте вбок, там есть ещё
 					</p>
 				</div>
 
