@@ -180,9 +180,21 @@ export default function DrawLotsPage() {
 								: 'text-muted-foreground'
 						)}
 					>
-						{isDrawing
-							? `Открыто ${revealedLots.length} из ${lots.length}`
-							: `${participantCount} из ${MAX_PARTICIPANTS} участников · один на строку`}
+						{isDrawing ? (
+							`Открыто ${revealedLots.length} из ${lots.length}`
+						) : (
+							<>
+								{/* Ширина счётчика не зависит от числа участников: цифры
+								    равной ширины (tabular-nums) и min-w под трёхзначное
+								    «100 из 100 участников». Иначе при переходе 9→10 и
+								    99→100 текст становился шире, и на узком экране строка
+								    полосы то переносилась, то возвращалась обратно. */}
+								<span className='inline-block min-w-[10.5rem] whitespace-nowrap tabular-nums'>
+									{participantCount} из {MAX_PARTICIPANTS} участников
+								</span>{' '}
+								· один на строку
+							</>
+						)}
 					</span>
 
 					<div className='flex items-center gap-0.5 ml-auto'>
