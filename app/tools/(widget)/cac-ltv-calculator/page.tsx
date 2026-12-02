@@ -201,7 +201,7 @@ export default function CacLtvCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Здоровое отношение LTV к CAC — от 3 к 1. LTV считается по марже, а
+						Здоровым считается отношение LTV к CAC от 3 к 1. LTV считается по марже, а
 						не по выручке
 					</span>
 				</div>

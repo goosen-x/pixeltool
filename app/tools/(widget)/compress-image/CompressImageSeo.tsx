@@ -55,21 +55,21 @@ export function CompressImageSeo() {
 							<tr className='border-b last:border-0'>
 								<td className='py-2 pr-4 align-top'>JPEG</td>
 								<td className='py-2 align-top text-muted-foreground'>
-									Фотографии и любые изображения без прозрачности — сжимает с
+									Фотографии и любые изображения без прозрачности. Сжимает с
 									потерями и даёт самый лёгкий файл
 								</td>
 							</tr>
 							<tr className='border-b last:border-0'>
 								<td className='py-2 pr-4 align-top'>PNG</td>
 								<td className='py-2 align-top text-muted-foreground'>
-									Графика с прозрачным фоном, скриншоты, иконки — сжимает без
+									Графика с прозрачным фоном, скриншоты, иконки. Сжимает без
 									потерь, поэтому детали и резкие края остаются как есть
 								</td>
 							</tr>
 							<tr className='border-b last:border-0'>
 								<td className='py-2 pr-4 align-top'>WebP</td>
 								<td className='py-2 align-top text-muted-foreground'>
-									Баланс размера и качества для сайтов — весит меньше JPEG при
+									Баланс размера и качества для сайтов. Весит меньше JPEG при
 									сравнимой картинке, поддерживает и прозрачность
 								</td>
 							</tr>
@@ -80,12 +80,12 @@ export function CompressImageSeo() {
 
 			<section>
 				<h2 className='text-2xl font-bold tracking-tight'>
-					Сжать или сменить формат — разные задачи
+					Сжать и сменить формат: две разные задачи
 				</h2>
 				<p className='mt-3 text-muted-foreground'>
-					Этот инструмент про вес: цель — уложить фото в лимит формы или
-					хостинга, а формат на выходе (JPEG или WebP) выбирается как средство к
-					этому, потому что оба сжимают с потерями и дают лёгкий файл. PNG здесь
+					Этот инструмент нужен, чтобы уложить фото в лимит формы или хостинга.
+					Формат на выходе (JPEG или WebP) тут только средство: оба сжимают с
+					потерями и дают лёгкий файл. PNG здесь
 					намеренно нет: он сжимает без потерь и для уменьшения веса не годится.
 				</p>
 				<p className='mt-3 text-muted-foreground'>
@@ -98,7 +98,7 @@ export function CompressImageSeo() {
 					>
 						конвертер изображений
 					</Link>
-					: там есть PNG и рамка задачи другая.
+					: там есть PNG, и задача у него другая.
 				</p>
 			</section>
 		</div>

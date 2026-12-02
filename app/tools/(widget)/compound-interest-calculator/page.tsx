@@ -225,7 +225,7 @@ export default function CompoundInterestCalculatorPage() {
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
 						Проценты начисляются на остаток ежедневно и добавляются к сумме
-						вклада в дату капитализации — до этого сами на себя не растут
+						вклада в дату капитализации. До этого сами на себя они не растут
 					</span>
 				</div>
 			</Card>

@@ -181,7 +181,7 @@ export default function CompressImagePage() {
 									/>
 									<span className='text-sm'>
 										{isOriginalBest ? (
-											'Уже минимальный размер — скачается оригинал'
+											'Уже минимальный размер, скачается оригинал'
 										) : (
 											<>
 												Стало: {formatBytes(compressedBlob.size)}{' '}
@@ -253,7 +253,7 @@ export default function CompressImagePage() {
 							max={100}
 							step={5}
 							className='w-full max-w-xs cursor-pointer'
-							aria-label='Качество сжатия: влево — меньше вес файла, вправо — выше качество изображения'
+							aria-label='Качество сжатия: влево меньше вес файла, вправо выше качество изображения'
 						/>
 						<span className='shrink-0 whitespace-nowrap'>Выше качество →</span>
 						<span className='w-10 shrink-0 font-mono text-sm text-foreground tabular-nums'>

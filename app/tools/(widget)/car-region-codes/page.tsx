@@ -93,16 +93,16 @@ function getBeautyVerdict(threeDigits: string): string | null {
 	const [a, b, c] = threeDigits.split('').map(Number)
 
 	if (a === b && b === c) {
-		return 'Все три цифры одинаковые — самый ценный тип красивого номера'
+		return 'Все три цифры одинаковые, самый ценный тип красивого номера'
 	}
 	if (a === c) {
-		return 'Зеркальный номер — первая и последняя цифры совпадают'
+		return 'Зеркальный номер: первая и последняя цифры совпадают'
 	}
 	if ((b === a + 1 && c === b + 1) || (b === a - 1 && c === b - 1)) {
 		return 'Цифры идут по порядку'
 	}
 	if (b === 0 && c === 0) {
-		return 'Круглый номер — заканчивается на два нуля'
+		return 'Круглый номер, заканчивается на два нуля'
 	}
 	return null
 }
@@ -249,7 +249,7 @@ export default function CarRegionCodesPage() {
 							</p>
 						) : (
 							<p className='text-sm text-muted-foreground'>
-								Впишите код региона в номер — узнаете субъект
+								Впишите код региона в номер, и узнаете субъект
 							</p>
 						)}
 
@@ -262,7 +262,7 @@ export default function CarRegionCodesPage() {
 
 					<p className='max-w-md text-center text-xs text-muted-foreground'>
 						Формат: буква → 3 цифры → 2 буквы. Печатайте прямо на номере или
-						кликните на строку в таблице ниже — её код региона подставится сюда
+						кликните на строку в таблице ниже, и её код региона подставится сюда
 					</p>
 				</div>
 
@@ -271,7 +271,7 @@ export default function CarRegionCodesPage() {
 						type='search'
 						value={query}
 						onChange={event => setQuery(event.target.value)}
-						placeholder='Код или регион — например 116 или Татарстан'
+						placeholder='Код или регион, например 116 или Татарстан'
 						aria-label='Поиск по коду или названию региона'
 						className='w-full max-w-sm rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 					/>
@@ -300,7 +300,7 @@ export default function CarRegionCodesPage() {
 
 				{rows.length === 0 ? (
 					<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-						Ничего не нашлось — проверьте код или название региона
+						Ничего не нашлось. Проверьте код или название региона
 					</p>
 				) : (
 					<div className='overflow-x-auto'>
@@ -358,7 +358,7 @@ export default function CarRegionCodesPage() {
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
 						Коды 80, 81, 82, 84, 85 и 88 когда-то принадлежали упразднённым
-						автономным округам и позже были переназначены — такие совпадения
+						автономным округам и позже были переназначены. Такие совпадения
 						помечены
 					</span>
 				</div>

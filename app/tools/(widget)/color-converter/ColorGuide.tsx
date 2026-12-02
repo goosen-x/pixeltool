@@ -15,7 +15,7 @@ const SAMPLES: { hex: string; rgb: string; hsl: string }[] = [
 const FORMATS: { name: string; desc: string }[] = [
 	{
 		name: 'HEX',
-		desc: 'Запись #rrggbb, основной формат для web и CSS. Компактный, удобно копировать.'
+		desc: 'Запись #rrggbb, основной формат для веба и CSS. Компактный, удобно копировать.'
 	},
 	{
 		name: 'RGB / RGBA',
