@@ -14,7 +14,7 @@ export const htmlWidgets: Widget[] = [
 		title: 'Проверка HTML: ошибки, валидность и структура',
 		metaTitle: 'Проверка HTML онлайн: код на ошибки, валидность, дерево',
 		description:
-			'Вставьте код, адрес страницы или файл — проверим HTML на ошибки: валидность по W3C, линтинг разметки, семантику, доступность и порядок заголовков. Бонусом вы получите отчёт в PDF.',
+			'Проверка HTML на ошибки: W3C, семантика, доступность, отчёт в PDF',
 		useCase:
 			'Проверка HTML-кода на ошибки: валидация W3C, семантика и доступность, структура тегов и заголовков — по коду, ссылке или файлу',
 		recommendedTools: [
@@ -72,8 +72,7 @@ export const htmlWidgets: Widget[] = [
 		gradient: 'from-amber-500 to-orange-600',
 		title: 'Форматирование HTML и XML онлайн',
 		metaTitle: 'Форматировать HTML и XML онлайн: beautify и минификация',
-		description:
-			'Отформатируйте HTML или XML: читаемый вид с отступами (beautify) или минификация в одну строку. Результат появляется сразу, невалидная разметка подсвечивает ошибку.',
+		description: 'Форматирование и минификация HTML и XML с подсветкой ошибок',
 		useCase:
 			'Привести HTML или XML в читаемый вид с отступами или сжать минификацией — прямо в браузере, результат сразу',
 		recommendedTools: ['html-tree', 'json-tools', 'javascript-syntax-checker'],
@@ -122,7 +121,7 @@ export const htmlWidgets: Widget[] = [
 		title: 'Фавикон: сделать favicon.ico из картинки',
 		metaTitle: 'Favicon онлайн: сделать favicon.ico и подключить его',
 		description:
-			'Загрузите PNG или JPG — получите favicon.ico и PNG всех размеров одним архивом, плюс готовый код для вставки в <head>. По сути конвертер картинки в иконку для сайта.',
+			'Из PNG или JPG — favicon.ico, PNG всех размеров и код для <head>',
 		useCase:
 			'Сделать иконку сайта: получить favicon.ico, набор PNG под браузеры и мобильные, узнать каким тегом это подключается',
 		recommendedTools: ['color-converter', 'image-size-checker', 'html-tree'],
@@ -179,7 +178,7 @@ export const htmlWidgets: Widget[] = [
 		title: 'Превью ссылки: проверка Open Graph для соцсетей',
 		metaTitle: 'Превью ссылки онлайн: проверить Open Graph и og:image',
 		description:
-			'Проверьте, как ссылка выглядит при репосте: превью и предпросмотр ссылки для Telegram, Facebook, Twitter и WhatsApp, разбор тегов Open Graph и og:image, генерация недостающих тегов.',
+			'Превью ссылки для Telegram и соцсетей, разбор тегов Open Graph',
 		tags: [
 			'превью ссылки',
 			'предпросмотр ссылок',
