@@ -6,6 +6,7 @@ import {
 	fitsPlatform,
 	generateNicknames,
 	isFemaleName,
+	sameRoot,
 	type NickOptions,
 	type NickPlatform,
 	type NickStyle
@@ -176,6 +177,53 @@ describe('генерация', () => {
 		expect(rp('Маша')).toMatch(/^Masha_[A-Z][a-z]+(ova|eva|ina|yaeva|eva)$/)
 		expect(rp('Дима')).toMatch(/^Dima_[A-Z][a-z]+(ov|ev|in)$/)
 		expect(rp('Иван')).toMatch(/^Ivan_[A-Z][a-z]+(ov|ev|in)$/)
+	})
+
+	it('RP: имя и фамилия из поля встают в ник целиком', () => {
+		for (const lang of ['en', 'ru'] as const) {
+			for (const platform of PLATFORMS) {
+				const nick = buildNick(
+					{ ...base, style: 'rp', lang, platform, name: 'Маша Петрова' },
+					seeded(3)
+				)
+				expect(nick.toLowerCase()).toBe('masha_petrova')
+			}
+		}
+	})
+
+	it('RP с платформой сохраняет русские фамилии', () => {
+		expect(effectiveLang('ru', 'minecraft', 'rp')).toBe('ru')
+		const nick = buildNick(
+			{ ...base, style: 'rp', lang: 'ru', platform: 'minecraft', name: 'Дима' },
+			seeded(1)
+		)
+		expect(nick).toMatch(/^Dima_[A-Z][a-z]+(ov|ev|in)$/)
+	})
+
+	it('слова с одним корнем не склеиваются', () => {
+		expect(sameRoot('Peachy', 'Peach')).toBe(true)
+		expect(sameRoot('Грозовая', 'Гроза')).toBe(true)
+		expect(sameRoot('Silent', 'Wolf')).toBe(false)
+		for (const style of ['cool', 'cute', 'funny', 'game'] as const) {
+			for (const lang of ['en', 'ru'] as const) {
+				const rand = seeded(style.length + lang.length)
+				for (let i = 0; i < 400; i++) {
+					const nick = buildNick({ ...base, style, lang, digits: false }, rand)
+					const words = nick.split(/[_ ]|(?<=[a-zа-яё])(?=[A-ZА-ЯЁ])/)
+					if (words.length === 2) expect(sameRoot(words[0], words[1])).toBe(false)
+				}
+			}
+		}
+	})
+
+	it('латинское имя в русском нике отделяется от кириллицы', () => {
+		const nicks = generateNicknames(
+			{ ...base, lang: 'ru', name: 'Kira', count: 30 },
+			seeded(8)
+		)
+		for (const nick of nicks) {
+			expect(nick).not.toMatch(/[а-яё][A-Z]|[a-z][А-ЯЁ]/)
+		}
 	})
 
 	it('Discord получает только строчные буквы', () => {

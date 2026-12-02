@@ -92,9 +92,25 @@ export function fitsPlatform(nick: string, platform: NickPlatform): boolean {
 	}
 }
 
-/** На платформах с латинскими юзернеймами русский ник невозможен. */
-export function effectiveLang(lang: NickLang, platform: NickPlatform): NickLang {
-	return platform === 'any' ? lang : 'en'
+/**
+ * На платформах с латинскими юзернеймами русский ник невозможен. РП-ник
+ * всегда латиницей, там язык выбирает только набор имён и фамилий
+ * (Ivan_Sokolov или John_Walker), поэтому для РП он не блокируется.
+ */
+export function effectiveLang(
+	lang: NickLang,
+	platform: NickPlatform,
+	style?: NickStyle
+): NickLang {
+	return platform === 'any' || style === 'rp' ? lang : 'en'
+}
+
+/** Общий корень у слов: «Peachy Peach», «Грозовая Гроза», «Shadow Shadow». */
+export function sameRoot(a: string, b: string): boolean {
+	const x = a.toLowerCase()
+	const y = b.toLowerCase()
+	const n = Math.min(4, x.length, y.length)
+	return n >= 3 && x.slice(0, n) === y.slice(0, n)
 }
 
 // ---------- словари ----------
@@ -314,6 +330,12 @@ const RP_RU_LAST = [
 const pick = <T>(items: readonly T[], rand: RandomUint32): T =>
 	items[randomBelow(items.length, rand)]
 
+/** Второе слово к первому, но не с тем же корнем. */
+function pickOther(first: string, items: readonly string[], rand: RandomUint32): string {
+	const options = items.filter(w => !sameRoot(first, w))
+	return pick(options.length ? options : items, rand)
+}
+
 const capitalize = (word: string) =>
 	word ? word[0].toUpperCase() + word.slice(1).toLowerCase() : word
 
@@ -354,29 +376,32 @@ function enParts(
 	const tail = (parts: string[]) =>
 		digits && randomBelow(2, rand) === 0 ? [...parts, number(rand)] : parts
 
+	const pair = (words: readonly string[]) => {
+		const first = pick(words, rand)
+		return [first, pickOther(first, d.noun, rand)]
+	}
+
 	if (name) {
 		switch (randomBelow(4, rand)) {
 			case 0:
-				return tail([name, pick(d.noun, rand)])
+				return tail([name, pickOther(name, d.noun, rand)])
 			case 1:
-				return tail([pick(d.adj, rand), name])
+				return tail([pickOther(name, d.adj, rand), name])
 			case 2:
 				return tail([pick(d.prefix, rand), name])
 			default:
-				return digits ? [name, number(rand)] : [name, pick(d.noun, rand)]
+				return digits ? [name, number(rand)] : [name, pickOther(name, d.noun, rand)]
 		}
 	}
 	switch (randomBelow(5, rand)) {
 		case 0:
 		case 1:
 		case 2:
-			return tail([pick(d.adj, rand), pick(d.noun, rand)])
+			return tail(pair(d.adj))
 		case 3:
-			return tail([pick(d.prefix, rand), pick(d.noun, rand)])
+			return tail(pair(d.prefix))
 		default:
-			return digits
-				? [pick(d.noun, rand), number(rand)]
-				: [pick(d.adj, rand), pick(d.noun, rand)]
+			return digits ? [pick(d.noun, rand), number(rand)] : pair(d.adj)
 	}
 }
 
@@ -388,7 +413,8 @@ function ruParts(
 ): string[] {
 	const d = RU[style]
 	const noun = pick(d.noun, rand)
-	const [mAdj, fAdj] = pick(d.adj, rand)
+	const adjectives = d.adj.filter(([a]) => !sameRoot(a, noun.w))
+	const [mAdj, fAdj] = pick(adjectives.length ? adjectives : d.adj, rand)
 	const adjective = noun.g === 'm' ? mAdj : fAdj
 	const withDigits = (parts: string[]) =>
 		digits && randomBelow(3, rand) === 0 ? [...parts, number(rand)] : parts
@@ -396,8 +422,11 @@ function ruParts(
 	if (name) {
 		// Слово к имени берём в его роде: «Олег Охотница» читается как ошибка.
 		const g: Gender = isFemaleName(cleanName(name, 'en')) ? 'f' : 'm'
+		const ofGender = d.noun.filter(n => n.g === g)
 		const own = pick(
-			d.noun.filter(n => n.g === g),
+			ofGender.filter(n => !sameRoot(n.w, name)).length
+				? ofGender.filter(n => !sameRoot(n.w, name))
+				: ofGender,
 			rand
 		)
 		const [mA, fA] = pick(d.adj, rand)
@@ -432,13 +461,28 @@ export function isFemaleName(latinName: string): boolean {
 	return lower.endsWith('a') && !MALE_A_NAMES.has(lower)
 }
 
-function rpParts(lang: NickLang, name: string, rand: RandomUint32): string[] {
+/**
+ * Фамилия из поля «своё имя», если вписаны два слова: «Маша Петрова» →
+ * Masha_Petrova. Для обычных стилей второе слово не нужно.
+ */
+export function cleanSurname(raw: string | undefined): string {
+	const second = (raw ?? '').trim().split(/\s+/)[1] ?? ''
+	return cleanName(second, 'en')
+}
+
+function rpParts(
+	lang: NickLang,
+	name: string,
+	surname: string,
+	rand: RandomUint32
+): string[] {
 	if (lang === 'en') {
-		return [name || pick(RP_EN_FIRST, rand), pick(RP_EN_LAST, rand)]
+		return [name || pick(RP_EN_FIRST, rand), surname || pick(RP_EN_LAST, rand)]
 	}
 	const female = name ? isFemaleName(name) : randomBelow(2, rand) === 0
 	const first =
 		name || pick(female ? RP_RU_FIRST_F : RP_RU_FIRST_M, rand)
+	if (surname) return [first, surname]
 	const last = pick(RP_RU_LAST, rand)
 	return [first, female ? `${last}a` : last]
 }
@@ -448,12 +492,12 @@ export function buildNick(
 	options: Omit<NickOptions, 'count'>,
 	rand: RandomUint32 = cryptoUint32
 ): string {
-	const lang = effectiveLang(options.lang, options.platform)
+	const lang = effectiveLang(options.lang, options.platform, options.style)
 	// RP-ники всегда латиницей: Имя_Фамилия.
 	const name = cleanName(options.name, options.style === 'rp' ? 'en' : lang)
 
 	if (options.style === 'rp') {
-		const nick = rpParts(lang, name, rand).join('_')
+		const nick = rpParts(lang, name, cleanSurname(options.name), rand).join('_')
 		return options.platform === 'discord' ? nick.toLowerCase() : nick
 	}
 
@@ -461,7 +505,11 @@ export function buildNick(
 		lang === 'en'
 			? enParts(options.style, name, options.digits, rand)
 			: ruParts(options.style, name, options.digits, rand)
-	const sep = pick(separators(options.platform, lang), rand)
+	// «СевернаяKira» читается хуже, чем «Северная_Kira»: смесь алфавитов
+	// без разделителя не склеиваем.
+	const mixed = lang === 'ru' && /[A-Za-z]/.test(name)
+	const seps = separators(options.platform, lang).filter(s => !mixed || s !== '')
+	const sep = pick(seps, rand)
 	const nick = parts.join(sep)
 	return options.platform === 'discord' ? nick.toLowerCase() : nick
 }

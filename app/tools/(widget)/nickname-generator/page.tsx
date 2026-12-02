@@ -75,8 +75,9 @@ export default function NicknameGeneratorPage() {
 	const [favorites, setFavorites] = useState<string[]>([])
 	const [favCopied, setFavCopied] = useState(false)
 
-	const langLocked = platform !== 'any'
-	const shownLang = effectiveLang(lang, platform)
+	const isRp = style === 'rp'
+	const langLocked = platform !== 'any' && !isRp
+	const shownLang = effectiveLang(lang, platform, style)
 
 	// Случайность только на клиенте: при генерации на сервере ники
 	// разошлись бы с гидратацией.
@@ -177,13 +178,15 @@ export default function NicknameGeneratorPage() {
 				<div className='border-b px-5 py-4 sm:px-6'>
 					<label className='block max-w-sm'>
 						<span className='mb-1.5 block text-sm text-muted-foreground'>
-							Своё имя или слово, необязательно
+							{isRp
+								? 'Своё имя или имя и фамилия, необязательно'
+								: 'Своё имя или слово, необязательно'}
 						</span>
 						<input
 							type='text'
 							value={name}
 							onChange={event => setName(event.target.value)}
-							placeholder='Например, Дима или Kira'
+							placeholder={isRp ? 'Например, Дима или Маша Петрова' : 'Например, Дима или Kira'}
 							maxLength={40}
 							aria-label='Своё имя или слово'
 							className={inputClass}
@@ -193,7 +196,7 @@ export default function NicknameGeneratorPage() {
 
 				<div className='px-5 py-6 sm:px-6'>
 					{nicks.length > 0 ? (
-						<ul className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
+						<ul className='grid gap-2 sm:grid-cols-2'>
 							{nicks.map(nick => {
 								const fav = favorites.includes(nick)
 								return (
@@ -207,7 +210,7 @@ export default function NicknameGeneratorPage() {
 											title='Нажмите, чтобы скопировать'
 											className='flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-l-lg px-3 py-2.5 text-left hover:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 										>
-											<span className='truncate text-lg font-semibold text-foreground'>
+											<span className='min-w-0 text-base font-semibold text-foreground [overflow-wrap:anywhere]'>
 												{nick}
 											</span>
 											{copied === nick ? (
@@ -321,18 +324,18 @@ export default function NicknameGeneratorPage() {
 						type='button'
 						onClick={() => setDigits(d => !d)}
 						aria-pressed={digits}
-						disabled={style === 'rp'}
+						disabled={isRp}
 						className={cn(
 							toolPill(digits && style !== 'rp'),
-							style === 'rp' && 'cursor-not-allowed opacity-60'
+							isRp && 'cursor-not-allowed opacity-60'
 						)}
 					>
 						С цифрами
 					</button>
 				</div>
 				<p className='border-t bg-muted/30 px-5 py-3 text-sm text-muted-foreground sm:px-6'>
-					{style === 'rp'
-						? 'РП-ник собирается как Имя_Фамилия латиницей и без цифр: такой формат обычно требуют RP-серверы. '
+					{isRp
+						? 'РП-ник собирается как Имя_Фамилия латиницей и без цифр: такой формат обычно требуют RP-серверы. Впишите имя и фамилию через пробел, и они встанут в ник целиком. '
 						: ''}
 					{platform === 'any'
 						? 'Длина от 3 до 24 символов.'

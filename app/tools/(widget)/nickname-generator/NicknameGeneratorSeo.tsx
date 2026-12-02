@@ -68,6 +68,8 @@ export function NicknameGeneratorSeo() {
 					подчёркивание: John_Walker, Ivan_Sokolov, Elena_Lebedeva. Если
 					вписать своё имя, фамилия встанет в его роде: Masha_Sokolova, но
 					Dima_Sokolov.
+					Имя с фамилией через пробел («Маша Петрова») попадут в ник целиком:
+					Masha_Petrova.
 				</p>
 			</section>
 
