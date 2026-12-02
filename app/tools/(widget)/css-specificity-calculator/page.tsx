@@ -16,269 +16,44 @@ import {
 
 import { cn } from '@/lib/utils'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
-
-interface SpecificityResult {
-	selector: string
-	specificity: [number, number, number, number]
-	specificityString: string
-	weight: number
-	parts: {
-		inline: number
-		ids: string[]
-		classes: string[]
-		attributes: string[]
-		pseudoClasses: string[]
-		elements: string[]
-		pseudoElements: string[]
-	}
-}
+import {
+	calculateSpecificity,
+	compareSpecificity,
+	extractSelectors,
+	type Specificity
+} from '@/lib/css-specificity'
 
 export default function CSSSpecificityPage() {
 	const [input, setInput] = useState('')
 	const [sortBy, setSortBy] = useState<'order' | 'weight'>('order')
 	const [copied, setCopied] = useState(false)
 
-	const calculateSpecificity = (selector: string): SpecificityResult => {
-		const parts = {
-			inline: 0,
-			ids: [] as string[],
-			classes: [] as string[],
-			attributes: [] as string[],
-			pseudoClasses: [] as string[],
-			elements: [] as string[],
-			pseudoElements: [] as string[]
-		}
-
-		// Remove spaces around combinators
-		let cleanSelector = selector
-			.trim()
-			.replace(/\s*([>+~])\s*/g, ' $1 ')
-			.replace(/\s+/g, ' ')
-
-		// Count inline styles (for display purposes only)
-		if (cleanSelector.includes('style=')) {
-			parts.inline = 1
-		}
-
-		// Remove pseudo-elements (they don't affect specificity calculation but we'll track them)
-		const pseudoElementRegex = /::([\w-]+)/g
-		let match
-		while ((match = pseudoElementRegex.exec(cleanSelector)) !== null) {
-			parts.pseudoElements.push(`::${match[1]}`)
-		}
-		cleanSelector = cleanSelector.replace(pseudoElementRegex, '')
-
-		// Handle special pseudo-classes with their own specificity rules
-		const additionalSpecificity = [0, 0, 0, 0]
-
-		// Extract and handle :is(), :not(), :has(), :where()
-		const functionalPseudoRegex =
-			/:(is|not|has|where)\(([^()]+(?:\([^()]*\))*)\)/g
-		const functionalPseudos: Array<{ type: string; content: string }> = []
-
-		while ((match = functionalPseudoRegex.exec(cleanSelector)) !== null) {
-			functionalPseudos.push({
-				type: match[1],
-				content: match[2]
-			})
-		}
-
-		// Process each functional pseudo-class
-		functionalPseudos.forEach(({ type, content }) => {
-			if (type === 'where') {
-				// :where() always has zero specificity
-				parts.pseudoClasses.push(`:${type}`)
-			} else if (type === 'is' || type === 'not') {
-				// :is() and :not() take the specificity of their most specific argument
-				parts.pseudoClasses.push(`:${type}`)
-				const selectors = content.split(',').map(s => s.trim())
-				let maxSpecificity = [0, 0, 0, 0]
-
-				selectors.forEach(sel => {
-					const subSpec = calculateSpecificity(sel)
-					if (
-						subSpec.weight >
-						maxSpecificity[0] * 1000000 +
-							maxSpecificity[1] * 10000 +
-							maxSpecificity[2] * 100 +
-							maxSpecificity[3]
-					) {
-						maxSpecificity = subSpec.specificity.slice() as [
-							number,
-							number,
-							number,
-							number
-						]
-					}
-				})
-
-				// Add the specificity of the most specific argument
-				additionalSpecificity[1] += maxSpecificity[1]
-				additionalSpecificity[2] += maxSpecificity[2]
-				additionalSpecificity[3] += maxSpecificity[3]
-			} else if (type === 'has') {
-				// :has() counts as a pseudo-class
-				parts.pseudoClasses.push(`:${type}`)
-			}
-		})
-
-		// Remove functional pseudo-classes from the selector for further processing
-		cleanSelector = cleanSelector.replace(functionalPseudoRegex, '')
-
-		// Count IDs
-		const idRegex = /#([\w-]+)/g
-		while ((match = idRegex.exec(cleanSelector)) !== null) {
-			parts.ids.push(`#${match[1]}`)
-		}
-
-		// Count classes
-		const classRegex = /\.([\w-]+)/g
-		while ((match = classRegex.exec(cleanSelector)) !== null) {
-			parts.classes.push(`.${match[1]}`)
-		}
-
-		// Count attributes
-		const attrRegex = /\[([^\]]+)\]/g
-		while ((match = attrRegex.exec(cleanSelector)) !== null) {
-			parts.attributes.push(`[${match[1]}]`)
-		}
-
-		// Count other pseudo-classes
-		const pseudoClassRegex = /:([\w-]+)(?:\([^)]*\))?/g
-		while ((match = pseudoClassRegex.exec(cleanSelector)) !== null) {
-			// Skip functional pseudo-classes already handled
-			if (!['not', 'is', 'has', 'where'].includes(match[1])) {
-				parts.pseudoClasses.push(`:${match[1]}`)
-			}
-		}
-
-		// Remove all the above to count remaining elements
-		const elementsOnly = cleanSelector
-			.replace(idRegex, '')
-			.replace(classRegex, '')
-			.replace(attrRegex, '')
-			.replace(pseudoClassRegex, '')
-			.replace(/[>+~]/g, '') // Remove combinators
-			.trim()
-
-		// Count elements
-		if (elementsOnly) {
-			const elementNames = elementsOnly.split(/\s+/).filter(Boolean)
-			parts.elements.push(...elementNames)
-		}
-
-		// Calculate specificity [inline, IDs, classes/attributes/pseudo-classes, elements]
-		const specificity: [number, number, number, number] = [
-			parts.inline,
-			parts.ids.length + additionalSpecificity[1],
-			parts.classes.length +
-				parts.attributes.length +
-				parts.pseudoClasses.length +
-				additionalSpecificity[2] -
-				functionalPseudos.filter(p => p.type === 'where').length,
-			parts.elements.length +
-				parts.pseudoElements.length +
-				additionalSpecificity[3]
-		]
-
-		// Calculate weight for sorting
-		const weight =
-			specificity[0] * 1000000 +
-			specificity[1] * 10000 +
-			specificity[2] * 100 +
-			specificity[3]
-
-		return {
-			selector: selector.trim(),
-			specificity,
-			specificityString: specificity.join('-'),
-			weight,
-			parts
-		}
-	}
-
-	// Чистый разбор: результат — производное от ввода, а не состояние.
-	// Кнопка «Анализировать» не нужна — считаем на лету.
-	const extractSelectors = (source: string): string[] => {
-		const lines = source.split('\n')
-		const selectors: string[] = []
-		let inRule = false
-		let currentSelector = ''
-
-		for (const line of lines) {
-			const trimmed = line.trim()
-
-			// Skip empty lines
-			if (!trimmed) {
-				continue
-			}
-
-			// Skip comments
-			if (
-				trimmed.startsWith('//') ||
-				trimmed.startsWith('/*') ||
-				trimmed.includes('*/')
-			) {
-				continue
-			}
-
-			// Check if we're entering a rule block
-			if (trimmed.includes('{')) {
-				inRule = true
-				// Extract selector before the opening brace
-				const selectorPart = trimmed.split('{')[0].trim()
-				if (selectorPart) {
-					selectors.push(selectorPart)
-				}
-			} else if (trimmed === '}' || trimmed.includes('}')) {
-				// Exiting a rule block
-				inRule = false
-				currentSelector = ''
-			} else if (!inRule) {
-				// This is potentially a selector or part of a selector
-				if (trimmed.endsWith(',')) {
-					// Multi-line selector with comma
-					selectors.push(trimmed.slice(0, -1).trim())
-				} else {
-					// Check if this line looks like a CSS property
-					const looksLikeProperty =
-						trimmed.includes(': ') ||
-						trimmed.match(/^\d/) ||
-						trimmed.match(
-							/^(margin|padding|border|background|color|font|width|height|display|position|top|left|right|bottom)/i
-						) ||
-						trimmed.endsWith(';')
-
-					if (!looksLikeProperty) {
-						// This is a selector on its own line
-						selectors.push(trimmed)
-					}
-				}
-			}
-		}
-
-		return [...new Set(selectors.filter(sel => sel.length > 0))]
-	}
-
+	// Результат — производное от ввода, считаем на лету без кнопки
 	const results = useMemo(() => {
 		if (!input.trim()) return []
 
-		const parsed = extractSelectors(input).map(selector =>
-			calculateSpecificity(selector)
-		)
+		const parsed = extractSelectors(input).map(calculateSpecificity)
 
 		return sortBy === 'weight'
-			? [...parsed].sort((a, b) => b.weight - a.weight)
+			? [...parsed].sort((a, b) =>
+					compareSpecificity(b.specificity, a.specificity)
+				)
 			: parsed
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [input, sortBy])
+
+	// Самый тяжёлый селектор помечаем, только если веса различаются
+	const maxSpec = results.reduce<Specificity>(
+		(best, r) =>
+			compareSpecificity(r.specificity, best) > 0 ? r.specificity : best,
+		[0, 0, 0]
+	)
+	const hasWinner =
+		results.length > 1 &&
+		results.some(r => compareSpecificity(r.specificity, maxSpec) !== 0)
 
 	const copyResults = () => {
 		const text = results
-			.map(
-				r =>
-					`${r.selector} - Specificity: ${r.specificityString} (Weight: ${r.weight})`
-			)
+			.map(r => `${r.selector}\t${r.specificityString}`)
 			.join('\n')
 
 		navigator.clipboard.writeText(text)
@@ -287,7 +62,7 @@ export default function CSSSpecificityPage() {
 	}
 
 	const loadExample = () => {
-		const example = `/* Example CSS selectors */
+		const example = `/* Селекторы по одному на строку или целый CSS */
 body
 .header
 #main-content
@@ -299,15 +74,15 @@ a:hover
 #sidebar .widget h3
 div.container > p::first-line
 .nav-link:not(.active)
+:where(#app) .title
 [data-theme="dark"] .header`
 
 		setInput(example)
 	}
 
-	const getSpecificityColor = (weight: number) => {
-		if (weight >= 10000) return 'text-red-600 dark:text-red-400'
-		if (weight >= 100) return 'text-orange-600 dark:text-orange-400'
-		if (weight >= 10) return 'text-yellow-600 dark:text-yellow-400'
+	const getSpecificityColor = ([a, b]: Specificity) => {
+		if (a > 0) return 'text-red-600 dark:text-red-400'
+		if (b > 0) return 'text-orange-600 dark:text-orange-400'
 		return 'text-green-600 dark:text-green-400'
 	}
 
@@ -381,7 +156,7 @@ div.container > p::first-line
 
 				<div className='grid md:grid-cols-2'>
 					<Textarea
-						placeholder={`body\n.header#main-content\nnav ul li a\n.btn.btn-primary\ninput[type="text"]\na:hover`}
+						placeholder={`Например:\n.btn.btn-primary\n#sidebar .widget h3\nnav ul li a:hover\n\nМожно вставить и целый CSS с правилами`}
 						value={input}
 						onChange={e => setInput(e.target.value)}
 						rows={16}
@@ -392,51 +167,71 @@ div.container > p::first-line
 
 					<div className='min-h-[24rem] overflow-y-auto px-5 py-6 sm:px-6 md:max-h-[32rem]'>
 						{results.length === 0 ? (
-							<p className='py-16 text-center text-sm text-muted-foreground'>
-								Вставьте селекторы слева, вес посчитается сам
-							</p>
+							<div className='flex flex-col items-center gap-3 py-16 text-center text-sm text-muted-foreground'>
+								<p>
+									Вставьте селекторы слева по одному на строку или кусок CSS
+									целиком, вес посчитается сам
+								</p>
+								<button
+									type='button'
+									onClick={loadExample}
+									className='cursor-pointer font-medium text-primary hover:underline'
+								>
+									Показать на примере
+								</button>
+							</div>
 						) : (
 							<div className='space-y-4'>
-								{results.map((result, index) => (
-									<div key={index} className='space-y-1.5'>
-										<div className='flex items-start justify-between gap-3'>
-											<code className='min-w-0 flex-1 font-mono text-sm break-all'>
-												{result.selector}
-											</code>
-											<span
-												className={cn(
-													'shrink-0 font-mono text-sm font-semibold',
-													getSpecificityColor(result.weight)
-												)}
-											>
-												{result.specificityString}
-											</span>
-										</div>
-
-										{/* Разбор: раньше каждый тип части красился в свой цвет —
-										    шесть палитр в одном списке. Теперь нейтрально */}
-										<div className='flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground'>
-											{result.parts.inline > 0 && (
-												<span className='font-mono'>inline style</span>
-											)}
-											{[
-												...result.parts.ids,
-												...result.parts.classes,
-												...result.parts.attributes,
-												...result.parts.pseudoClasses,
-												...result.parts.elements,
-												...result.parts.pseudoElements
-											].map((part, i) => (
-												<span key={i} className='font-mono'>
-													{part}
+								{results.map((result, index) => {
+									const isMax =
+										hasWinner &&
+										compareSpecificity(result.specificity, maxSpec) === 0
+									return (
+										<div key={index} className='space-y-1.5'>
+											<div className='flex items-start justify-between gap-3'>
+												<code className='min-w-0 flex-1 font-mono text-sm break-all'>
+													{result.selector}
+												</code>
+												<span
+													className={cn(
+														'shrink-0 font-mono text-sm font-semibold',
+														getSpecificityColor(result.specificity)
+													)}
+												>
+													{result.specificityString}
 												</span>
-											))}
-											<span className='ml-auto shrink-0'>
-												вес {result.weight}
-											</span>
+											</div>
+
+											{/* Разбор по частям: что сколько добавило. Части с нулевым
+											    весом (*, :where) приглушены */}
+											<div className='flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground'>
+												{result.parts.map((part, i) => {
+													const zero = part.specificity.every(n => n === 0)
+													return (
+														<span
+															key={i}
+															title={`${part.text}: ${part.specificity.join('-')}`}
+															className={cn('font-mono', zero && 'opacity-50')}
+														>
+															{part.text}
+															{(zero || part.text.includes('(')) && (
+																<span className='opacity-70'>
+																	{' '}
+																	{part.specificity.join('-')}
+																</span>
+															)}
+														</span>
+													)
+												})}
+												{isMax && (
+													<span className='ml-auto shrink-0 font-medium text-foreground'>
+														самый тяжёлый
+													</span>
+												)}
+											</div>
 										</div>
-									</div>
-								))}
+									)
+								})}
 							</div>
 						)}
 					</div>
@@ -455,9 +250,10 @@ div.container > p::first-line
 					вступает в силу только при равном весе.
 				</p>
 				<p className='mt-3 leading-relaxed'>
-					Вес записывают четвёркой чисел и сравнивают слева направо. Любой
+					Вес записывают тройкой A-B-C и сравнивают слева направо. Любой
 					селектор с одним id перебьёт селектор хоть с сотней классов: разряды
-					не переполняются.
+					не переполняются. Инлайн-стиль в атрибуте style стоит выше любого
+					селектора, а !important выше инлайн-стиля.
 				</p>
 
 				<div className='mt-4 overflow-x-auto'>
@@ -470,13 +266,20 @@ div.container > p::first-line
 						</thead>
 						<tbody>
 							{[
-								['1-0-0-0', 'Инлайн-стиль в атрибуте style'],
-								['0-1-0-0', 'Идентификатор (#main)'],
+								['1-0-0', 'Идентификатор (#main)'],
 								[
-									'0-0-1-0',
+									'0-1-0',
 									'Класс, атрибут, псевдокласс (.btn, [type], :hover)'
 								],
-								['0-0-0-1', 'Тег и псевдоэлемент (div, ::before)']
+								['0-0-1', 'Тег и псевдоэлемент (div, ::before)'],
+								[
+									'0-0-0',
+									'Звёздочка * и :where() ничего не добавляют'
+								],
+								[
+									'по аргументу',
+									':is(), :not(), :has(): вес самого тяжёлого селектора в скобках'
+								]
 							].map(([weight, desc]) => (
 								<tr key={weight} className='border-b align-top last:border-0'>
 									<td className='py-2 pr-4'>
