@@ -413,7 +413,7 @@ export default function RegexTesterPage() {
 									type='button'
 									onClick={() => toggleFlag(value)}
 									aria-pressed={flags.includes(value)}
-									title={`${name} — ${description}`}
+									title={`${name}: ${description}`}
 									className={toolPill(flags.includes(value), 'font-mono')}
 								>
 									{flag}
@@ -512,7 +512,7 @@ export default function RegexTesterPage() {
 							</>
 						) : (
 							<p className='flex h-full items-center justify-center text-center text-sm text-muted-foreground'>
-								Вставьте текст — совпадения подсветятся здесь
+								Вставьте текст, совпадения подсветятся здесь
 							</p>
 						)}
 					</div>
@@ -581,7 +581,7 @@ export default function RegexTesterPage() {
 			{/* Готовые шаблоны — тихая полка под инструментом. */}
 			<div className='mt-6'>
 				<p className='px-1 text-sm text-muted-foreground'>
-					Готовые шаблоны — кликните, чтобы подставить
+					Готовые шаблоны, кликните, чтобы подставить
 				</p>
 				<div className='mt-2 flex flex-wrap gap-1.5'>
 					{REGEX_PATTERNS.map((item, index) => (
@@ -592,7 +592,7 @@ export default function RegexTesterPage() {
 								setPattern(item.pattern)
 								if (item.example) setTestText(item.example)
 							}}
-							title={`${item.description} — ${item.pattern}`}
+							title={`${item.description}: ${item.pattern}`}
 							className={toolPill(false)}
 						>
 							{item.name}
