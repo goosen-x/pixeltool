@@ -102,9 +102,19 @@ export default function TvSizePage() {
 		document.getElementById('tv-diagonal')?.focus()
 	}, [])
 
+	// Карточки с картинками ниже нарисованы для 16:9, поэтому клик ставит и
+	// диагональ, и соотношение, иначе цифры в калькуляторе не совпадут с подписью.
+	const pickDiagonal = useCallback((inches: number) => {
+		setDiagonal(String(inches))
+		setRatioId('16-9')
+		document
+			.getElementById('tv-calculator')
+			?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+	}, [])
+
 	return (
 		<WidgetSEOWrapper widget={widget}>
-			<Card className='overflow-hidden p-0'>
+			<Card id='tv-calculator' className='scroll-mt-20 overflow-hidden p-0'>
 				<div className={toolBar}>
 					<label className='flex items-center gap-2 text-sm text-muted-foreground'>
 						Диагональ
@@ -396,7 +406,7 @@ export default function TvSizePage() {
 				</div>
 			</Card>
 
-			<TvSizeSeo />
+			<TvSizeSeo diagonal={diagonalValue} onPickDiagonal={pickDiagonal} />
 		</WidgetSEOWrapper>
 	)
 }
