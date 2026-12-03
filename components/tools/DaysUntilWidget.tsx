@@ -6,10 +6,20 @@ import { toolBar, toolFooterBar, toolPill } from '@/lib/ui/tool-pill'
 import {
 	countdownTo,
 	nextOccurrence,
-	RECURRING_TARGETS,
-	startOfDay
+	RECURRING_TARGETS
 } from '@/lib/utils/days-until'
 import { pluralizeRu } from '@/lib/utils/pluralize'
+
+const DATE_FORMAT = new Intl.DateTimeFormat('ru-RU', {
+	day: 'numeric',
+	month: 'long'
+})
+const WEEKDAY_FORMAT = new Intl.DateTimeFormat('ru-RU', { weekday: 'long' })
+
+/** «1 января 2027 года, пятница» — чтобы было видно, какой год взят. */
+function describeTarget(date: Date): string {
+	return `${DATE_FORMAT.format(date)} ${date.getFullYear()} года, ${WEEKDAY_FORMAT.format(date)}`
+}
 
 function toInputValue(date: Date): string {
 	const pad = (n: number) => String(n).padStart(2, '0')
@@ -99,8 +109,12 @@ export function DaysUntilWidget({ initialSlug }: DaysUntilWidgetProps) {
 			</div>
 
 			<div className='px-5 py-10 text-center sm:px-6'>
-				{!result ? (
+				{!now ? (
 					<p className='text-sm text-muted-foreground'>Считаем…</p>
+				) : !result ? (
+					<p className='text-sm text-muted-foreground'>
+						Выберите праздник или введите дату в поле выше
+					</p>
 				) : result.countdown.isToday ? (
 					<p className='text-3xl font-bold tracking-tight'>Сегодня!</p>
 				) : result.countdown.passed ? (
@@ -149,16 +163,23 @@ export function DaysUntilWidget({ initialSlug }: DaysUntilWidgetProps) {
 								'рабочих',
 								'рабочих'
 							])}
+							{!result.countdown.calendarKnown && '*'}
 						</span>
 					</>
+				)}
+				{result && !result.countdown.isToday && (
+					<span className='mt-2 block text-sm text-muted-foreground'>
+						{result.countdown.passed ? '' : 'до '}
+						{describeTarget(result.target)}
+					</span>
 				)}
 			</div>
 
 			<div className={toolFooterBar}>
 				<span className='text-sm text-muted-foreground'>
-					Рабочие дни считаются вычетом суббот и воскресений. Праздники не
-					учитываются: их переносы устанавливаются на каждый год отдельным
-					постановлением
+					{result && !result.countdown.calendarKnown
+						? '* На этот год переносы выходных ещё не утверждены: вычтены субботы, воскресенья и праздники из ТК РФ без переносов'
+						: 'Рабочие дни по производственному календарю РФ, с праздниками и переносами. Сегодня считается, день события нет'}
 				</span>
 			</div>
 		</Card>

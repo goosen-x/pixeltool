@@ -14,8 +14,10 @@ export interface Countdown {
 	weeks: number
 	/** Остаток дней сверх полных недель. */
 	daysAfterWeeks: number
-	/** Рабочих дней без учёта праздников — только вычет выходных. */
+	/** Рабочих дней с сегодняшнего по канун цели, по производственному календарю. */
 	workdays: number
+	/** На все годы промежутка есть утверждённый производственный календарь. */
+	calendarKnown: boolean
 	/** Дата уже наступила. */
 	passed: boolean
 	/** Сегодня и есть искомый день. */
@@ -43,12 +45,75 @@ export function daysBetween(from: Date, to: Date): number {
 }
 
 /**
- * Рабочие дни между датами — вычитаются только суббота и воскресенье.
+ * Производственный календарь РФ на годы, по которым вышло постановление.
  *
- * Праздники не учитываются намеренно: их перенос устанавливается
- * постановлением правительства на каждый год отдельно, и зашивать
- * прошлогодний список значило бы врать. Инструмент честно говорит, что
- * считает без праздников.
+ * `off` — будни, которые не работают (праздники и перенесённые выходные),
+ * `work` — субботы и воскресенья, ставшие рабочими. Для 2026 года это
+ * постановление № 1466 от 24.09.2025, для 2027 — № 1187 от 17.09.2026.
+ * Сверено с итогом: 247 рабочих дней в каждом из двух лет. Новый год
+ * добавляется сюда, когда правительство утвердит переносы (обычно в сентябре).
+ */
+const PRODUCTION_CALENDAR: Record<number, { off: string[]; work: string[] }> = {
+	2026: {
+		off: [
+			'01-01', '01-02', '01-05', '01-06', '01-07', '01-08', '01-09',
+			'02-23', '03-09', '05-01', '05-11', '06-12', '11-04', '12-31'
+		],
+		work: []
+	},
+	2027: {
+		off: [
+			'01-01', '01-04', '01-05', '01-06', '01-07', '01-08',
+			'02-22', '02-23', '03-08', '05-03', '05-10', '06-14',
+			'11-04', '11-05', '12-31'
+		],
+		work: ['02-20']
+	}
+}
+
+/**
+ * Нерабочие праздники по статье 112 ТК РФ. Для лет без утверждённого
+ * календаря вычитаются только они, без переносов.
+ */
+const STATUTORY_HOLIDAYS = [
+	'01-01', '01-02', '01-03', '01-04', '01-05', '01-06', '01-07', '01-08',
+	'02-23', '03-08', '05-01', '05-09', '06-12', '11-04'
+]
+
+function monthDay(date: Date): string {
+	const pad = (n: number) => String(n).padStart(2, '0')
+	return `${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/** Есть ли утверждённый производственный календарь на этот год. */
+export function hasProductionCalendar(year: number): boolean {
+	return year in PRODUCTION_CALENDAR
+}
+
+/** Рабочий ли день при пятидневке по календарю РФ. */
+export function isWorkday(date: Date): boolean {
+	const key = monthDay(date)
+	const calendar = PRODUCTION_CALENDAR[date.getFullYear()]
+	const weekend = date.getDay() === 0 || date.getDay() === 6
+
+	if (calendar) {
+		if (calendar.work.includes(key)) return true
+		if (calendar.off.includes(key)) return false
+		return !weekend
+	}
+
+	return !weekend && !STATUTORY_HOLIDAYS.includes(key)
+}
+
+/**
+ * Рабочие дни, которые остались до даты: с сегодняшнего дня включительно
+ * до дня накануне цели. Сам день события не считается — до Нового года
+ * 1 января рабочим не бывает, а «до отпуска» значит до первого его дня.
+ * Так рабочие дни остаются частью тех же N дней, что показаны крупно.
+ *
+ * Праздники и переносы берутся из производственного календаря. Если на
+ * какой-то год его ещё нет, вычитаются выходные и праздники из ТК без
+ * переносов, и `calendarKnown` в {@link countdownTo} это отмечает.
  */
 export function workdaysBetween(from: Date, to: Date): number {
 	const total = daysBetween(from, to)
@@ -58,12 +123,25 @@ export function workdaysBetween(from: Date, to: Date): number {
 	const cursor = startOfDay(from)
 
 	for (let i = 0; i < total; i++) {
+		if (isWorkday(cursor)) count++
 		cursor.setDate(cursor.getDate() + 1)
-		const day = cursor.getDay()
-		if (day !== 0 && day !== 6) count++
 	}
 
 	return count
+}
+
+/**
+ * Покрыты ли утверждёнными календарями дни, которые попали в подсчёт:
+ * с `from` по канун `to`. До 1 января 2028 считаются только дни 2027 года.
+ */
+export function calendarCovers(from: Date, to: Date): boolean {
+	if (daysBetween(from, to) <= 0) return true
+	const last = startOfDay(to)
+	last.setDate(last.getDate() - 1)
+	for (let year = from.getFullYear(); year <= last.getFullYear(); year++) {
+		if (!hasProductionCalendar(year)) return false
+	}
+	return true
 }
 
 export function countdownTo(target: Date, now: Date = new Date()): Countdown {
@@ -75,6 +153,7 @@ export function countdownTo(target: Date, now: Date = new Date()): Countdown {
 		weeks: Math.floor(positive / 7),
 		daysAfterWeeks: positive % 7,
 		workdays: workdaysBetween(now, target),
+		calendarKnown: calendarCovers(now, target),
 		passed: days < 0,
 		isToday: days === 0
 	}
@@ -95,7 +174,7 @@ export interface HolidayTarget {
  */
 export const RECURRING_TARGETS: HolidayTarget[] = [
 	{ slug: 'novyy-god', name: 'Новый год', month: 1, day: 1 },
-	{ slug: 'leto', name: 'лета', month: 6, day: 1 },
+	{ slug: 'leto', name: 'Лето', month: 6, day: 1 },
 	{ slug: '1-sentyabrya', name: '1 сентября', month: 9, day: 1 },
 	{ slug: '8-marta', name: '8 марта', month: 3, day: 8 },
 	{ slug: '23-fevralya', name: '23 февраля', month: 2, day: 23 },

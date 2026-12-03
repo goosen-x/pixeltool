@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import {
+	calendarCovers,
 	countdownTo,
 	daysBetween,
+	isWorkday,
 	getTargetBySlug,
 	nextOccurrence,
 	RECURRING_TARGETS,
@@ -53,8 +55,44 @@ describe('workdaysBetween', () => {
 	})
 
 	it('выходные не считаются', () => {
-		// пятница → понедельник
+		// пятница → понедельник: рабочая только сама пятница
 		expect(workdaysBetween(d(2026, 9, 11), d(2026, 9, 14))).toBe(1)
+	})
+
+	it('сегодня считается, день события нет', () => {
+		// понедельник → вторник
+		expect(workdaysBetween(d(2026, 9, 7), d(2026, 9, 8))).toBe(1)
+		// суббота → понедельник
+		expect(workdaysBetween(d(2026, 9, 12), d(2026, 9, 14))).toBe(0)
+	})
+
+	it('за год совпадает с производственным календарём: 247 и 247', () => {
+		expect(workdaysBetween(d(2026, 1, 1), d(2027, 1, 1))).toBe(247)
+		expect(workdaysBetween(d(2027, 1, 1), d(2028, 1, 1))).toBe(247)
+	})
+
+	it('до Нового года 2027 не считает 31 декабря', () => {
+		expect(workdaysBetween(d(2026, 11, 22), d(2027, 1, 1))).toBe(28)
+		expect(workdaysBetween(d(2026, 12, 4), d(2027, 1, 1))).toBe(19)
+		expect(isWorkday(d(2026, 12, 30))).toBe(true)
+		expect(isWorkday(d(2026, 12, 31))).toBe(false)
+	})
+
+	it('переносы 2027 года', () => {
+		expect(isWorkday(d(2027, 2, 20))).toBe(true) // рабочая суббота
+		expect(isWorkday(d(2027, 2, 22))).toBe(false)
+		expect(isWorkday(d(2027, 5, 3))).toBe(false)
+		expect(isWorkday(d(2027, 11, 5))).toBe(false)
+		expect(isWorkday(d(2027, 1, 11))).toBe(true)
+	})
+
+	it('без календаря на год вычитает праздники из ТК без переносов', () => {
+		// 4 ноября 2030 года, понедельник
+		expect(isWorkday(d(2030, 11, 4))).toBe(false)
+		expect(isWorkday(d(2030, 11, 5))).toBe(true)
+		expect(calendarCovers(d(2026, 12, 4), d(2027, 6, 1))).toBe(true)
+		expect(calendarCovers(d(2026, 12, 4), d(2028, 1, 1))).toBe(true)
+		expect(calendarCovers(d(2026, 12, 4), d(2028, 1, 2))).toBe(false)
 	})
 
 	it('прошедшая дата даёт ноль', () => {
