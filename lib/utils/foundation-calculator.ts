@@ -26,14 +26,18 @@ export interface FoundationInput {
 	pileCount: number
 	/** Диаметр сваи, м. */
 	pileDiameter: number
-	/** Число продольных прутков арматуры в сечении. */
+	/** Число продольных прутков арматуры в сечении. Для ленты и столбов. */
 	rebarLines: number
+	/** Шаг прутков в сетке плиты, м. Только для плиты. */
+	meshStep?: number
+	/** Число сеток в плите: 1 (одна по центру) или 2 (верх и низ). */
+	meshCount?: number
 	grade: ConcreteGrade
 }
 
 export interface FoundationResult {
 	volumeM3: number
-	/** Длина ленты или периметр плиты — то, вдоль чего идёт арматура, м. */
+	/** Длина ленты, периметр плиты или суммарная высота столбов, м. */
 	runningMeters: number
 	/** Продольная арматура с нахлёстом, м. */
 	rebarMeters: number
@@ -46,6 +50,36 @@ export interface FoundationResult {
 
 /** Запас на нахлёст и загиб прутков — обычная практика закупки. */
 const REBAR_OVERLAP = 1.1
+
+/**
+ * Масса метра арматуры по номинальному диаметру, кг (ГОСТ 34028-2016).
+ * Арматуру продают тоннами, поэтому без массы длина мало что говорит.
+ */
+export const REBAR_KG_PER_M = {
+	8: 0.395,
+	10: 0.617,
+	12: 0.888,
+	14: 1.21,
+	16: 1.58
+} as const
+
+export type RebarDiameter = keyof typeof REBAR_KG_PER_M
+
+export function rebarMassKg(meters: number, diameter: RebarDiameter): number {
+	return meters * REBAR_KG_PER_M[diameter]
+}
+
+/**
+ * Длина прутков одной сетки плиты L × W с шагом step: прутки вдоль длины
+ * лежат через step по ширине, и наоборот. Крайние прутки идут по краю,
+ * отсюда +1.
+ */
+function meshMeters(length: number, width: number, step: number): number {
+	if (step <= 0 || length <= 0 || width <= 0) return 0
+	const alongLength = Math.floor(width / step + 1e-9) + 1
+	const alongWidth = Math.floor(length / step + 1e-9) + 1
+	return alongLength * length + alongWidth * width
+}
 
 export function calculateFoundation(
 	input: FoundationInput,
@@ -61,11 +95,14 @@ export function calculateFoundation(
 		pileCount,
 		pileDiameter,
 		rebarLines,
+		meshStep = 0.2,
+		meshCount = 2,
 		grade
 	} = input
 
 	let volumeM3 = 0
 	let runningMeters = 0
+	let rebarMeters = 0
 
 	if (type === 'strip') {
 		// Периметр считается по осевой линии ленты, а не по внешнему контуру:
@@ -73,16 +110,27 @@ export function calculateFoundation(
 		// thickness² × 4 — на широкой ленте это уже заметные кубометры.
 		const perimeter = 2 * (length + width) - 4 * thickness
 		runningMeters = perimeter + innerWallsLength
-		volumeM3 = runningMeters * thickness * height
+		// Лента шире половины дома: внутреннего двора не остаётся, и формула
+		// по оси врёт (вплоть до минуса). Фактически это сплошной блок под домом.
+		volumeM3 =
+			2 * thickness >= Math.min(length, width)
+				? length * width * height
+				: runningMeters * thickness * height
+		rebarMeters = runningMeters * rebarLines * REBAR_OVERLAP
 	} else if (type === 'slab') {
 		volumeM3 = length * width * thickness
 		runningMeters = 2 * (length + width)
+		// Плиту армируют сеткой по всей площади, а не прутками по периметру:
+		// периметр × 4 прутка занижал арматуру плиты 10 × 8 примерно в 10 раз.
+		rebarMeters =
+			meshMeters(length, width, meshStep) * meshCount * REBAR_OVERLAP
 	} else {
 		const radius = pileDiameter / 2
 		volumeM3 = Math.PI * radius * radius * height * pileCount
 		// У столбчатого фундамента арматура идёт не вдоль ленты, а вертикально
 		// в каждой свае — «погонные метры» здесь это суммарная высота столбов.
 		runningMeters = height * pileCount
+		rebarMeters = runningMeters * rebarLines * REBAR_OVERLAP
 	}
 
 	const mix = CONCRETE_MIXES[grade]
@@ -91,7 +139,7 @@ export function calculateFoundation(
 	return {
 		volumeM3,
 		runningMeters,
-		rebarMeters: runningMeters * rebarLines * REBAR_OVERLAP,
+		rebarMeters,
 		cementKg,
 		sandKg: volumeM3 * mix.sand,
 		gravelKg: volumeM3 * mix.gravel,

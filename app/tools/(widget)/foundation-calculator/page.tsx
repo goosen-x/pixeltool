@@ -5,7 +5,9 @@ import { Card } from '@/components/ui/card'
 import { toolBar, toolFooterBar, toolPill } from '@/lib/ui/tool-pill'
 import {
 	calculateFoundation,
-	type FoundationType
+	rebarMassKg,
+	type FoundationType,
+	type RebarDiameter
 } from '@/lib/utils/foundation-calculator'
 import {
 	CONCRETE_MIXES,
@@ -41,6 +43,7 @@ const FOUNDATION_FIGURES = {
 
 const GRADES: ConcreteGrade[] = ['M100', 'M200', 'M300', 'M400']
 const BAG_WEIGHTS = [25, 50]
+const REBAR_DIAMETERS: RebarDiameter[] = [10, 12, 14]
 
 const inputClass =
 	'w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
@@ -102,6 +105,9 @@ export default function FoundationCalculatorPage() {
 	const [pileCount, setPileCount] = useState('12')
 	const [pileDiameter, setPileDiameter] = useState('0.3')
 	const [rebarLines, setRebarLines] = useState('4')
+	const [meshStep, setMeshStep] = useState('0.2')
+	const [meshCount, setMeshCount] = useState('2')
+	const [rebarDiameter, setRebarDiameter] = useState<RebarDiameter>(12)
 	const [grade, setGrade] = useState<ConcreteGrade>('M300')
 	const [bagWeight, setBagWeight] = useState(50)
 	const figure = useFigureFocus('foundation')
@@ -131,6 +137,8 @@ export default function FoundationCalculatorPage() {
 			pileCount: toNumber(pileCount),
 			pileDiameter: toNumber(pileDiameter),
 			rebarLines: toNumber(rebarLines),
+			meshStep: toNumber(meshStep),
+			meshCount: toNumber(meshCount),
 			grade
 		}
 
@@ -146,6 +154,8 @@ export default function FoundationCalculatorPage() {
 		pileCount,
 		pileDiameter,
 		rebarLines,
+		meshStep,
+		meshCount,
 		grade,
 		bagWeight
 	])
@@ -241,11 +251,30 @@ export default function FoundationCalculatorPage() {
 								)}
 							</>
 						)}
-						<Field
-							label='Прутков арматуры в сечении'
-							value={rebarLines}
-							onChange={setRebarLines}
-						/>
+						{type === 'slab' ? (
+							<>
+								<Field
+									label='Шаг сетки арматуры, м'
+									value={meshStep}
+									onChange={setMeshStep}
+								/>
+								<Field
+									label='Сеток: 1 или 2 (верх и низ)'
+									value={meshCount}
+									onChange={setMeshCount}
+								/>
+							</>
+						) : (
+							<Field
+								label={
+									type === 'piles'
+										? 'Прутков арматуры в столбе'
+										: 'Прутков арматуры в сечении'
+								}
+								value={rebarLines}
+								onChange={setRebarLines}
+							/>
+						)}
 					</div>
 				</div>
 
@@ -292,7 +321,8 @@ export default function FoundationCalculatorPage() {
 									{formatKg(result.rebarMeters)} м
 								</span>
 								<span className='mt-1 block text-sm text-muted-foreground'>
-									арматура с нахлёстом
+									арматура Ø{rebarDiameter} с нахлёстом,{' '}
+									{formatKg(rebarMassKg(result.rebarMeters, rebarDiameter))} кг
 								</span>
 							</div>
 						</div>
@@ -315,6 +345,21 @@ export default function FoundationCalculatorPage() {
 								className={toolPill(grade === option)}
 							>
 								{option}
+							</button>
+						))}
+					</div>
+
+					<div className='flex items-center gap-1.5'>
+						<span className='text-sm text-muted-foreground'>Арматура</span>
+						{REBAR_DIAMETERS.map(option => (
+							<button
+								key={option}
+								type='button'
+								onClick={() => setRebarDiameter(option)}
+								aria-pressed={rebarDiameter === option}
+								className={toolPill(rebarDiameter === option)}
+							>
+								Ø{option}
 							</button>
 						))}
 					</div>
