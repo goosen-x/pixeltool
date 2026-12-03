@@ -15,6 +15,8 @@ import { getWidgetById } from '@/lib/constants/widgets'
 import { CompoundInterestChart } from '@/components/tools/CompoundInterestChart'
 import { CompoundInterestTable } from '@/components/tools/CompoundInterestTable'
 import {
+	MAX_YEARS,
+	parseAmount,
 	simulate,
 	toYearRows,
 	type Capitalization
@@ -34,9 +36,73 @@ const STEPS: ['month' | 'year', string][] = [
 	['year', 'По годам']
 ]
 
-function toNumber(value: string): number | null {
-	const parsed = parseFloat(value.replace(',', '.'))
-	return Number.isFinite(parsed) ? parsed : null
+type Field = 'principal' | 'rate' | 'years' | 'contribution'
+
+interface Validation {
+	values: {
+		principal: number
+		rate: number
+		years: number
+		contribution: number
+	} | null
+	field: Field | null
+	message: string
+}
+
+/**
+ * Проверка полей с объяснением, что не так. Раньше на любую ошибку
+ * показывалось одно «Заполните начальную сумму, ставку и срок», даже если
+ * всё заполнено, а не устраивает, скажем, минус в пополнении.
+ */
+function validate(
+	principal: string,
+	rate: string,
+	years: string,
+	contribution: string
+): Validation {
+	const fail = (field: Field | null, message: string): Validation => ({
+		values: null,
+		field,
+		message
+	})
+
+	// Пустая начальная сумма или пополнение значит ноль: можно копить с нуля
+	// одними пополнениями или посчитать вклад без пополнений
+	const p = principal.trim() === '' ? 0 : parseAmount(principal)
+	if (p === null)
+		return fail('principal', 'Начальная сумма: введите число, например 100 000')
+	if (p < 0)
+		return fail('principal', 'Начальная сумма не может быть отрицательной')
+
+	if (rate.trim() === '') return fail('rate', 'Укажите ставку, % годовых')
+	const r = parseAmount(rate)
+	if (r === null)
+		return fail('rate', 'Ставка: введите число, например 16 или 16,5')
+	if (r < 0) return fail('rate', 'Ставка не может быть отрицательной')
+
+	if (years.trim() === '') return fail('years', 'Укажите срок в годах')
+	const y = parseAmount(years)
+	if (y === null)
+		return fail('years', 'Срок: введите число лет, например 3 или 1,5')
+	if (Math.round(y * 365) <= 0)
+		return fail('years', 'Срок должен быть больше нуля')
+	if (y > MAX_YEARS) return fail('years', `Срок не больше ${MAX_YEARS} лет`)
+
+	const c = contribution.trim() === '' ? 0 : parseAmount(contribution)
+	if (c === null)
+		return fail('contribution', 'Пополнение: введите число, например 10 000')
+	if (c < 0)
+		return fail('contribution', 'Пополнение не может быть отрицательным')
+
+	if (p === 0 && c === 0) {
+		return fail(null, 'Введите начальную сумму или ежемесячное пополнение')
+	}
+
+	return {
+		values: { principal: p, rate: r, years: y, contribution: c },
+		field: null,
+		message: ''
+	}
 }
 
 function formatMoney(value: number): string {
@@ -54,20 +120,30 @@ export default function CompoundInterestCalculatorPage() {
 	const [step, setStep] = useState<'month' | 'year'>('month')
 	const [copied, setCopied] = useState(false)
 
+	const numberInputClass =
+		'w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
+	const validation = useMemo(
+		() => validate(principal, rate, years, monthlyContribution),
+		[principal, rate, years, monthlyContribution]
+	)
+
 	const result = useMemo(() => {
-		const p = toNumber(principal)
-		const r = toNumber(rate)
-		const y = toNumber(years)
-		const c = toNumber(monthlyContribution) ?? 0
-		if (p === null || r === null || y === null) return null
+		const v = validation.values
+		if (!v) return null
 		return simulate({
-			principal: p,
-			annualRatePercent: r,
-			years: y,
-			monthlyContribution: c,
+			principal: v.principal,
+			annualRatePercent: v.rate,
+			years: v.years,
+			monthlyContribution: v.contribution,
 			capitalizationsPerYear: capitalization
 		})
-	}, [principal, rate, years, monthlyContribution, capitalization])
+	}, [validation, capitalization])
+
+	const inputClass = (field: Field) =>
+		validation.field === field
+			? `${numberInputClass} border-destructive focus-visible:ring-destructive`
+			: numberInputClass
 
 	const rows = useMemo(() => {
 		if (!result) return []
@@ -85,9 +161,6 @@ export default function CompoundInterestCalculatorPage() {
 		setCopied(true)
 		setTimeout(() => setCopied(false), 2000)
 	}
-
-	const numberInputClass =
-		'w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
@@ -135,8 +208,9 @@ export default function CompoundInterestCalculatorPage() {
 							inputMode='decimal'
 							value={principal}
 							onChange={event => setPrincipal(event.target.value)}
+							aria-invalid={validation.field === 'principal'}
 							aria-label='Начальная сумма'
-							className={numberInputClass}
+							className={inputClass('principal')}
 						/>
 					</label>
 					<label className='block'>
@@ -148,21 +222,26 @@ export default function CompoundInterestCalculatorPage() {
 							inputMode='decimal'
 							value={rate}
 							onChange={event => setRate(event.target.value)}
+							aria-invalid={validation.field === 'rate'}
 							aria-label='Ставка, % годовых'
-							className={numberInputClass}
+							className={inputClass('rate')}
 						/>
 					</label>
 					<label className='block'>
 						<span className='mb-1.5 block text-sm text-muted-foreground'>
-							Срок, лет
+							Срок, лет{' '}
+							<span className='text-muted-foreground/70'>
+								(1,5 = полтора года)
+							</span>
 						</span>
 						<input
 							type='text'
 							inputMode='decimal'
 							value={years}
 							onChange={event => setYears(event.target.value)}
+							aria-invalid={validation.field === 'years'}
 							aria-label='Срок в годах'
-							className={numberInputClass}
+							className={inputClass('years')}
 						/>
 					</label>
 					<label className='block'>
@@ -174,8 +253,9 @@ export default function CompoundInterestCalculatorPage() {
 							inputMode='decimal'
 							value={monthlyContribution}
 							onChange={event => setMonthlyContribution(event.target.value)}
+							aria-invalid={validation.field === 'contribution'}
 							aria-label='Ежемесячное пополнение'
-							className={numberInputClass}
+							className={inputClass('contribution')}
 						/>
 					</label>
 				</div>
@@ -211,8 +291,11 @@ export default function CompoundInterestCalculatorPage() {
 						</div>
 					</div>
 				) : (
-					<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-						Заполните начальную сумму, ставку и срок
+					<p
+						role='status'
+						className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'
+					>
+						{validation.message || 'Заполните начальную сумму, ставку и срок'}
 					</p>
 				)}
 

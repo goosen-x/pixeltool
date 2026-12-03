@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+	parseAmount,
 	simulate,
 	toYearRows,
 	type SimulationInput
@@ -152,5 +153,36 @@ describe('toYearRows', () => {
 		const years = toYearRows(months)
 		expect(years[0].balance).toBeCloseTo(months[11].balance, 6)
 		expect(years[1].balance).toBeCloseTo(months[23].balance, 6)
+	})
+})
+
+describe('parseAmount', () => {
+	it('понимает разряды через пробел, а не обрезает до первой группы', () => {
+		expect(parseAmount('1 000 000')).toBe(1000000)
+		expect(parseAmount('100 000')).toBe(100000)
+		expect(parseAmount('100 000')).toBe(100000)
+	})
+
+	it('запятая как десятичный разделитель', () => {
+		expect(parseAmount('16,5')).toBe(16.5)
+		expect(parseAmount('1,5')).toBe(1.5)
+		expect(parseAmount('0.5')).toBe(0.5)
+	})
+
+	it('пропускает значок рубля и процента в конце', () => {
+		expect(parseAmount('100 000 ₽')).toBe(100000)
+		expect(parseAmount('50000 руб.')).toBe(50000)
+		expect(parseAmount('18%')).toBe(18)
+	})
+
+	it('мусор и неоднозначные записи считает ошибкой, а не числом', () => {
+		expect(parseAmount('')).toBeNull()
+		expect(parseAmount('abc')).toBeNull()
+		expect(parseAmount('1.000.000')).toBeNull()
+		expect(parseAmount('10 тысяч')).toBeNull()
+	})
+
+	it('минус сохраняет, чтобы его можно было отклонить отдельно', () => {
+		expect(parseAmount('-5')).toBe(-5)
 	})
 })

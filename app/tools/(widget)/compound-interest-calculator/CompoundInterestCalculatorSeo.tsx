@@ -46,7 +46,7 @@ export function CompoundInterestCalculatorSeo() {
 								<td className='py-2 pr-4 font-mono'>15%</td>
 								<td className='py-2 pr-4 font-mono'>116 075 ₽</td>
 								<td className='py-2 pr-4 font-mono'>210 718 ₽</td>
-								<td className='py-2 font-mono'>444 020 ₽</td>
+								<td className='py-2 font-mono'>444 021 ₽</td>
 							</tr>
 						</tbody>
 					</table>

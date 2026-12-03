@@ -2187,7 +2187,7 @@ export const toolWidgets: Widget[] = [
 		recommendedTools: [
 			'percent-calculator',
 			'bitcoin-calculator',
-			'random-number-generator'
+			'roi-calculator'
 		],
 		difficulty: 'beginner',
 		tags: [
@@ -2199,7 +2199,7 @@ export const toolWidgets: Widget[] = [
 			'investment'
 		],
 		metaTitle: 'Калькулятор сложного процента онлайн - с капитализацией',
-		updatedAt: '2026-08-28',
+		updatedAt: '2026-12-04',
 		metaDescription:
 			'Калькулятор сложного процента онлайн: посчитайте рост вклада или инвестиции с ежедневной, ежемесячной, ежеквартальной или годовой капитализацией и ежемесячным пополнением.',
 		faqs: [
