@@ -1,7 +1,7 @@
 import math, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, sys.argv[4]) if len(sys.argv) > 4 else None
-from tvbrand import CARD, F, INK, MUTED, T, arrow, fmt, footer, logo, pill
+from tvbrand import CARD, F, INK, MUTED, T, arrow, fmt, footer, inches, logo, pill
 src, n, out = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 img = Image.open(src).convert("RGB").resize((1200, 800), Image.LANCZOS)
 px = img.load()
@@ -15,7 +15,7 @@ while y0 > 0 and row(y0 - 1): y0 -= 1
 while y1 < 799 and row(y1 + 1): y1 += 1
 cm = n * 2.54; w = cm * 16 / math.sqrt(337); h = cm * 9 / math.sqrt(337)
 d = ImageDraw.Draw(img, "RGBA")
-d.text((60, 52), f"Телевизор {n} дюймов — размеры экрана", font=F(46), fill=INK)
+d.text((60, 52), f"Телевизор {inches(n)} — размеры экрана", font=F(46), fill=INK)
 d.text((60, 108), f"{fmt(w)} × {fmt(h)} см", font=F(58), fill=T["sub"])
 logo(d, 1160, 724)
 yw = y0 - 34

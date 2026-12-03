@@ -34,6 +34,13 @@ T = THEMES[os.environ.get("TV_THEME", "blue")]
 fmt = lambda v: f"{v:.1f}".replace(".", ",")
 
 
+def inches(n):
+    """«32 дюйма», «55 дюймов», «21 дюйм» — как inchesWord в lib/utils/screen-size.ts."""
+    if 11 <= n % 100 <= 14:
+        return f"{n} дюймов"
+    return f"{n} " + {1: "дюйм", 2: "дюйма", 3: "дюйма", 4: "дюйма"}.get(n % 10, "дюймов")
+
+
 def logo(d, x, y, cell=12, text=True):
     """Лого в карточке: сетка 3×3 и надпись pixeltool. (x, y) — правый верхний угол карточки."""
     font = F(28)
