@@ -8,7 +8,9 @@ import { getWidgetById } from '@/lib/constants/widgets'
 import {
 	ASPECT_RATIOS,
 	COMMON_DIAGONALS,
+	commonDiagonalsIn,
 	diagonalForWidth,
+	diagonalRangeForDistance,
 	getRatio,
 	inchesWord,
 	screenSize,
@@ -26,6 +28,9 @@ const cm = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',')
 /** Запас на рамку корпуса: по 2 см с каждой стороны, с верхом диапазона. */
 const BEZEL_ALLOWANCE_CM = 4
 
+/** Больше 20 метров до дивана не бывает: скорее всего ввели сантиметры. */
+const MAX_DISTANCE_M = 20
+
 /** «55», «55,5», «55.5» — да; «55abc», «пять» — нет, а не тихо 55. */
 function parseNumber(raw: string): number {
 	const t = raw.trim().replace(',', '.')
@@ -39,6 +44,7 @@ export default function TvSizePage() {
 	const [ratioId, setRatioId] = useState('16-9')
 	const [diagonalFocused, setDiagonalFocused] = useState(false)
 	const [niche, setNiche] = useState('')
+	const [distance, setDistance] = useState('')
 
 	const ratio = getRatio(ratioId)!
 	const diagonalValue = parseNumber(diagonal)
@@ -56,6 +62,20 @@ export default function TvSizePage() {
 		const common = [...COMMON_DIAGONALS].reverse().find(d => d <= max) ?? null
 		return { max, common }
 	}, [nicheValue, ratio])
+
+	// Третий частый вопрос: диван уже стоит, какой экран под него брать.
+	// Соотношение сторон тут ни при чём, правило считает по диагонали.
+	const distanceValue = parseNumber(distance)
+	const distanceFit = useMemo(() => {
+		if (distanceValue > MAX_DISTANCE_M) return null
+		const k4 = diagonalRangeForDistance(distanceValue, true)
+		const fhd = diagonalRangeForDistance(distanceValue, false)
+		if (!k4 || !fhd) return null
+		return {
+			k4: { ...k4, common: commonDiagonalsIn(k4) },
+			fhd: { ...fhd, common: commonDiagonalsIn(fhd) }
+		}
+	}, [distanceValue])
 
 	// Схема получает размеры в сантиметрах, подписи она собирает сама.
 	const figureDims = useMemo<FigureDim[]>(
@@ -196,8 +216,8 @@ export default function TvSizePage() {
 							</label>
 							{niche.trim() === '' ? (
 								<p className='mt-2 text-sm text-muted-foreground'>
-									Введите ширину, и посчитаем, какая диагональ {ratio.name}{' '}
-									в неё встанет
+									Введите ширину, и посчитаем, какая диагональ {ratio.name} в
+									неё встанет
 								</p>
 							) : !Number.isFinite(nicheValue) ? (
 								<p className='mt-2 text-sm text-destructive'>
@@ -211,8 +231,7 @@ export default function TvSizePage() {
 									</span>
 									{nicheFit.common !== null && (
 										<>
-											,{' '}
-											из ходовых это{' '}
+											, из ходовых это{' '}
 											<button
 												type='button'
 												onClick={() => setDiagonal(String(nicheFit.common))}
@@ -231,6 +250,75 @@ export default function TvSizePage() {
 								<p className='mt-2 text-sm text-muted-foreground'>
 									В такую ширину телевизор не встанет: нужно больше{' '}
 									{BEZEL_ALLOWANCE_CM} см с учётом рамки
+								</p>
+							)}
+						</div>
+
+						{/* Обратный расчёт по расстоянию до дивана: тот же подход, что
+						    у ниши, только ответ сразу для 4K и Full HD. */}
+						<div className='border-t px-5 py-5 sm:px-6'>
+							<label className='flex flex-wrap items-center gap-2 text-sm text-muted-foreground'>
+								Расстояние до дивана
+								<input
+									type='text'
+									inputMode='decimal'
+									value={distance}
+									onChange={event => setDistance(event.target.value)}
+									placeholder='2,5'
+									aria-label='Расстояние до дивана в метрах'
+									className='w-20 rounded-md border bg-background px-3 py-1.5 text-center font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+								/>
+								м
+							</label>
+							{distance.trim() === '' ? (
+								<p className='mt-2 text-sm text-muted-foreground'>
+									Введите расстояние от экрана до глаз, и подберём диагональ для
+									4K и Full HD
+								</p>
+							) : !Number.isFinite(distanceValue) ? (
+								<p className='mt-2 text-sm text-destructive'>
+									Нужно число в метрах, например 2,5
+								</p>
+							) : distanceValue > MAX_DISTANCE_M ? (
+								<p className='mt-2 text-sm text-destructive'>
+									Похоже на сантиметры, а нужны метры: {cm(distanceValue)} см
+									это {cm(distanceValue / 100)} м
+								</p>
+							) : distanceFit ? (
+								<ul className='mt-2 space-y-1 text-sm'>
+									{(
+										[
+											['4K', distanceFit.k4],
+											['Full HD', distanceFit.fhd]
+										] as const
+									).map(([label, fit]) => (
+										<li key={label}>
+											{label}:{' '}
+											<span className='font-mono font-medium'>
+												{Math.round(fit.min)}–{Math.round(fit.max)}″
+											</span>
+											,{' '}
+											{fit.common.exact
+												? 'из ходовых'
+												: 'из ходовых ближе всего'}{' '}
+											{fit.common.sizes.map((d, i) => (
+												<span key={d}>
+													{i > 0 && ', '}
+													<button
+														type='button'
+														onClick={() => setDiagonal(String(d))}
+														className='cursor-pointer font-mono font-medium text-primary hover:underline'
+													>
+														{d}″
+													</button>
+												</span>
+											))}
+										</li>
+									))}
+								</ul>
+							) : (
+								<p className='mt-2 text-sm text-destructive'>
+									Расстояние должно быть больше нуля, например 2,5
 								</p>
 							)}
 						</div>
