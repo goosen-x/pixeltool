@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input'
 import {
 	toolBar,
 	toolFooterBar,
-	toolIconButton,
 	toolToggleOption,
 	toolToggleTrack
 } from '@/lib/ui/tool-pill'
@@ -17,6 +16,8 @@ import { getWidgetById } from '@/lib/constants/widgets'
 import {
 	addToHistory,
 	countByTone,
+	parseHistory,
+	parseMode,
 	pickAnswer,
 	TONE_LABELS,
 	type BallAnswer,
@@ -28,6 +29,7 @@ import { MagicBallSeo } from './MagicBallSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
 const STORAGE_KEY = 'pixeltool:magic-ball:history'
+const MODE_KEY = 'pixeltool:magic-ball:mode'
 
 /** Сколько длится встряхивание до появления ответа. */
 const SHAKE_MS = 900
@@ -47,8 +49,10 @@ export default function MagicBallPage() {
 	// личные, и отправлять их на сервер ради списка из двадцати строк незачем.
 	useEffect(() => {
 		try {
-			const saved = localStorage.getItem(STORAGE_KEY)
-			if (saved) setHistory(JSON.parse(saved))
+			setHistory(parseHistory(localStorage.getItem(STORAGE_KEY)))
+			// Кто выбрал «только да или нет», приходит за прямым ответом и
+			// в следующий раз: не заставляем переключать заново.
+			setMode(parseMode(localStorage.getItem(MODE_KEY)))
 		} catch {
 			// Приватный режим или запрет на хранение — работаем без истории
 		}
@@ -89,6 +93,16 @@ export default function MagicBallPage() {
 		}, SHAKE_MS)
 	}
 
+	const changeMode = (value: BallMode) => {
+		setMode(value)
+		setAnswer(null)
+		try {
+			localStorage.setItem(MODE_KEY, value)
+		} catch {
+			// без сохранения режим просто сбросится при следующем заходе
+		}
+	}
+
 	const clearHistory = () => {
 		setHistory([])
 		try {
@@ -114,34 +128,13 @@ export default function MagicBallPage() {
 							<button
 								key={value}
 								type='button'
-								onClick={() => {
-									setMode(value)
-									setAnswer(null)
-								}}
+								onClick={() => changeMode(value)}
 								aria-pressed={mode === value}
 								className={toolToggleOption(mode === value)}
 							>
 								{label}
 							</button>
 						))}
-					</div>
-
-					<span className='text-sm text-muted-foreground'>
-						{mode === 'binary'
-							? 'Только «да» или «нет», ровно пополам'
-							: 'Двадцать реплик, среди них уклончивые'}
-					</span>
-					<div className='flex items-center gap-0.5 sm:ml-auto'>
-						<Button
-							size='icon'
-							variant='ghost'
-							onClick={clearHistory}
-							disabled={history.length === 0}
-							title='Очистить историю'
-							className={toolIconButton}
-						>
-							<Trash2 className='h-4 w-4' />
-						</Button>
 					</div>
 				</div>
 
@@ -226,11 +219,21 @@ export default function MagicBallPage() {
 							{shaking ? 'Шар думает…' : 'Спросить шар'}
 						</Button>
 
-						{answer && !shaking && (
-							<p className='text-sm text-muted-foreground'>
-								{TONE_LABELS[answer.tone]}
-							</p>
-						)}
+						{/* Ответ рисуется внутри кнопки-шара, и скринридер его не
+						    зачитывает. Здесь он объявляется вслух целиком. */}
+						<p
+							aria-live='polite'
+							className='min-h-5 text-sm text-muted-foreground'
+						>
+							{answer && !shaking && (
+								<>
+									<span className='sr-only'>Ответ шара: {answer.text}. </span>
+									{/* «Да» и «Нет» говорят сами за себя, подпись «скорее нет»
+									    под прямым ответом только сбивала бы. */}
+									{mode === 'classic' && TONE_LABELS[answer.tone]}
+								</>
+							)}
+						</p>
 					</div>
 				</div>
 
@@ -253,7 +256,21 @@ export default function MagicBallPage() {
 
 			{history.length > 0 && (
 				<section className='mt-8'>
-					<h2 className='text-lg font-semibold'>Последние ответы</h2>
+					{/* Корзина стоит у списка, который очищает. В шапке инструмента
+					    она не помещалась рядом с переключателем на телефоне и
+					    висела отдельной строкой, да ещё неактивной без истории. */}
+					<div className='flex items-center justify-between gap-3'>
+						<h2 className='text-lg font-semibold'>Последние ответы</h2>
+						<Button
+							size='sm'
+							variant='ghost'
+							onClick={clearHistory}
+							className='cursor-pointer text-muted-foreground hover:text-foreground'
+						>
+							<Trash2 className='mr-1.5 h-4 w-4' />
+							Очистить
+						</Button>
+					</div>
 					<p className='mt-2 text-sm text-muted-foreground'>
 						Хранятся только в вашем браузере, без регистрации и без отправки на
 						сервер.

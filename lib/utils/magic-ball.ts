@@ -123,3 +123,41 @@ export function addToHistory(
 ): HistoryEntry[] {
 	return [entry, ...history].slice(0, HISTORY_LIMIT)
 }
+
+/**
+ * Режим из localStorage. Всё, что не похоже на известный режим (пусто,
+ * мусор, старый формат), даёт классический: так шар открывается всегда
+ * в рабочем состоянии.
+ */
+export function parseMode(raw: string | null): BallMode {
+	return raw === 'binary' ? 'binary' : 'classic'
+}
+
+const TONES: AnswerTone[] = ['positive', 'neutral', 'negative']
+
+/**
+ * История из localStorage. Строка могла испортиться (ручная правка,
+ * расширение, старая версия формата), и тогда `history.map` уронил бы
+ * страницу целиком. Битые записи отбрасываем, остальные оставляем.
+ */
+export function parseHistory(raw: string | null): HistoryEntry[] {
+	if (!raw) return []
+	let data: unknown
+	try {
+		data = JSON.parse(raw)
+	} catch {
+		return []
+	}
+	if (!Array.isArray(data)) return []
+	return data
+		.filter(
+			(item): item is HistoryEntry =>
+				typeof item === 'object' &&
+				item !== null &&
+				typeof item.answer === 'string' &&
+				typeof item.question === 'string' &&
+				typeof item.at === 'number' &&
+				TONES.includes(item.tone)
+		)
+		.slice(0, HISTORY_LIMIT)
+}

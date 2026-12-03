@@ -5,6 +5,8 @@ import {
 	BINARY_ANSWERS,
 	countByTone,
 	HISTORY_LIMIT,
+	parseHistory,
+	parseMode,
 	pickAnswer,
 	type HistoryEntry
 } from '@/lib/utils/magic-ball'
@@ -117,5 +119,59 @@ describe('режим «только да или нет»', () => {
 
 	it('классический режим по-прежнему исключает повтор', () => {
 		expect(pickAnswer(() => 0, 1, 'classic').id).toBe(2)
+	})
+})
+
+describe('parseMode', () => {
+	it('сохранённый «да или нет» восстанавливается', () => {
+		expect(parseMode('binary')).toBe('binary')
+	})
+
+	it('пусто или мусор дают классический режим', () => {
+		expect(parseMode(null)).toBe('classic')
+		expect(parseMode('')).toBe('classic')
+		expect(parseMode('yes-no')).toBe('classic')
+	})
+})
+
+describe('parseHistory', () => {
+	const good: HistoryEntry = {
+		question: 'идти?',
+		answer: 'Да',
+		tone: 'positive',
+		at: 1
+	}
+
+	it('нормальная история читается как есть', () => {
+		expect(parseHistory(JSON.stringify([good]))).toEqual([good])
+	})
+
+	it('пустое значение и битый JSON дают пустую историю', () => {
+		expect(parseHistory(null)).toEqual([])
+		expect(parseHistory('{не json')).toEqual([])
+	})
+
+	it('не массив не роняет страницу', () => {
+		expect(parseHistory('{"answer":"Да"}')).toEqual([])
+		expect(parseHistory('42')).toEqual([])
+	})
+
+	it('битые записи отбрасываются, целые остаются', () => {
+		const raw = JSON.stringify([
+			good,
+			null,
+			{ answer: 'Нет' },
+			{ ...good, tone: 'maybe' },
+			{ ...good, at: 'вчера' }
+		])
+		expect(parseHistory(raw)).toEqual([good])
+	})
+
+	it('длиннее предела не бывает', () => {
+		const many = Array.from({ length: HISTORY_LIMIT + 5 }, (_, i) => ({
+			...good,
+			at: i
+		}))
+		expect(parseHistory(JSON.stringify(many))).toHaveLength(HISTORY_LIMIT)
 	})
 })
