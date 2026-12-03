@@ -9,6 +9,8 @@ import {
 	generateGradientCSS,
 	generateRandomGradient,
 	generateId,
+	directionToAngle,
+	suggestNewStop,
 	PRESET_GRADIENTS,
 	getGradientCategories,
 	getGradientsByCategory,
@@ -54,7 +56,7 @@ export function useCSSGradientGenerator(
 		setActiveCategory('all')
 	}
 	const { reset } = useReset(resetGradient, {
-		successMessage: 'Gradient reset to default'
+		successMessage: 'Настройки сброшены'
 	})
 
 	// Get the currently selected color stop
@@ -101,7 +103,14 @@ export function useCSSGradientGenerator(
 	// Update linear gradient settings
 	const updateLinearDirection = useCallback(
 		(linearDirection: LinearDirection) => {
-			updateSettings({ linearDirection })
+			// Угол подтягиваем к направлению, иначе ползунок показывал 45°,
+			// а градиент шёл «to right».
+			const angle = directionToAngle(linearDirection)
+			updateSettings(
+				angle === null
+					? { linearDirection }
+					: { linearDirection, linearAngle: angle }
+			)
 		},
 		[updateSettings]
 	)
@@ -159,9 +168,7 @@ export function useCSSGradientGenerator(
 	const addColorStop = useCallback(() => {
 		const newStop: ColorStop = {
 			id: generateId(),
-			color: '#ff0000',
-			position: 50,
-			opacity: 100
+			...suggestNewStop(settings.colorStops)
 		}
 
 		const newStops = [...settings.colorStops, newStop].sort(

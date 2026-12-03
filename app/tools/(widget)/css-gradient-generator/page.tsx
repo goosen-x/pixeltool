@@ -19,6 +19,8 @@ import {
 import { useCSSGradientGenerator } from '@/lib/hooks/widgets'
 import {
 	generateGradientCSS,
+	normalizeHex,
+	directionToAngle,
 	DEFAULT_GRADIENT_SETTINGS
 } from '@/lib/data/css-gradient-data'
 
@@ -41,6 +43,68 @@ const RADIAL_SIZES = [
 	'farthest-side',
 	'farthest-corner'
 ] as const
+
+/**
+ * Поле hex-кода точки. Пока значение недописано, оно живёт только в поле и в
+ * градиент не уходит: раньше каждый набранный символ сразу попадал в CSS,
+ * и на «#3b8» превью пропадало целиком.
+ */
+function HexField({
+	color,
+	onCommit
+}: {
+	color: string
+	onCommit: (color: string) => void
+}) {
+	const [draft, setDraft] = useState(color)
+	const [syncedColor, setSyncedColor] = useState(color)
+
+	// Цвет поменяли снаружи (палитрой, пресетом) — показываем его.
+	if (color !== syncedColor) {
+		setSyncedColor(color)
+		setDraft(color)
+	}
+
+	const valid = normalizeHex(draft) !== null
+
+	const commit = () => {
+		const next = normalizeHex(draft)
+		if (next) {
+			setDraft(next)
+			if (next !== color) onCommit(next)
+		} else {
+			setDraft(color)
+		}
+	}
+
+	return (
+		<input
+			value={draft}
+			onChange={event => {
+				const value = event.target.value
+				setDraft(value)
+				// Полный шестизначный код применяем сразу, короткий — по Enter
+				// или уходу из поля, иначе «#abc» сработал бы раньше, чем
+				// человек допечатал «#abcdef».
+				const digits = value.trim().replace(/^#/, '')
+				const next = normalizeHex(value)
+				if (next && digits.length === 6 && next !== color) onCommit(next)
+			}}
+			onBlur={commit}
+			onKeyDown={event => {
+				if (event.key === 'Enter') commit()
+			}}
+			spellCheck={false}
+			aria-label='HEX-код цвета'
+			aria-invalid={!valid}
+			title={valid ? undefined : 'Нужен код вида #3b82f6 или #38f'}
+			className={cn(
+				'w-24 rounded-md border bg-background px-2 py-1 font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+				!valid && 'border-destructive focus-visible:ring-destructive'
+			)}
+		/>
+	)
+}
 
 export default function CSSGradientGeneratorPage() {
 	const widget = getWidgetById('css-gradient')!
@@ -68,12 +132,12 @@ export default function CSSGradientGeneratorPage() {
 		resetGradient
 	} = useCSSGradientGenerator({
 		translations: {
-			copied: 'CSS скопирован в буфер обмена!',
+			copied: 'CSS скопирован',
 			copyError: 'Ошибка при копировании CSS',
-			gradientApplied: 'Градиент применен!',
+			gradientApplied: 'Градиент применён',
 			colorStopAdded: 'Цветовая точка добавлена',
 			colorStopRemoved: 'Цветовая точка удалена',
-			gradientRandomized: 'Случайный градиент сгенерирован!'
+			gradientRandomized: 'Случайный градиент готов'
 		}
 	})
 
@@ -99,7 +163,7 @@ export default function CSSGradientGeneratorPage() {
 		label: string,
 		value: number,
 		onChange: (value: number) => void,
-		options: { min: number; max: number; suffix?: string }
+		options: { min: number; max: number; suffix?: string; display?: string }
 	) => (
 		<label className='flex items-center gap-2 text-sm text-muted-foreground'>
 			<span className='font-mono text-xs'>{label}</span>
@@ -113,8 +177,7 @@ export default function CSSGradientGeneratorPage() {
 				aria-label={label}
 			/>
 			<span className='w-10 font-mono text-sm text-foreground tabular-nums'>
-				{value}
-				{options.suffix ?? ''}
+				{options.display ?? `${value}${options.suffix ?? ''}`}
 			</span>
 		</label>
 	)
@@ -246,13 +309,10 @@ export default function CSSGradientGeneratorPage() {
 								aria-label='Цвет точки'
 								className='h-7 w-9 cursor-pointer rounded-md border bg-background p-0.5'
 							/>
-							<input
-								value={selectedStop.color}
-								onChange={event =>
-									updateSelectedStop({ color: event.target.value })
-								}
-								spellCheck={false}
-								className='w-24 rounded-md border bg-background px-2 py-1 font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+							<HexField
+								key={selectedStop.id}
+								color={selectedStop.color}
+								onCommit={color => updateSelectedStop({ color })}
 							/>
 						</label>
 
@@ -294,7 +354,14 @@ export default function CSSGradientGeneratorPage() {
 							{sliderControl('angle', settings.linearAngle, updateLinearAngle, {
 								min: 0,
 								max: 360,
-								suffix: '°'
+								suffix: '°',
+								// У диагоналей угол зависит от пропорций блока,
+								// число на ползунке тут ничего бы не значило.
+								display:
+									settings.linearDirection !== 'custom' &&
+									directionToAngle(settings.linearDirection) === null
+										? 'авто'
+										: undefined
 							})}
 						</>
 					)}
@@ -372,6 +439,18 @@ export default function CSSGradientGeneratorPage() {
 						</>
 					)}
 				</div>
+
+				{/* repeating повторяет отрезок от первой до последней точки. Если
+				    они стоят на 0% и 100%, повторять нечего и кнопка как будто
+				    не работает. */}
+				{settings.repeating &&
+					Math.max(...settings.colorStops.map(stop => stop.position)) >=
+						100 && (
+						<p className='border-t px-5 py-3 text-sm text-muted-foreground sm:px-6'>
+							Повтор станет виден, когда последняя точка встанет раньше 100%:
+							выберите её и сдвиньте position, например, на 20%.
+						</p>
+					)}
 
 				<div className='grid border-t md:grid-cols-2'>
 					{[

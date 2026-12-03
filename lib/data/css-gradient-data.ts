@@ -261,27 +261,116 @@ export const DEFAULT_GRADIENT_SETTINGS: GradientSettings = {
 }
 
 // Utility functions
+
+/**
+ * Приводит введённый цвет к виду #rrggbb. Понимает #rgb и #rrggbb, с решёткой
+ * и без. Всё остальное (недописанное значение, имя цвета) — null, чтобы такое
+ * значение не попало в CSS: раньше «#ab» превращался в rgba(171, NaN, NaN),
+ * и браузер отбрасывал весь градиент.
+ */
+export function normalizeHex(input: string): string | null {
+	const value = input.trim().replace(/^#/, '').toLowerCase()
+	if (/^[0-9a-f]{6}$/.test(value)) return `#${value}`
+	if (/^[0-9a-f]{3}$/.test(value)) {
+		return `#${value
+			.split('')
+			.map(char => char + char)
+			.join('')}`
+	}
+	return null
+}
+
 export function hexToRgba(hex: string, alpha: number): string {
-	const r = parseInt(hex.slice(1, 3), 16)
-	const g = parseInt(hex.slice(3, 5), 16)
-	const b = parseInt(hex.slice(5, 7), 16)
+	const normalized = normalizeHex(hex) ?? '#000000'
+	const r = parseInt(normalized.slice(1, 3), 16)
+	const g = parseInt(normalized.slice(3, 5), 16)
+	const b = parseInt(normalized.slice(5, 7), 16)
 	return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
+/** Цвет точки для CSS: непрозрачный пишем коротким hex, полупрозрачный — rgba. */
+export function formatStopColor(color: string, opacity: number): string {
+	if (opacity >= 100) return normalizeHex(color) ?? '#000000'
+	return hexToRgba(color, Math.round(opacity) / 100)
+}
+
+/** Смешивает два hex-цвета: t = 0 даёт первый, t = 1 второй. */
+export function mixHex(from: string, to: string, t: number): string {
+	const a = normalizeHex(from) ?? '#000000'
+	const b = normalizeHex(to) ?? '#000000'
+	const channel = (offset: number) => {
+		const start = parseInt(a.slice(offset, offset + 2), 16)
+		const end = parseInt(b.slice(offset, offset + 2), 16)
+		return Math.round(start + (end - start) * t)
+			.toString(16)
+			.padStart(2, '0')
+	}
+	return `#${channel(1)}${channel(3)}${channel(5)}`
+}
+
+/**
+ * Где поставить новую точку: в середину самого широкого промежутка между
+ * соседними точками, цветом из самого градиента в этом месте. Раньше точка
+ * всегда вставала на 50% красной и перекрывала уже стоящую там точку.
+ */
+export function suggestNewStop(
+	stops: ColorStop[]
+): Pick<ColorStop, 'color' | 'position' | 'opacity'> {
+	const sorted = [...stops].sort((a, b) => a.position - b.position)
+	if (sorted.length === 0) {
+		return { color: '#000000', position: 50, opacity: 100 }
+	}
+
+	// Края тоже считаются промежутками: от 0% до первой точки и от последней до 100%.
+	const edges = [
+		{ ...sorted[0], position: 0 },
+		...sorted,
+		{ ...sorted[sorted.length - 1], position: 100 }
+	]
+	let best = { left: edges[0], right: edges[1], gap: -1 }
+	for (let i = 0; i < edges.length - 1; i++) {
+		const gap = edges[i + 1].position - edges[i].position
+		if (gap > best.gap) best = { left: edges[i], right: edges[i + 1], gap }
+	}
+
+	return {
+		color: mixHex(best.left.color, best.right.color, 0.5),
+		position: Math.round((best.left.position + best.right.position) / 2),
+		opacity: Math.round((best.left.opacity + best.right.opacity) / 2)
+	}
+}
+
+/** Угол, которому соответствует направление-ключевое слово. У диагоналей
+ *  угол зависит от пропорций элемента, поэтому для них null. */
+export function directionToAngle(direction: LinearDirection): number | null {
+	switch (direction) {
+		case 'to top':
+			return 0
+		case 'to right':
+			return 90
+		case 'to bottom':
+			return 180
+		case 'to left':
+			return 270
+		default:
+			return null
+	}
+}
+
 export function generateId(): string {
-	return Math.random().toString(36).substr(2, 9)
+	return Math.random().toString(36).slice(2, 11)
 }
 
 export function generateGradientCSS(settings: GradientSettings): string {
 	const { type, colorStops, repeating } = settings
 	const prefix = repeating ? 'repeating-' : ''
 
-	const stops = colorStops
+	// Копия: sort() на массиве из состояния React молча переставлял точки.
+	const stops = [...colorStops]
 		.sort((a, b) => a.position - b.position)
-		.map(stop => {
-			const rgba = hexToRgba(stop.color, stop.opacity / 100)
-			return `${rgba} ${stop.position}%`
-		})
+		.map(
+			stop => `${formatStopColor(stop.color, stop.opacity)} ${stop.position}%`
+		)
 		.join(', ')
 
 	switch (type) {
@@ -370,11 +459,15 @@ export function generateRandomGradient(): GradientSettings {
 		})
 	}
 
+	const linearDirection =
+		linearDirections[Math.floor(Math.random() * linearDirections.length)]
+
 	return {
 		type,
-		linearDirection:
-			linearDirections[Math.floor(Math.random() * linearDirections.length)],
-		linearAngle: Math.floor(Math.random() * 360),
+		linearDirection,
+		// Ползунок угла должен показывать то же, что рисует направление.
+		linearAngle:
+			directionToAngle(linearDirection) ?? Math.floor(Math.random() * 360),
 		radialShape: radialShapes[Math.floor(Math.random() * radialShapes.length)],
 		radialSize: radialSizes[Math.floor(Math.random() * radialSizes.length)],
 		radialPositionX: Math.floor(Math.random() * 100),
