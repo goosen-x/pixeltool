@@ -1,4 +1,9 @@
 import Link from 'next/link'
+import { ToolFigure } from '@/components/tools/ToolFigure'
+import {
+	MORSE_LATIN_IMAGE,
+	MORSE_RU_IMAGE
+} from '@/lib/constants/tool-images'
 
 export function MorseCodeTranslatorSeo() {
 	return (
@@ -114,6 +119,22 @@ export function MorseCodeTranslatorSeo() {
 						</tbody>
 					</table>
 				</div>
+				<ToolFigure image={MORSE_RU_IMAGE} className='mt-6' />
+			</section>
+
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Азбука Морзе для латинского алфавита
+				</h2>
+				<p className='mt-3 text-muted-foreground'>
+					Латинская таблица и есть международная азбука Морзе, русская сделана
+					по ней. Большинство русских букв получили код похожей по звучанию
+					латинской: А и A, Б и B, Д и D, Р и R. Где пары по звуку не нашлось,
+					коды разошлись: В передаётся как W, Ж как V, Ь как X, Щ как Q. Для Ч,
+					Ш, Ъ, Э, Ю и Я взяли коды, которых среди 26 латинских букв нет. Цифры
+					в обеих таблицах одинаковые.
+				</p>
+				<ToolFigure image={MORSE_LATIN_IMAGE} className='mt-6' />
 			</section>
 
 			<p className='text-muted-foreground'>
