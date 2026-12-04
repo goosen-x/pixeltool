@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import { ArrowLeftRight, Check, Copy, Play, Trash2 } from 'lucide-react'
+import { ArrowLeftRight, Check, Copy, Play, Square, Trash2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -17,6 +17,9 @@ import {
 	morseToText,
 	detectTextLang,
 	detectMorseLang,
+	findUnsupportedChars,
+	looksLikePlainText,
+	normalizeMorse,
 	type MorseLang
 } from '@/lib/utils/morse-code'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
@@ -46,6 +49,8 @@ export default function MorseCodeTranslatorPage() {
 	const [copied, setCopied] = useState(false)
 	const [playing, setPlaying] = useState(false)
 	const audioCtxRef = useRef<AudioContext | null>(null)
+	const oscillatorsRef = useRef<OscillatorNode[]>([])
+	const playTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
 	const output = useMemo(() => {
 		if (!input.trim()) return ''
@@ -54,7 +59,15 @@ export default function MorseCodeTranslatorPage() {
 			: morseToText(input, lang)
 	}, [input, direction, lang])
 
-	const morseToPlay = direction === 'encode' ? output : input
+	const morseToPlay = direction === 'encode' ? output : normalizeMorse(input)
+
+	// Символы без кода раньше молча выпадали: «50%» превращалось в «50»,
+	// и человек не понимал, куда делся знак.
+	const unsupported = useMemo(
+		() => (direction === 'encode' ? findUnsupportedChars(input) : []),
+		[input, direction]
+	)
+	const decodeGotText = direction === 'decode' && looksLikePlainText(input)
 
 	// При кодировании язык каждой буквы однозначен (кириллица и латиница не
 	// пересекаются), поэтому detectTextLang здесь чисто для того, чтобы при
@@ -81,6 +94,13 @@ export default function MorseCodeTranslatorPage() {
 		updateInput(output, nextDirection)
 	}
 
+	// В режиме расшифровки вставили обычный текст: переносим его как есть,
+	// а не «?»-результат, как сделал бы swap.
+	const encodePastedText = () => {
+		setDirection('encode')
+		updateInput(input, 'encode')
+	}
+
 	const copyResult = async () => {
 		if (!output) return
 		await navigator.clipboard.writeText(output)
@@ -88,28 +108,53 @@ export default function MorseCodeTranslatorPage() {
 		setTimeout(() => setCopied(false), 2000)
 	}
 
+	const stopMorse = () => {
+		oscillatorsRef.current.forEach(osc => {
+			try {
+				osc.stop()
+			} catch {
+				// уже остановлен
+			}
+		})
+		oscillatorsRef.current = []
+		if (playTimerRef.current) clearTimeout(playTimerRef.current)
+		setPlaying(false)
+	}
+
 	const playMorse = () => {
 		if (!morseToPlay.trim() || playing) return
 
 		const ctx = audioCtxRef.current ?? new AudioContext()
 		audioCtxRef.current = ctx
+		// Safari на iPhone создаёт контекст в состоянии suspended — без resume
+		// кнопка нажималась, но звука не было.
+		void ctx.resume()
 		setPlaying(true)
 
 		const unit = UNIT_MS / 1000
 		const startedAt = ctx.currentTime
 		let time = startedAt
 
-		const words = morseToPlay.trim().split('/')
+		const words = morseToPlay.trim().split(/[/\n]/)
 		words.forEach((word, wordIndex) => {
 			const letters = word.trim().split(/\s+/).filter(Boolean)
 			letters.forEach((letter, letterIndex) => {
 				;[...letter].forEach((symbol, symbolIndex) => {
+					if (symbol !== '.' && symbol !== '-') return
 					const duration = (symbol === '-' ? 3 : 1) * unit
+					// Короткая атака и затухание через gain: без них каждый тон
+					// начинался и обрывался щелчком.
 					const osc = ctx.createOscillator()
+					const gain = ctx.createGain()
 					osc.frequency.value = 600
-					osc.connect(ctx.destination)
+					gain.gain.setValueAtTime(0, time)
+					gain.gain.linearRampToValueAtTime(0.5, time + 0.005)
+					gain.gain.setValueAtTime(0.5, time + duration - 0.005)
+					gain.gain.linearRampToValueAtTime(0, time + duration)
+					osc.connect(gain).connect(ctx.destination)
 					osc.start(time)
 					osc.stop(time + duration)
+					oscillatorsRef.current.push(osc)
 					time += duration
 					if (symbolIndex < letter.length - 1) time += unit
 				})
@@ -118,7 +163,13 @@ export default function MorseCodeTranslatorPage() {
 			if (wordIndex < words.length - 1) time += 7 * unit
 		})
 
-		setTimeout(() => setPlaying(false), (time - startedAt) * 1000 + 100)
+		playTimerRef.current = setTimeout(
+			() => {
+				oscillatorsRef.current = []
+				setPlaying(false)
+			},
+			(time - startedAt) * 1000 + 100
+		)
 	}
 
 	return (
@@ -136,7 +187,13 @@ export default function MorseCodeTranslatorPage() {
 							<button
 								key={value}
 								type='button'
-								onClick={() => setDirection(value)}
+								onClick={() => {
+									// Переключение ведёт себя как «поменять местами»: раньше
+									// «SOS» оставался в поле и расшифровывался в «?».
+									if (value === direction) return
+									if (value === 'encode' && decodeGotText) encodePastedText()
+									else swapDirection()
+								}}
 								aria-pressed={direction === value}
 								className={toolToggleOption(direction === value)}
 							>
@@ -149,12 +206,17 @@ export default function MorseCodeTranslatorPage() {
 						<Button
 							size='icon'
 							variant='ghost'
-							onClick={playMorse}
-							disabled={!morseToPlay.trim() || playing}
-							title='Прослушать'
+							onClick={playing ? stopMorse : playMorse}
+							disabled={!morseToPlay.trim()}
+							title={playing ? 'Остановить' : 'Прослушать'}
+							aria-label={playing ? 'Остановить' : 'Прослушать'}
 							className={toolIconButton}
 						>
-							<Play className='h-4 w-4' />
+							{playing ? (
+								<Square className='h-4 w-4' />
+							) : (
+								<Play className='h-4 w-4' />
+							)}
 						</Button>
 						<Button
 							size='icon'
@@ -162,6 +224,7 @@ export default function MorseCodeTranslatorPage() {
 							onClick={swapDirection}
 							disabled={!output}
 							title='Поменять местами'
+							aria-label='Поменять местами'
 							className={toolIconButton}
 						>
 							<ArrowLeftRight className='h-4 w-4' />
@@ -172,6 +235,7 @@ export default function MorseCodeTranslatorPage() {
 							onClick={copyResult}
 							disabled={!output}
 							title='Скопировать результат'
+							aria-label='Скопировать результат'
 							className={toolIconButton}
 						>
 							{copied ? (
@@ -186,6 +250,7 @@ export default function MorseCodeTranslatorPage() {
 							onClick={() => setInput('')}
 							disabled={!input}
 							title='Очистить'
+							aria-label='Очистить'
 							className={toolIconButton}
 						>
 							<Trash2 className='h-4 w-4' />
@@ -201,7 +266,7 @@ export default function MorseCodeTranslatorPage() {
 						placeholder={
 							direction === 'encode'
 								? 'Введите текст, например: SOS'
-								: 'Введите код Морзе, например: ... --- ... (SOS)'
+								: 'Вставьте код Морзе: буквы через пробел, слова через « / », например: ... --- ...'
 						}
 						spellCheck={false}
 						aria-label='Исходные данные'
@@ -218,6 +283,28 @@ export default function MorseCodeTranslatorPage() {
 						</p>
 					)}
 				</div>
+
+				{(unsupported.length > 0 || decodeGotText) && (
+					<p
+						role='status'
+						className='border-t px-5 py-3 text-sm text-amber-700 sm:px-6 dark:text-amber-400'
+					>
+						{decodeGotText ? (
+							<>
+								В поле есть буквы или цифры, а код Морзе пишется точками и тире.{' '}
+								<button
+									type='button'
+									onClick={encodePastedText}
+									className='cursor-pointer font-medium underline underline-offset-2'
+								>
+									Перевести этот текст в код
+								</button>
+							</>
+						) : (
+							<>Нет кода Морзе, пропущено: {unsupported.join(' ')}</>
+						)}
+					</p>
+				)}
 
 				{/* Нижняя полоса: выбор языка — нужен только при декодировании
 				(каждый код Морзе соответствует и русской, и английской букве

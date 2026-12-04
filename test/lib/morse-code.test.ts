@@ -3,7 +3,9 @@ import {
 	textToMorse,
 	morseToText,
 	detectTextLang,
-	detectMorseLang
+	detectMorseLang,
+	findUnsupportedChars,
+	looksLikePlainText
 } from '@/lib/utils/morse-code'
 
 describe('textToMorse', () => {
@@ -104,5 +106,40 @@ describe('detectMorseLang', () => {
 	it('на равном числе "?" оставляет текущий язык', () => {
 		expect(detectMorseLang('.---- ..--- ...--', 'ru')).toBe('ru')
 		expect(detectMorseLang('.---- ..--- ...--', 'en')).toBe('en')
+	})
+})
+
+describe('переводы строк, типографика и чужие символы', () => {
+	it('перевод строки не склеивает слова', () => {
+		expect(textToMorse('Привет\nмир')).toBe('.--. .-. .. .-- . -\n-- .. .-.')
+		expect(morseToText('.... ..\n-.-- --- ..-', 'en')).toBe('HI\nYOU')
+	})
+
+	it('ёлочки и длинное тире кодируются как кавычки и дефис', () => {
+		expect(textToMorse('«А» — Б')).toBe('.-..-. .- .-..-. / -....- / -...')
+	})
+
+	it('находит символы без кода Морзе', () => {
+		expect(findUnsupportedChars('№5, 50%')).toEqual(['№', '%'])
+		expect(findUnsupportedChars('Привет, World!')).toEqual([])
+	})
+
+	it('понимает «·», «−», «—», «•» и многоточие вместо точек и тире', () => {
+		expect(morseToText('··· −−− ···', 'en')).toBe('SOS')
+		expect(morseToText('••• ——— •••', 'en')).toBe('SOS')
+		expect(morseToText('… ___ …', 'en')).toBe('SOS')
+	})
+
+	it('«|» тоже разделяет слова', () => {
+		expect(morseToText('... --- ... | ... --- ...', 'en')).toBe('SOS SOS')
+	})
+
+	it('шесть точек читаются как точка (русская традиция)', () => {
+		expect(morseToText('-.. .- ......', 'ru')).toBe('ДА.')
+	})
+
+	it('распознаёт обычный текст в поле для кода', () => {
+		expect(looksLikePlainText('SOS')).toBe(true)
+		expect(looksLikePlainText('... --- ... / ··· −')).toBe(false)
 	})
 })
