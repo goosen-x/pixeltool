@@ -64,6 +64,39 @@ describe('GET /api/opengraph-validator', () => {
 		expect(body.error).toMatch(/выписан на другой домен/)
 	})
 
+	// Отзыв 04.12.2026, hvalynsk.com: заголовки пришли сразу, а тело страницы
+	// упёрлось в AbortSignal.timeout() из safeFetch. Раньше это был общий 500.
+	it('медленную отдачу страницы объясняет как таймаут, а не как наш сбой', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(
+				async () =>
+					({
+						ok: true,
+						status: 200,
+						url: 'https://www.hvalynsk.com/kafe/',
+						headers: new Headers(),
+						text: async () => {
+							// В Node undici бросает DOMException, она наследует
+							// Error; в jsdom-окружении тестов DOMException другой,
+							// поэтому воспроизводим ту же пару name/message.
+							const timeout = new Error(
+								'The operation was aborted due to timeout'
+							)
+							timeout.name = 'TimeoutError'
+							throw timeout
+						}
+					}) as unknown as Response
+			)
+		)
+
+		const { status, body } = await check('https://www.hvalynsk.com/kafe/')
+
+		expect(status).toBe(408)
+		expect(body.expected).toBe(true)
+		expect(body.error).toMatch(/отвечал слишком медленно/)
+	})
+
 	it('обычный обрыв соединения по-прежнему отвечает общим текстом', async () => {
 		vi.stubGlobal(
 			'fetch',

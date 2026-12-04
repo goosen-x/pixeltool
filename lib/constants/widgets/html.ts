@@ -188,7 +188,7 @@ export const htmlWidgets: Widget[] = [
 			'соцсети'
 		],
 		difficulty: 'intermediate',
-		updatedAt: '2026-11-25',
+		updatedAt: '2026-12-05',
 		useCase:
 			'Проверить и настроить превью ссылки в соцсетях: Open Graph, og:image, предпросмотр для Telegram, Facebook, Twitter и WhatsApp',
 		metaDescription:
