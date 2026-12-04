@@ -10,6 +10,8 @@ import { ZodiacTable } from '@/components/tools/ZodiacTable'
 import { FaqAccordion } from '@/components/tools/FaqAccordion'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { buildToolBreadcrumbs } from '@/lib/seo/tool-breadcrumbs'
+import { ToolFigure } from '@/components/tools/ToolFigure'
+import { toolImageObject, zodiacSignImage } from '@/lib/constants/tool-images'
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://pixeltool.pro'
 
@@ -86,6 +88,7 @@ export default async function ZodiacSignPage(props: Params) {
 	const previous =
 		ZODIAC_SIGNS[(index + ZODIAC_SIGNS.length - 1) % ZODIAC_SIGNS.length]
 	const next = ZODIAC_SIGNS[(index + 1) % ZODIAC_SIGNS.length]
+	const image = zodiacSignImage(sign)
 
 	const structuredData = {
 		'@context': 'https://schema.org',
@@ -102,7 +105,13 @@ export default async function ZodiacSignPage(props: Params) {
 		operatingSystem: 'Web Browser',
 		offers: { '@type': 'Offer', price: '0', priceCurrency: 'RUB' },
 		isAccessibleForFree: true,
-		inLanguage: 'ru'
+		inLanguage: 'ru',
+		// Картинка знака одна на странице и представляет её целиком, поэтому
+		// вложена в image, а не отдельным графом, как восемь картинок tv-size.
+		image: {
+			...toolImageObject(image, BASE_URL, url),
+			representativeOfPage: true
+		}
 	}
 
 	return (
@@ -139,6 +148,8 @@ export default async function ZodiacSignPage(props: Params) {
 						<p key={position}>{paragraph}</p>
 					))}
 				</div>
+
+				<ToolFigure image={image} />
 
 				<div>
 					<h2 className='text-lg font-semibold'>Соседние знаки</h2>

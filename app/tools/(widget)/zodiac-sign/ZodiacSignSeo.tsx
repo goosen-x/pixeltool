@@ -1,8 +1,29 @@
 import Link from 'next/link'
+import { ToolFigure } from '@/components/tools/ToolFigure'
+import { ZODIAC_ALL_IMAGE, toolImageObject } from '@/lib/constants/tool-images'
+
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://pixeltool.pro'
+const PAGE_URL = `${BASE_URL}/tools/zodiac-sign`
+
+// Картинка «Знаки зодиака по датам рождения». Отдельным графом, как в
+// tv-size/layout.tsx: image у WebApplication занят скриншотом инструмента.
+// С WebPage из WidgetStructuredData картинка связана через isPartOf.
+// Не в layout.tsx, потому что тот общий со страницами знаков.
+const imageSchema = {
+	'@context': 'https://schema.org',
+	...toolImageObject(ZODIAC_ALL_IMAGE, BASE_URL, PAGE_URL),
+	isPartOf: { '@id': `${PAGE_URL}#webpage` }
+}
 
 export function ZodiacSignSeo() {
 	return (
 		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
+			{/* Первым ребёнком: space-y в Tailwind 4 даёт отступ снизу, а у
+			    скрытого script его не видно. */}
+			<script
+				type='application/ld+json'
+				dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
+			/>
 			<section>
 				<h2 className='text-2xl font-bold tracking-tight'>
 					Почему в разных таблицах границы на день расходятся
@@ -16,6 +37,7 @@ export function ZodiacSignSeo() {
 					суток. Отсюда и «21 марта» в одной таблице против «20 марта» в
 					другой. Обе правы для своих лет.
 				</p>
+				<ToolFigure image={ZODIAC_ALL_IMAGE} className='mt-6' />
 				<p className='mt-3 text-muted-foreground'>
 					Для дат в середине знака это ничего не меняет. Значение имеет только
 					для трёх дней у каждой границы: например, 23 октября по московскому
