@@ -100,7 +100,7 @@ export default function robots(): MetadataRoute.Robots {
 				crawlDelay: 0
 			}))
 		],
-		sitemap: `${BASE_URL}/sitemap.xml`,
+		sitemap: [`${BASE_URL}/sitemap.xml`, `${BASE_URL}/sitemap-images.xml`],
 		host: BASE_URL
 	}
 }
