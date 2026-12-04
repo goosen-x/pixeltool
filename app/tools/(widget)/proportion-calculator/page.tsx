@@ -9,6 +9,11 @@ import { toolBar, toolFooterBar, toolIconButton } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import {
+	describeSolution,
+	divisorField,
+	formatProportionNumber,
+	isProportionTrue,
+	parseProportionInput,
 	solveProportion,
 	type ProportionField
 } from '@/lib/utils/proportion-calculator'
@@ -18,26 +23,19 @@ import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 const DEFAULTS = { a: '2', b: '5', c: '8', d: '' }
 const FIELDS: ProportionField[] = ['a', 'b', 'c', 'd']
 
-function toNumber(value: string): number | null {
-	const trimmed = value.trim().replace(',', '.')
-	if (trimmed === '' || trimmed === '-') return null
-	const parsed = Number(trimmed)
-	return Number.isFinite(parsed) ? parsed : null
-}
-
-function formatResult(value: number): string {
-	return value.toLocaleString('ru-RU', { maximumFractionDigits: 4 })
-}
-
 function NumberField({
 	value,
 	onChange,
 	isResult,
+	invalid,
+	resultText,
 	label
 }: {
 	value: string
 	onChange: (value: string) => void
 	isResult: boolean
+	invalid: boolean
+	resultText: string | null
 	label: string
 }) {
 	return (
@@ -46,11 +44,15 @@ function NumberField({
 			inputMode='decimal'
 			value={value}
 			onChange={event => onChange(event.target.value)}
-			placeholder='?'
+			placeholder={isResult && resultText ? resultText : '?'}
 			aria-label={label}
+			aria-invalid={invalid}
 			className={cn(
-				'w-20 rounded-md border bg-background px-2 py-1.5 text-center font-mono text-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-				isResult ? 'border-primary text-primary' : 'text-foreground'
+				'w-28 rounded-md border bg-background px-2 py-1.5 text-center font-mono text-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-32 sm:text-2xl',
+				isResult &&
+					'border-primary text-primary placeholder:font-semibold placeholder:text-primary',
+				invalid && 'border-destructive text-destructive',
+				!isResult && !invalid && 'text-foreground'
 			)}
 		/>
 	)
@@ -67,37 +69,50 @@ export default function ProportionCalculatorPage() {
 
 	const numbers = useMemo(
 		() => ({
-			a: toNumber(values.a),
-			b: toNumber(values.b),
-			c: toNumber(values.c),
-			d: toNumber(values.d)
+			a: parseProportionInput(values.a),
+			b: parseProportionInput(values.b),
+			c: parseProportionInput(values.c),
+			d: parseProportionInput(values.d)
 		}),
 		[values]
 	)
 
-	const emptyFields = FIELDS.filter(field => values[field].trim() === '')
+	const invalidFields = FIELDS.filter(field => Number.isNaN(numbers[field]))
+	const emptyFields = FIELDS.filter(field => numbers[field] === null)
 	const unknown = emptyFields.length === 1 ? emptyFields[0] : null
 
 	const result = useMemo(() => {
-		if (!unknown) return null
+		if (!unknown || invalidFields.length > 0) return null
 		return solveProportion(numbers, unknown)
-	}, [numbers, unknown])
+	}, [numbers, unknown, invalidFields.length])
 
-	const zeroDivision =
-		unknown !== null && result === null && emptyFields.length === 1
+	const allFilled = emptyFields.length === 0 && invalidFields.length === 0
+	const proportionHolds =
+		allFilled && isProportionTrue(numbers as Record<ProportionField, number>)
 
 	const statusMessage = (() => {
-		if (emptyFields.length === 0)
-			return 'Очистите одно поле, оно станет искомым'
+		if (invalidFields.length > 0)
+			return `Не похоже на число: ${invalidFields.join(', ')}. Подойдут 12, 0,5, 1 000 или дробь 3/4`
+		if (allFilled)
+			return proportionHolds
+				? `Пропорция верна: ${formatProportionNumber(numbers.a!)} × ${formatProportionNumber(numbers.d!)} = ${formatProportionNumber(numbers.b!)} × ${formatProportionNumber(numbers.c!)}. Очистите поле, которое нужно найти`
+				: 'Пропорция неверна: a × d ≠ b × c. Очистите поле, которое нужно найти'
 		if (emptyFields.length > 1)
 			return 'Заполните три поля, четвёртое оставьте пустым'
-		if (zeroDivision) return 'Известное число рядом с искомым не может быть 0'
+		if (unknown && result === null)
+			return `Решения нет: ${divisorField(unknown)} не может быть 0, на него пришлось бы делить`
 		return null
 	})()
 
+	const resultText = result !== null ? formatProportionNumber(result) : null
+	const solution =
+		unknown && result !== null
+			? describeSolution(numbers, unknown, result)
+			: null
+
 	const copyResult = () => {
-		if (result === null) return
-		navigator.clipboard.writeText(formatResult(result))
+		if (resultText === null) return
+		navigator.clipboard.writeText(resultText)
 		setCopied(true)
 		setTimeout(() => setCopied(false), 2000)
 	}
@@ -109,7 +124,7 @@ export default function ProportionCalculatorPage() {
 			<Card className='overflow-hidden p-0'>
 				<div className={toolBar}>
 					<span className='text-sm text-muted-foreground'>
-						Пропорция a / b = c / d: оставьте одно поле пустым
+						Заполните три числа, ответ появится в пустом поле
 					</span>
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
@@ -118,7 +133,7 @@ export default function ProportionCalculatorPage() {
 							variant='ghost'
 							onClick={copyResult}
 							disabled={result === null}
-							title='Скопировать результат'
+							title='Скопировать ответ'
 							className={toolIconButton}
 						>
 							{copied ? (
@@ -145,6 +160,8 @@ export default function ProportionCalculatorPage() {
 							value={values.a}
 							onChange={value => setField('a', value)}
 							isResult={unknown === 'a'}
+							invalid={invalidFields.includes('a')}
+							resultText={resultText}
 							label='Числитель первой дроби (a)'
 						/>
 						<div className='h-0.5 w-16 bg-foreground/60' />
@@ -152,6 +169,8 @@ export default function ProportionCalculatorPage() {
 							value={values.b}
 							onChange={value => setField('b', value)}
 							isResult={unknown === 'b'}
+							invalid={invalidFields.includes('b')}
+							resultText={resultText}
 							label='Знаменатель первой дроби (b)'
 						/>
 					</div>
@@ -163,6 +182,8 @@ export default function ProportionCalculatorPage() {
 							value={values.c}
 							onChange={value => setField('c', value)}
 							isResult={unknown === 'c'}
+							invalid={invalidFields.includes('c')}
+							resultText={resultText}
 							label='Числитель второй дроби (c)'
 						/>
 						<div className='h-0.5 w-16 bg-foreground/60' />
@@ -170,28 +191,32 @@ export default function ProportionCalculatorPage() {
 							value={values.d}
 							onChange={value => setField('d', value)}
 							isResult={unknown === 'd'}
+							invalid={invalidFields.includes('d')}
+							resultText={resultText}
 							label='Знаменатель второй дроби (d)'
 						/>
 					</div>
 				</div>
 
-				<div className={toolFooterBar}>
-					<span
-						className={cn(
-							'text-sm text-muted-foreground',
-							!statusMessage && 'invisible'
-						)}
-					>
-						{statusMessage || 'заполнено'}
-					</span>
-					<span
-						className={cn(
-							'ml-auto font-mono text-sm text-foreground',
-							(result === null || statusMessage) && 'invisible'
-						)}
-					>
-						Результат: {result !== null ? formatResult(result) : '0'}
-					</span>
+				<div className={toolFooterBar} aria-live='polite'>
+					{solution ? (
+						<span className='font-mono text-sm text-foreground'>
+							{solution}
+						</span>
+					) : (
+						<span
+							className={cn(
+								'text-sm',
+								invalidFields.length > 0 ||
+									(allFilled && !proportionHolds) ||
+									(unknown && result === null)
+									? 'text-destructive'
+									: 'text-muted-foreground'
+							)}
+						>
+							{statusMessage}
+						</span>
+					)}
 				</div>
 			</Card>
 
