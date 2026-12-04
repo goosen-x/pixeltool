@@ -11,7 +11,7 @@ import { useWidgetCreation } from '@/lib/hooks/widgets/useWidgetCreation'
 import { reportClientError } from '@/lib/utils/report-client-error'
 
 /** Ошибка проверки с пометкой, ожидаемая она или нет (см. catch ниже). */
-type ValidationFailure = Error & { expected?: boolean }
+type ValidationFailure = Error & { expected?: boolean; detail?: string }
 
 /**
  * Площадки, которые отдают автоматическому запросу страницу без разметки.
@@ -460,6 +460,9 @@ export default function OpenGraphValidatorPage() {
 					if (errorBody?.expected) {
 						;(failure as ValidationFailure).expected = true
 					}
+					if (typeof errorBody?.detail === 'string') {
+						;(failure as ValidationFailure).detail = errorBody.detail
+					}
 					throw failure
 				}
 
@@ -499,6 +502,10 @@ export default function OpenGraphValidatorPage() {
 						description: `Проверяемый URL: ${url}\nОшибка: ${errorMessage}${
 							error instanceof Error && error.cause instanceof Error
 								? `\nИсходная: ${error.cause.message}`
+								: ''
+						}${
+							error instanceof Error && (error as ValidationFailure).detail
+								? `\nТехническая причина: ${(error as ValidationFailure).detail}`
 								: ''
 						}`,
 						widget: 'opengraph-validator'

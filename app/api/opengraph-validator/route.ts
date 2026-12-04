@@ -70,6 +70,24 @@ function knownSiteMessage(hostname: string): string | null {
  * несуществующие домены. Разбирать в них было нечего, а настоящие отчёты в
  * этом потоке терялись.
  */
+// Техническая причина для отчёта об ошибке: тип, текст и код из error.cause.
+// Человеку на экране её не показываем, только кладём в ответ, чтобы клиент
+// приложил её к отчёту (иначе после перезапуска контейнера причина терялась
+// вместе с логом: отчёт 04.12.2026 про hvalynsk.com).
+function errorDetail(error: unknown): string {
+	if (!(error instanceof Error)) return String(error).slice(0, 300)
+	const cause = (error as Error & { cause?: unknown }).cause as
+		| { code?: string; message?: string; name?: string }
+		| undefined
+	const parts = [`${error.name}: ${error.message}`]
+	if (cause) {
+		parts.push(
+			`cause: ${[cause.name, cause.code, cause.message].filter(Boolean).join(' ')}`
+		)
+	}
+	return parts.join('; ').slice(0, 300)
+}
+
 function expected(message: string, status: number) {
 	return NextResponse.json({ error: message, expected: true }, { status })
 }
@@ -369,14 +387,18 @@ export async function GET(request: NextRequest) {
 			return NextResponse.json(
 				{
 					error:
-						'Не получилось проверить эту страницу. Попробуйте другой адрес или повторите позже.'
+						'Не получилось проверить эту страницу. Попробуйте другой адрес или повторите позже.',
+					detail: errorDetail(error)
 				},
 				{ status: 500 }
 			)
 		}
 
 		return NextResponse.json(
-			{ error: 'Что-то пошло не так на нашей стороне. Попробуйте ещё раз.' },
+			{
+				error: 'Что-то пошло не так на нашей стороне. Попробуйте ещё раз.',
+				detail: errorDetail(error)
+			},
 			{ status: 500 }
 		)
 	}
