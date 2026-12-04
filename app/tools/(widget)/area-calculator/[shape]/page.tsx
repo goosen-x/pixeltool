@@ -11,6 +11,8 @@ import { GeometryCalculator } from '@/components/tools/GeometryCalculator'
 import { FaqAccordion } from '@/components/tools/FaqAccordion'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { buildToolBreadcrumbs } from '@/lib/seo/tool-breadcrumbs'
+import { ToolFigure } from '@/components/tools/ToolFigure'
+import { geometryPageImage, toolImageObject } from '@/lib/constants/tool-images'
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://pixeltool.pro'
 const KIND = 'area' as const
@@ -86,6 +88,8 @@ export default async function GeometryShapePage(props: Params) {
 	const siblings = geometryPagesByKind(KIND).filter(
 		item => item.slug !== page.slug
 	)
+	// Картинка есть не у всех фигур, см. GEOMETRY_IMAGES.
+	const image = geometryPageImage(page)
 
 	const structuredData = {
 		'@context': 'https://schema.org',
@@ -102,7 +106,17 @@ export default async function GeometryShapePage(props: Params) {
 		operatingSystem: 'Web Browser',
 		offers: { '@type': 'Offer', price: '0', priceCurrency: 'RUB' },
 		isAccessibleForFree: true,
-		inLanguage: 'ru'
+		inLanguage: 'ru',
+		// Картинка у фигуры одна и представляет страницу, поэтому вложена в
+		// image, а не отдельным графом.
+		...(image
+			? {
+					image: {
+						...toolImageObject(image, BASE_URL, url),
+						representativeOfPage: true
+					}
+				}
+			: {})
 	}
 
 	return (
@@ -135,6 +149,8 @@ export default async function GeometryShapePage(props: Params) {
 						<p key={index}>{paragraph}</p>
 					))}
 				</div>
+
+				{image && <ToolFigure image={image} />}
 
 				{siblings.length > 0 && (
 					<div>
