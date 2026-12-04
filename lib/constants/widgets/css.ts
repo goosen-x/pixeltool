@@ -353,7 +353,7 @@ export const cssWidgets: Widget[] = [
 			'Перевести цвет из макета в нужный формат: HEX для CSS, RGB или HSL для подстройки, CMYK для печати',
 		recommendedTools: ['svg-encoder', 'bezier-curve', 'css-clamp-calculator'],
 		difficulty: 'beginner',
-		updatedAt: '2026-07-07',
+		updatedAt: '2026-12-05',
 		tags: ['color', 'converter', 'hex', 'rgb', 'hsl', 'cmyk'],
 		metaDescription:
 			'Конвертер цветов онлайн: hex в rgb, rgb в hex, hsl, cmyk, lab. Вставьте цвет и получите все форматы сразу. Бесплатно.',
@@ -361,7 +361,7 @@ export const cssWidgets: Widget[] = [
 			{
 				question: 'Какие форматы цветов поддерживаются?',
 				answer:
-					'HEX, RGB, RGBA, HSL, HSLA, CMYK, LAB и XYZ. Значение, введённое в любом из них, сразу переводится во все остальные.'
+					'Вписать можно HEX (3, 6 или 8 знаков, с решёткой или без), rgb() и rgba(), hsl() и hsla(), hsv(), cmyk() или просто три числа через запятую, их конвертер считает RGB. На выходе HEX, RGB, RGBA, HSL, HSLA, HSB, CMYK, LAB, ближайший websafe-цвет и класс Tailwind.'
 			},
 			{
 				question: 'Насколько точны преобразования?',
@@ -371,7 +371,7 @@ export const cssWidgets: Widget[] = [
 			{
 				question: 'Можно ли преобразовывать прозрачные цвета?',
 				answer:
-					'Да. В RGBA и HSLA есть альфа-канал, и при переводе прозрачность сохраняется.'
+					'Да. Вставьте rgba(), hsla() или восьмизначный HEX вроде #2563eb80, и прозрачность перейдёт на ползунок alpha. Её можно и задать ползунком: тогда в списке появится HEX с альфа-каналом, а RGBA, HSLA и класс Tailwind получат то же значение.'
 			},
 			{
 				question: 'Когда использовать HSL вместо RGB?',

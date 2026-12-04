@@ -9,7 +9,6 @@ import { Copy, Check, Shuffle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { toolBar, toolFooterBar, toolIconButton } from '@/lib/ui/tool-pill'
 import {
-	hexToRgb,
 	rgbToHex,
 	rgbToHsl,
 	rgbToHsb,
@@ -28,9 +27,19 @@ import {
 	type HSL
 } from '@/lib/utils/color-converter'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+import { parseColor, toHex8 } from './parse-color'
+
+const EXAMPLES = [
+	'#2563eb',
+	'rgb(37, 99, 235)',
+	'hsl(221, 83%, 53%)',
+	'cmyk(84, 58, 0, 8)'
+]
 
 export default function ColorConverterPage() {
-	const [hexValue, setHexValue] = useState('#FF6B9D')
+	// Что человек вписал в поле: hex, rgb(), hsl(), cmyk… Цвет считается из
+	// rgbValue, а сырой ввод живёт отдельно, чтобы не сбивать курсор.
+	const [input, setInput] = useState('#FF6B9D')
 	const [rgbValue, setRgbValue] = useState<RGB>({ r: 255, g: 107, b: 157 })
 	const [hslValue, setHslValue] = useState<HSL>({ h: 340, s: 100, l: 71 })
 	const [alpha, setAlpha] = useState(1)
@@ -40,18 +49,21 @@ export default function ColorConverterPage() {
 	const cmykValue = rgbToCmyk(rgbValue)
 	const hsbValue = rgbToHsb(rgbValue)
 	const labValue = rgbToLab(rgbValue)
+	const hexValue = rgbToHex(rgbValue)
 	const websafe = getWebsafeColor(hexValue)
+	const invalid = input.trim() !== '' && parseColor(input) === null
 
-	const updateFromHex = (hex: string) => {
-		const rgb = hexToRgb(hex)
-		if (rgb) {
-			setRgbValue(rgb)
-			setHslValue(rgbToHsl(rgb))
-		}
+	const applyInput = (text: string) => {
+		setInput(text)
+		const parsed = parseColor(text)
+		if (!parsed) return
+		setRgbValue(parsed.rgb)
+		setHslValue(parsed.hsl ?? rgbToHsl(parsed.rgb))
+		setAlpha(parsed.alpha ?? 1)
 	}
 
 	const updateFromRgb = (rgb: RGB) => {
-		setHexValue(rgbToHex(rgb))
+		setInput(rgbToHex(rgb).toUpperCase())
 		setHslValue(rgbToHsl(rgb))
 	}
 
@@ -76,15 +88,27 @@ export default function ColorConverterPage() {
 	// видел экран без CMYK. Форматов всего десяток — они помещаются целиком.
 	const FORMATS: { title: string; value: string; hint?: string }[] = [
 		{ title: 'HEX', value: hexValue.toUpperCase() },
+		...(alpha < 1
+			? [
+					{
+						title: 'HEX + alpha',
+						value: toHex8(rgbValue, alpha).toUpperCase(),
+						hint: '8 знаков'
+					}
+				]
+			: []),
 		{ title: 'RGB', value: formatRgb(rgbValue) },
 		{ title: 'RGBA', value: formatRgba(rgba, 2), hint: 'с прозрачностью' },
 		{ title: 'HSL', value: formatHsl(hslValue) },
 		{ title: 'HSLA', value: formatHsla({ ...hslValue, a: alpha }, 2) },
 		{ title: 'HSB / HSV', value: formatHsb(hsbValue) },
 		{ title: 'CMYK', value: formatCmyk(cmykValue), hint: 'печать' },
-		{ title: 'LAB', value: formatLab(labValue, 2), hint: 'перцептуальная' },
+		{ title: 'LAB', value: formatLab(labValue), hint: 'перцептуальная' },
 		{ title: 'Websafe', value: websafe.toUpperCase() },
-		{ title: 'Tailwind', value: `[${hexValue.toLowerCase()}]` }
+		{
+			title: 'Tailwind',
+			value: `bg-[${hexValue}]${alpha < 1 ? `/${Math.round(alpha * 100)}` : ''}`
+		}
 	]
 
 	const CHANNELS: { key: keyof RGB; label: string; color: string }[] = [
@@ -96,36 +120,32 @@ export default function ColorConverterPage() {
 	return (
 		<>
 			<Card className='overflow-hidden p-0'>
-				{/* Верхняя полоса: сам цвет. Ввести его можно как угодно — вписать
-				    hex или выбрать пипеткой. */}
+				{/* Верхняя полоса: сам цвет. Вписать его можно в любом формате
+				    (hex, rgb, hsl, hsv, cmyk) или выбрать на палитре. */}
 				<div className={toolBar}>
-					<label className='flex items-center gap-2 text-sm text-muted-foreground'>
-						<span>HEX</span>
-						<span className='flex items-center rounded-md border bg-background pl-2'>
-							<span className='font-mono text-sm text-muted-foreground'>#</span>
-							<input
-								value={hexValue.replace('#', '')}
-								onChange={event => {
-									const hex = '#' + event.target.value
-									setHexValue(hex)
-									updateFromHex(hex)
-								}}
-								maxLength={6}
-								spellCheck={false}
-								placeholder='FF6B9D'
-								aria-label='Цвет в HEX'
-								className='w-24 bg-transparent px-1 py-1 font-mono text-sm text-foreground focus:outline-none'
-							/>
-						</span>
+					<label className='flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground'>
+						<span className='shrink-0'>Цвет</span>
+						<input
+							value={input}
+							onChange={event => applyInput(event.target.value)}
+							spellCheck={false}
+							autoComplete='off'
+							autoCapitalize='off'
+							placeholder='#2563eb, rgb(37, 99, 235), hsl(…)'
+							aria-label='Цвет в любом формате: HEX, RGB, HSL, HSV или CMYK'
+							aria-invalid={invalid}
+							aria-describedby='color-input-hint'
+							className={cn(
+								'min-w-0 flex-1 rounded-md border bg-background px-2 py-1 font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-72',
+								invalid && 'border-destructive'
+							)}
+						/>
 						<input
 							type='color'
-							value={/^#[0-9a-f]{6}$/i.test(hexValue) ? hexValue : '#000000'}
-							onChange={event => {
-								setHexValue(event.target.value)
-								updateFromHex(event.target.value)
-							}}
-							aria-label='Выбрать цвет'
-							className='h-7 w-9 cursor-pointer rounded-md border bg-background p-0.5'
+							value={hexValue}
+							onChange={event => applyInput(event.target.value.toUpperCase())}
+							aria-label='Выбрать цвет на палитре'
+							className='h-7 w-9 shrink-0 cursor-pointer rounded-md border bg-background p-0.5'
 						/>
 					</label>
 
@@ -141,6 +161,35 @@ export default function ColorConverterPage() {
 						</Button>
 					</div>
 				</div>
+
+				<p
+					id='color-input-hint'
+					className={cn(
+						'border-b px-5 py-2 text-xs sm:px-6',
+						invalid ? 'text-destructive' : 'text-muted-foreground'
+					)}
+				>
+					{invalid ? (
+						<>
+							Не получилось разобрать цвет. Ниже показан последний верный.
+							Примеры:{' '}
+						</>
+					) : (
+						<>Подойдёт любой формат, например: </>
+					)}
+					{EXAMPLES.map((example, index) => (
+						<span key={example}>
+							{index > 0 && ', '}
+							<button
+								type='button'
+								onClick={() => applyInput(example)}
+								className='cursor-pointer font-mono text-foreground underline decoration-dotted underline-offset-2 hover:text-primary'
+							>
+								{example}
+							</button>
+						</span>
+					))}
+				</p>
 
 				{/* Сам цвет во всю ширину — это и есть результат. Клетчатая
 				    подложка появляется только при прозрачности, иначе она врёт. */}
@@ -205,13 +254,20 @@ export default function ColorConverterPage() {
 				</div>
 
 				<div className='grid gap-px border-t bg-border sm:grid-cols-2'>
-					{FORMATS.map(format => (
+					{FORMATS.map((format, index) => (
 						<button
 							key={format.title}
 							type='button'
 							onClick={() => copyToClipboard(format.value, format.title)}
 							title='Скопировать'
-							className='group flex cursor-pointer items-center justify-between gap-3 bg-background px-5 py-3 text-left transition-colors hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-6'
+							className={cn(
+								// при нечётном числе форматов последний тянется на обе
+								// колонки, иначе справа остаётся пустая серая клетка
+								FORMATS.length % 2 === 1 &&
+									index === FORMATS.length - 1 &&
+									'sm:col-span-2',
+								'group flex cursor-pointer items-center justify-between gap-3 bg-background px-5 py-3 text-left transition-colors hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-6'
+							)}
 						>
 							<span className='min-w-0'>
 								<span className='block font-mono text-xs tracking-wide text-muted-foreground uppercase'>
