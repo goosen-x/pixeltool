@@ -1,6 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState
+} from 'react'
 import { RotateCcw } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -14,8 +20,25 @@ import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 const ROUNDS = 5
 const MIN_DELAY_MS = 1200
 const MAX_DELAY_MS = 4000
+// Быстрее 100 мс человек на зрительный сигнал не реагирует: такой клик
+// случайно совпал с появлением зелёного, его считаем фальстартом.
+const MIN_HUMAN_MS = 100
 
-type Phase = 'idle' | 'waiting' | 'ready' | 'tooSoon' | 'finished'
+type Phase =
+	| 'idle'
+	| 'waiting'
+	| 'ready'
+	| 'tooSoon'
+	| 'anticipated'
+	| 'finished'
+
+function verdict(ms: number) {
+	if (ms < 200) return 'Очень быстро, уровень тренированных игроков'
+	if (ms < 250) return 'Быстрее большинства'
+	if (ms < 300) return 'Обычный результат для теста с мышью или пальцем'
+	if (ms < 400) return 'Чуть медленнее среднего'
+	return 'Медленно: возможно, отвлеклись или устали'
+}
 
 export default function ReactionTestPage() {
 	const widget = getWidgetById('reaction-test')!
@@ -30,6 +53,25 @@ export default function ReactionTestPage() {
 			if (timeoutRef.current) clearTimeout(timeoutRef.current)
 		}
 	}, [])
+
+	// Время старта берём после того, как React перекрасил зону, а не в момент
+	// срабатывания таймера: иначе в результат попадает задержка отрисовки.
+	useLayoutEffect(() => {
+		if (phase === 'ready') readyAtRef.current = performance.now()
+	}, [phase])
+
+	// Если во время раунда переключиться на другую вкладку, зелёный загорится
+	// невидимо и замер испортится. Такой раунд просто отменяем.
+	useEffect(() => {
+		const onHidden = () => {
+			if (!document.hidden) return
+			if (phase !== 'waiting' && phase !== 'ready') return
+			if (timeoutRef.current) clearTimeout(timeoutRef.current)
+			setPhase('idle')
+		}
+		document.addEventListener('visibilitychange', onHidden)
+		return () => document.removeEventListener('visibilitychange', onHidden)
+	}, [phase])
 
 	const startRound = useCallback(() => {
 		setPhase('waiting')
@@ -46,8 +88,14 @@ export default function ReactionTestPage() {
 		setPhase('idle')
 	}
 
-	const handleZoneClick = () => {
-		if (phase === 'idle' || phase === 'tooSoon') {
+	const handleZoneClick = (pressedAt: number) => {
+		if (phase === 'finished') {
+			setResults([])
+			startRound()
+			return
+		}
+
+		if (phase === 'idle' || phase === 'tooSoon' || phase === 'anticipated') {
 			startRound()
 			return
 		}
@@ -59,7 +107,11 @@ export default function ReactionTestPage() {
 		}
 
 		if (phase === 'ready') {
-			const reactionMs = Math.round(performance.now() - readyAtRef.current)
+			const reactionMs = Math.round(pressedAt - readyAtRef.current)
+			if (reactionMs < MIN_HUMAN_MS) {
+				setPhase('anticipated')
+				return
+			}
 			const nextResults = [...results, reactionMs]
 			setResults(nextResults)
 			setPhase(nextResults.length >= ROUNDS ? 'finished' : 'idle')
@@ -73,22 +125,25 @@ export default function ReactionTestPage() {
 				)
 			: null
 	const best = results.length > 0 ? Math.min(...results) : null
+	const last = results.length > 0 ? results[results.length - 1] : null
 
 	const zoneLabel = (() => {
 		if (phase === 'waiting') return 'Ждите зелёный сигнал…'
 		if (phase === 'ready') return 'ЖМИ!'
-		if (phase === 'tooSoon') return 'Рано! Нажмите, чтобы попробовать снова'
-		if (phase === 'finished') return 'Тест завершён'
+		if (phase === 'tooSoon')
+			return 'Рано! Нажмите, чтобы повторить раунд'
+		if (phase === 'anticipated')
+			return 'Меньше 100 мс: это угадывание, а не реакция. Нажмите, чтобы повторить раунд'
 		return results.length === 0
-			? 'Нажмите, чтобы начать'
-			: `Раунд ${results.length + 1} из ${ROUNDS}. Нажмите, чтобы начать`
+			? 'Нажмите или коснитесь, чтобы начать'
+			: `Нажмите, чтобы начать раунд ${results.length + 1} из ${ROUNDS}`
 	})()
 
 	const zoneClass = cn(
-		'flex h-64 cursor-pointer select-none items-center justify-center text-center text-xl font-semibold transition-colors sm:h-72',
+		'flex h-64 cursor-pointer touch-manipulation select-none items-center justify-center text-center text-xl font-semibold sm:h-72',
 		phase === 'ready' && 'bg-green-500 text-white dark:bg-green-600',
 		phase === 'waiting' && 'bg-red-500/90 text-white dark:bg-red-600/90',
-		phase === 'tooSoon' && 'bg-amber-500/90 text-white dark:bg-amber-600/90',
+		(phase === 'tooSoon' || phase === 'anticipated') && 'bg-amber-500/90 text-white dark:bg-amber-600/90',
 		(phase === 'idle' || phase === 'finished') &&
 			'bg-muted/40 text-foreground hover:bg-muted/60'
 	)
@@ -117,26 +172,49 @@ export default function ReactionTestPage() {
 				<div
 					role='button'
 					tabIndex={0}
-					onClick={handleZoneClick}
+					// Замер по нажатию, а не по click: click срабатывает при отпускании
+					// кнопки и добавил бы к реакции ещё 80–120 мс удержания.
+					onPointerDown={event => {
+						if (event.button !== 0) return
+						event.preventDefault()
+						handleZoneClick(event.timeStamp)
+					}}
+					onContextMenu={event => event.preventDefault()}
 					onKeyDown={event => {
+						if (event.repeat) return
 						if (event.key === 'Enter' || event.key === ' ') {
 							event.preventDefault()
-							handleZoneClick()
+							handleZoneClick(performance.now())
 						}
 					}}
 					className={zoneClass}
 				>
 					{phase === 'finished' && average !== null ? (
-						<div>
+						<div className='px-4'>
 							<span className='block font-mono text-5xl font-bold'>
 								{average} мс
 							</span>
 							<span className='mt-2 block text-base font-normal text-muted-foreground'>
-								средняя реакция, лучшая {best} мс
+								средняя за {ROUNDS} раундов, лучшая {best} мс
+							</span>
+							<span className='mt-1 block text-base font-medium'>
+								{verdict(average)}
+							</span>
+							<span className='mt-4 block text-sm font-normal text-muted-foreground'>
+								Нажмите, чтобы пройти ещё раз
+							</span>
+						</div>
+					) : phase === 'idle' && last !== null ? (
+						<div className='px-4'>
+							<span className='block font-mono text-5xl font-bold'>
+								{last} мс
+							</span>
+							<span className='mt-3 block text-base font-normal text-muted-foreground'>
+								{zoneLabel}
 							</span>
 						</div>
 					) : (
-						zoneLabel
+						<span className='px-4'>{zoneLabel}</span>
 					)}
 				</div>
 
@@ -155,8 +233,8 @@ export default function ReactionTestPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Клик до появления зелёного цвета засчитывается как «рано» и не
-						учитывается в результате
+						Нажатие до зелёного цвета или быстрее 100 мс не засчитывается,
+						раунд нужно повторить
 					</span>
 				</div>
 			</Card>
