@@ -20,17 +20,7 @@ import {
 	toolPill
 } from '@/lib/ui/tool-pill'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
-
-interface MinificationResult {
-	originalSize: number
-	minifiedSize: number
-	savings: number
-	savingsBytes: number
-	minified: string
-	errors?: string[]
-	warnings?: string[]
-	optimizations: string[]
-}
+import { minifyCss, type CssMinifyResult } from '@/lib/css-minifier'
 
 const CSS_EXAMPLES = [
 	{
@@ -106,7 +96,7 @@ const CSS_EXAMPLES = [
 export default function CSSMinifierPage() {
 	const [input, setInput] = useState('')
 	const [output, setOutput] = useState('')
-	const [result, setResult] = useState<MinificationResult | null>(null)
+	const [result, setResult] = useState<CssMinifyResult | null>(null)
 	const [copied, setCopied] = useState(false)
 	const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -134,13 +124,18 @@ export default function CSSMinifierPage() {
 		// Set new timer for auto-minification
 		debounceTimer.current = setTimeout(() => {
 			try {
-				const minificationResult = minifyCSS(input)
+				const minificationResult = minifyCss(input, {
+					lineBreaks: preserveLineBreaks,
+					colors: optimizeColors,
+					units: optimizeUnits,
+					shorthand: optimizeShorthand
+				})
 				setResult(minificationResult)
 				setOutput(minificationResult.minified)
 			} catch (error) {
 				console.error('Auto-minification error:', error)
 			}
-		}, 500)
+		}, 250)
 
 		// Cleanup
 		return () => {
@@ -148,7 +143,6 @@ export default function CSSMinifierPage() {
 				clearTimeout(debounceTimer.current)
 			}
 		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
 		input,
 		preserveLineBreaks,
@@ -157,129 +151,16 @@ export default function CSSMinifierPage() {
 		optimizeShorthand
 	])
 
-	const minifyCSS = (code: string): MinificationResult => {
-		let minified = code
-		const errors: string[] = []
-		const warnings: string[] = []
-		const optimizations: string[] = []
-
-		try {
-			// Remove comments
-			minified = minified.replace(/\/\*[\s\S]*?\*\//g, '')
-			optimizations.push('Удалены комментарии')
-
-			// Remove unnecessary whitespace
-			if (!preserveLineBreaks) {
-				// Collapse multiple spaces
-				minified = minified.replace(/\s+/g, ' ')
-
-				// Remove spaces around {, }, ;, :, ,
-				minified = minified.replace(/\s*([{}();,:])\s*/g, '$1')
-
-				// Remove space after : in properties
-				minified = minified.replace(/:\s*/g, ':')
-
-				optimizations.push('Удалены лишние пробелы')
-			}
-
-			// Remove unnecessary semicolons before }
-			minified = minified.replace(/;\s*}/g, '}')
-
-			if (optimizeColors) {
-				// Optimize HEX colors (#ffffff -> #fff)
-				minified = minified.replace(
-					/#([0-9a-fA-F])\1([0-9a-fA-F])\2([0-9a-fA-F])\3/g,
-					'#$1$2$3'
-				)
-
-				// Convert rgb(255,255,255) to #fff
-				minified = minified.replace(/rgb\(255,255,255\)/gi, '#fff')
-				minified = minified.replace(/rgb\(0,0,0\)/gi, '#000')
-
-				optimizations.push('Оптимизированы цвета')
-			}
-
-			if (optimizeUnits) {
-				// Remove units from 0 values
-				minified = minified.replace(/\b0px\b/gi, '0')
-				minified = minified.replace(/\b0em\b/gi, '0')
-				minified = minified.replace(/\b0rem\b/gi, '0')
-				minified = minified.replace(/\b0%\b/g, '0')
-				minified = minified.replace(/\b0pt\b/gi, '0')
-				minified = minified.replace(/\b0vh\b/gi, '0')
-				minified = minified.replace(/\b0vw\b/gi, '0')
-
-				// Optimize decimal values
-				minified = minified.replace(/\b0\.(\d+)/g, '.$1')
-
-				optimizations.push('Оптимизированы единицы измерения')
-			}
-
-			if (optimizeShorthand) {
-				// Optimize margin shorthand
-				minified = minified.replace(/margin:\s*0\s+0\s+0\s+0/g, 'margin:0')
-				minified = minified.replace(
-					/margin:\s*(\d+[a-z]*)\s+\1\s+\1\s+\1/g,
-					'margin:$1'
-				)
-
-				// Optimize padding shorthand
-				minified = minified.replace(/padding:\s*0\s+0\s+0\s+0/g, 'padding:0')
-				minified = minified.replace(
-					/padding:\s*(\d+[a-z]*)\s+\1\s+\1\s+\1/g,
-					'padding:$1'
-				)
-
-				// Optimize border shorthand
-				minified = minified.replace(/border:\s*0px\s+solid/g, 'border:0')
-
-				// Remove quotes from font names when safe
-				minified = minified.replace(
-					/font-family:\s*["']([a-zA-Z-]+)["']/g,
-					'font-family:$1'
-				)
-
-				optimizations.push('Применены сокращённые свойства')
-			}
-
-			// Remove empty rules
-			minified = minified.replace(/[^{}]+\{\s*\}/g, '')
-
-			// Remove trailing semicolons
-			minified = minified.replace(/;}/g, '}')
-
-			// Final trim
-			minified = minified.trim()
-		} catch (error) {
-			errors.push(
-				`Ошибка минификации CSS: ${error instanceof Error ? error.message : 'Неизвестная ошибка'}`
-			)
-		}
-
-		const originalSize = new TextEncoder().encode(code).length
-		const minifiedSize = new TextEncoder().encode(minified).length
-		const savingsBytes = originalSize - minifiedSize
-		const savings =
-			originalSize > 0 ? Math.round((savingsBytes / originalSize) * 100) : 0
-
-		return {
-			originalSize,
-			minifiedSize,
-			savings: Math.max(0, savings),
-			savingsBytes,
-			minified,
-			errors,
-			warnings,
-			optimizations
-		}
-	}
-
 	const formatBytes = (bytes: number): string => {
-		if (bytes === 0) return '0 B'
+		if (bytes < 1024) return `${bytes} Б`
 		const k = 1024
-		const sizes = ['B', 'KB', 'MB']
-		const i = Math.floor(Math.log(bytes) / Math.log(k))
-		return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+		const sizes = ['Б', 'КБ', 'МБ']
+		const i = Math.min(2, Math.floor(Math.log(bytes) / Math.log(k)))
+		return (
+			parseFloat((bytes / Math.pow(k, i)).toFixed(1)).toLocaleString('ru-RU') +
+			' ' +
+			sizes[i]
+		)
 	}
 
 	const copyToClipboard = (text: string) => {
@@ -417,7 +298,7 @@ export default function CSSMinifierPage() {
 							value={output}
 							readOnly
 							aria-label='Минифицированный CSS'
-							className='min-h-[24rem] resize-none rounded-none border-0 bg-muted/20 px-5 py-6 font-mono text-base focus-visible:ring-0 md:text-sm'
+							className='min-h-[24rem] resize-none rounded-none border-0 bg-muted/20 px-5 py-6 font-mono text-base [word-break:break-all] focus-visible:ring-0 md:text-sm'
 						/>
 					) : (
 						<p className='flex min-h-[24rem] items-center justify-center px-5 text-center text-sm text-muted-foreground'>
@@ -435,25 +316,25 @@ export default function CSSMinifierPage() {
 								label: 'переносы строк',
 								value: preserveLineBreaks,
 								toggle: () => setPreserveLineBreaks(!preserveLineBreaks),
-								title: 'Оставить переносы строк, чтобы код остался читаемым'
+								title: 'Каждое правило с новой строки: код сжат, но его можно читать'
 							},
 							{
 								label: 'цвета',
 								value: optimizeColors,
 								toggle: () => setOptimizeColors(!optimizeColors),
-								title: '#ffffff → #fff'
+								title: '#ffffff → #fff, rgb(255, 0, 0) → #f00'
 							},
 							{
 								label: 'единицы',
 								value: optimizeUnits,
 								toggle: () => setOptimizeUnits(!optimizeUnits),
-								title: '0px → 0, 0.5em → .5em'
+								title: '0px → 0, 0.50em → .5em'
 							},
 							{
 								label: 'сокращения',
 								value: optimizeShorthand,
 								toggle: () => setOptimizeShorthand(!optimizeShorthand),
-								title: 'margin: 0 0 0 0 → margin: 0'
+								title: 'margin: 0 0 0 0 → margin: 0, padding: 4px 8px 4px 8px → padding: 4px 8px'
 							}
 						] as const
 					).map(option => (
@@ -482,20 +363,16 @@ export default function CSSMinifierPage() {
 					)}
 				</div>
 
-				{result && result.errors && result.errors.length > 0 && (
+				{result && result.warnings.length > 0 && (
 					<div className={toolFooterBar}>
-						<span className='flex items-center gap-2 text-sm text-destructive'>
-							<AlertCircle className='h-4 w-4' />
-							{result.errors.join('; ')}
-						</span>
-					</div>
-				)}
-
-				{result && result.warnings && result.warnings.length > 0 && (
-					<div className={toolFooterBar}>
-						<span className='text-sm text-muted-foreground'>
-							{result.warnings.join('; ')}
-						</span>
+						<ul className='space-y-1 text-sm text-amber-700 dark:text-amber-400'>
+							{result.warnings.map(warning => (
+								<li key={warning} className='flex items-start gap-2'>
+									<AlertCircle className='mt-0.5 h-4 w-4 shrink-0' />
+									{warning}
+								</li>
+							))}
+						</ul>
 					</div>
 				)}
 			</Card>
@@ -558,7 +435,7 @@ export default function CSSMinifierPage() {
 				</p>
 
 				<p className='mt-4 text-muted-foreground'>
-					Пять преобразований, которые делает инструмент. Каждое можно отключить
+					Что делает инструмент. Цвета, единицы и сокращения можно отключить
 					переключателями выше:
 				</p>
 				<div className='mt-4 overflow-x-auto'>
@@ -593,16 +470,43 @@ export default function CSSMinifierPage() {
 								<td className='py-2 pr-4 font-mono'>#ffffff, rgb(0,0,0)</td>
 								<td className='py-2 font-mono'>#fff, #000</td>
 							</tr>
-							<tr>
+							<tr className='border-b'>
 								<td className='py-2 pr-4'>
-									Убирает единицы у нуля и ведущий ноль
+									Убирает единицы у нуля и лишние нули
 								</td>
-								<td className='py-2 pr-4 font-mono'>0px, 0.5em</td>
+								<td className='py-2 pr-4 font-mono'>0px, 0.50em</td>
 								<td className='py-2 font-mono'>0, .5em</td>
+							</tr>
+							<tr>
+								<td className='py-2 pr-4'>Сворачивает повторы в margin и padding</td>
+								<td className='py-2 pr-4 font-mono'>padding: 4px 8px 4px 8px</td>
+								<td className='py-2 font-mono'>padding:4px 8px</td>
 							</tr>
 						</tbody>
 					</table>
 				</div>
+				<p className='mt-4 leading-relaxed'>
+					Чего инструмент не трогает: текст в кавычках, адреса в url(),
+					значения CSS-переменных, пробел перед скобкой в{' '}
+					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
+						and (max-width: 768px)
+					</code>{' '}
+					и пробел в{' '}
+					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
+						.nav :hover
+					</code>
+					. Без этого пробела медиазапрос перестаёт работать, а селектор
+					начинает означать другое. Единицы у нуля внутри calc() тоже
+					остаются: там{' '}
+					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
+						0px
+					</code>{' '}
+					и{' '}
+					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
+						0
+					</code>{' '}
+					не равнозначны.
+				</p>
 			</section>
 		</>
 	)
