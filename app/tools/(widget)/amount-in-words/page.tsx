@@ -13,7 +13,7 @@ import {
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { useCopyToClipboard } from '@/lib/hooks/useCopyToClipboard'
-import { integerToWords, moneyToWords } from '@/lib/utils/number-to-words'
+import { amountToWords, type FormatResult } from './amount-in-words'
 import { AmountInWordsSeo } from './AmountInWordsSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
@@ -57,49 +57,51 @@ export default function AmountInWordsPage() {
 	const [currencyId, setCurrencyId] = useState('rub')
 	const [kopecksAsDigits, setKopecksAsDigits] = useState(true)
 	const [capitalize, setCapitalize] = useState(true)
+	// «125 430 (Сто двадцать пять тысяч…) рублей 50 копеек» — так сумму
+	// записывают в договорах и счетах, и раньше эту строку приходилось
+	// собирать руками
+	const [withDigits, setWithDigits] = useState(false)
 
 	const { copyToClipboard, copiedItem } = useCopyToClipboard()
 	const currency = CURRENCIES.find(item => item.id === currencyId)!
 
 	const convert = useCallback(
-		(raw: string) => {
-			const parsed = parseFloat(raw.replace(/\s/g, '').replace(',', '.'))
-			if (!Number.isFinite(parsed)) return ''
-
-			if (currency.id === 'plain') {
-				const words = integerToWords(Math.trunc(parsed))
-				return capitalize
-					? words.charAt(0).toUpperCase() + words.slice(1)
-					: words
-			}
-
-			return moneyToWords(parsed, {
+		(raw: string): FormatResult =>
+			amountToWords(raw, {
+				currency:
+					currency.id === 'plain'
+						? null
+						: { major: currency.major, minor: currency.minor },
 				kopecksAsDigits,
 				capitalize,
-				rubleForms: currency.major,
-				kopeckForms: currency.minor
-			})
-		},
-		[currency, kopecksAsDigits, capitalize]
+				withDigits
+			}),
+		[currency, kopecksAsDigits, capitalize, withDigits]
 	)
 
-	// В пакетном режиме строка без числа не пропадает молча, а остаётся пустой:
-	// иначе при копировании строки разъезжаются с исходным списком.
+	// Пустые строки пропускаем, а строка с ошибкой остаётся на своём месте:
+	// иначе нумерация и скопированный список разъедутся с исходным.
 	const lines = useMemo(
 		() =>
 			batch
 				? value
 						.split('\n')
 						.filter(line => line.trim())
-						.map(convert)
+						.map(line => ({ source: line.trim(), result: convert(line) }))
 				: [],
 		[batch, value, convert]
 	)
 
-	const result = useMemo(
-		() => (batch ? lines.join('\n') : convert(value)),
-		[batch, lines, convert, value]
+	const single = useMemo(
+		() => (batch || !value.trim() ? null : convert(value)),
+		[batch, value, convert]
 	)
+
+	const result = batch
+		? lines.map(line => (line.result.ok ? line.result.text : '')).join('\n')
+		: single?.ok
+			? single.text
+			: ''
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
@@ -154,6 +156,7 @@ export default function AmountInWordsPage() {
 							value={value}
 							onChange={event => setValue(event.target.value)}
 							aria-label='Сумма цифрами'
+							aria-invalid={single ? !single.ok : undefined}
 							placeholder='Например: 125430.50'
 							className='w-full rounded-md border bg-background px-3 py-3 text-center font-mono text-2xl text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 						/>
@@ -161,30 +164,51 @@ export default function AmountInWordsPage() {
 				</div>
 
 				<div className='border-t px-5 py-8 sm:px-6'>
-					{!result ? (
+					{batch ? (
+						lines.length === 0 ? (
+							<p className='text-center text-sm text-muted-foreground'>
+								Введите суммы, по одной в строке
+							</p>
+						) : (
+							<ol className='space-y-2'>
+								{lines.map((line, index) => (
+									<li
+										key={index}
+										className='flex gap-3 text-base leading-relaxed font-medium'
+									>
+										<span className='shrink-0 font-mono text-sm text-muted-foreground'>
+											{index + 1}.
+										</span>
+										{line.result.ok ? (
+											<span>{line.result.text}</span>
+										) : (
+											<span className='text-sm font-normal text-destructive'>
+												{line.result.error}
+											</span>
+										)}
+									</li>
+								))}
+							</ol>
+						)
+					) : !single ? (
 						<p className='text-center text-sm text-muted-foreground'>
-							{batch
-								? 'Введите суммы, по одной в строке'
-								: 'Введите сумму цифрами'}
+							Введите сумму цифрами, копейки через точку или запятую
 						</p>
-					) : batch ? (
-						<ol className='space-y-2'>
-							{lines.map((line, index) => (
-								<li
-									key={index}
-									className='flex gap-3 text-base leading-relaxed font-medium'
-								>
-									<span className='shrink-0 font-mono text-sm text-muted-foreground'>
-										{index + 1}.
-									</span>
-									<span>{line}</span>
-								</li>
-							))}
-						</ol>
+					) : !single.ok ? (
+						<p role='alert' className='text-center text-sm text-destructive'>
+							{single.error}
+						</p>
 					) : (
-						<p className='text-center text-lg leading-relaxed font-medium text-balance'>
-							{result}
-						</p>
+						<>
+							<p className='text-center text-lg leading-relaxed font-medium text-balance'>
+								{single.text}
+							</p>
+							{single.note && (
+								<p className='mt-2 text-center text-sm text-muted-foreground'>
+									{single.note}
+								</p>
+							)}
+						</>
 					)}
 				</div>
 
@@ -208,6 +232,14 @@ export default function AmountInWordsPage() {
 					>
 						с заглавной буквы
 					</button>
+					<button
+						type='button'
+						onClick={() => setWithDigits(!withDigits)}
+						aria-pressed={withDigits}
+						className={toolPill(withDigits)}
+					>
+						с цифрами в начале
+					</button>
 					{currency.id !== 'plain' && (
 						<button
 							type='button'
@@ -219,7 +251,9 @@ export default function AmountInWordsPage() {
 						</button>
 					)}
 					<span className='text-sm text-muted-foreground sm:ml-auto'>
-						В документах копейки принято писать цифрами
+						{currency.id === 'plain'
+							? 'Дробь читается как «целых» и «десятых»'
+							: 'В документах копейки принято писать цифрами'}
 					</span>
 				</div>
 			</Card>
