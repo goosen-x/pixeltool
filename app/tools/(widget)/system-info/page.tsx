@@ -10,6 +10,10 @@ import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { SystemInfoSeo } from './SystemInfoSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+import {
+	DEVICE_TYPE_LABELS,
+	orientationLabel
+} from '@/lib/data/system-info-data'
 
 export default function SystemInfoPage() {
 	const widget = getWidgetById('system-info')!
@@ -62,12 +66,17 @@ export default function SystemInfoPage() {
 		{
 			title: 'Устройство',
 			rows: [
-				['Тип', deviceInfo.type],
+				['Тип', DEVICE_TYPE_LABELS[deviceInfo.type]],
 				...(deviceInfo.brand
 					? ([['Производитель', deviceInfo.brand]] as [string, string][])
 					: []),
 				...(deviceInfo.model
-					? ([['Модель', deviceInfo.model]] as [string, string][])
+					? ([
+							[
+								deviceInfo.brand === 'Apple' ? 'Модель (по экрану)' : 'Модель',
+								deviceInfo.model
+							]
+						] as [string, string][])
 					: []),
 				[
 					'Операционная система',
@@ -95,16 +104,16 @@ export default function SystemInfoPage() {
 		{
 			title: 'Экран',
 			rows: [
-				['Разрешение', deviceInfo.actualResolution],
-				['Логическое разрешение', deviceInfo.logicalResolution],
+				['Разрешение в пикселях', deviceInfo.actualResolution],
+				['Логическое разрешение (CSS)', deviceInfo.logicalResolution],
 				[
 					'Доступно под окно',
 					`${systemInfo.availWidth} × ${systemInfo.availHeight}`
 				],
 				['Плотность пикселей', `${systemInfo.devicePixelRatio}×`],
-				['Retina-экран', yesNo(deviceInfo.isRetina)],
+				['Retina / HiDPI', yesNo(deviceInfo.isRetina)],
 				['Глубина цвета', `${systemInfo.colorDepth} бит`],
-				['Ориентация', systemInfo.orientation],
+				['Ориентация', orientationLabel(systemInfo.orientation)],
 				...(deviceInfo.screenSize
 					? ([['Диагональ', deviceInfo.screenSize]] as [string, string][])
 					: []),
@@ -156,12 +165,22 @@ export default function SystemInfoPage() {
 				    устройство и браузер». Раньше то же самое занимало три карточки
 				    с градиентами, тенями и иконками во всю ширину. */}
 				<div className={toolBar}>
-					<span className='text-sm'>
-						{getDeviceName()}
-						<span className='ml-2 text-muted-foreground'>
-							{deviceInfo.browser} · {deviceInfo.os}
-						</span>
-					</span>
+					<div className='min-w-0'>
+						<p className='font-mono text-lg font-semibold'>
+							{deviceInfo.actualResolution}
+						</p>
+						<p className='text-sm text-muted-foreground'>
+							{[
+								getDeviceName(),
+								[deviceInfo.os, deviceInfo.osVersion]
+									.filter(Boolean)
+									.join(' '),
+								[deviceInfo.browser, deviceInfo.browserVersion?.split('.')[0]]
+									.filter(Boolean)
+									.join(' ')
+							].join(' · ')}
+						</p>
+					</div>
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
 						<Button
@@ -197,14 +216,14 @@ export default function SystemInfoPage() {
 						<p className='px-5 pt-4 text-sm font-medium sm:px-6'>
 							{group.title}
 						</p>
-						<div className='grid pb-3 sm:grid-cols-2'>
+						<div className='grid grid-cols-1 pb-3 sm:grid-cols-2'>
 							{group.rows.map(([label, value]) => (
 								<button
 									key={label}
 									type='button'
 									onClick={() => copyToClipboard(value, label)}
 									title='Скопировать'
-									className='group flex cursor-pointer items-baseline justify-between gap-3 px-5 py-1.5 text-left transition-colors hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-6'
+									className='group flex min-w-0 cursor-pointer items-baseline justify-between gap-3 px-5 py-1.5 text-left transition-colors hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-6'
 								>
 									<span className='shrink-0 text-sm text-muted-foreground'>
 										{label}
@@ -225,9 +244,12 @@ export default function SystemInfoPage() {
 			</Card>
 
 			<p className='mt-6 px-1 text-sm text-muted-foreground'>
-				Всё, что показано выше, браузер сообщает о себе сам любому сайту,
-				который его об этом спросит. Данные считываются прямо в вашем браузере и
-				никуда не отправляются.
+				Крупно вверху указано разрешение экрана в реальных пикселях, его же
+				пишут в характеристиках монитора или телефона. Логическое разрешение
+				меньше, если в системе включено масштабирование (в Windows это 125% или
+				150%), и это нормально. Всё остальное браузер сообщает о себе сам любому
+				сайту. Данные считываются прямо в вашем браузере и никуда не
+				отправляются.
 			</p>
 
 			<ToolScreenshot slug='system-info' />

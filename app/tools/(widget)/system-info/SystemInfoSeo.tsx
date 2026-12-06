@@ -62,26 +62,26 @@ export function SystemInfoSeo() {
 							<tr className='border-b'>
 								<td className='py-2 pr-4 font-mono'>Браузер</td>
 								<td className='py-2'>
-									название, версия, движок, язык, User-Agent
+									название, версия, User-Agent, языки, часовой пояс
 								</td>
 							</tr>
 							<tr className='border-b'>
 								<td className='py-2 pr-4 font-mono'>Экран</td>
 								<td className='py-2'>
-									логическое и физическое разрешение, плотность пикселей,
-									глубина цвета
+									разрешение в пикселях и логическое, плотность пикселей,
+									глубина цвета, ориентация
 								</td>
 							</tr>
 							<tr className='border-b'>
 								<td className='py-2 pr-4 font-mono'>Ввод и сеть</td>
 								<td className='py-2'>
-									тип указателя, сенсорный ввод, тип соединения
+									сенсорный экран, точки касания, онлайн или офлайн, протокол
 								</td>
 							</tr>
 							<tr>
 								<td className='py-2 pr-4 font-mono'>Хранилище и приватность</td>
 								<td className='py-2'>
-									куки, локальное хранилище, режим инкогнито, Do Not Track
+									куки, localStorage, sessionStorage, IndexedDB, Do Not Track
 								</td>
 							</tr>
 						</tbody>

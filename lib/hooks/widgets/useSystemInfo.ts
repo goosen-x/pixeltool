@@ -3,6 +3,9 @@ import { toast } from 'sonner'
 import {
 	detectSystemInfo,
 	detectDevice,
+	applyClientHints,
+	DEVICE_TYPE_LABELS,
+	type ClientHints,
 	type SystemInfo,
 	type DeviceInfo
 } from '@/lib/data/system-info-data'
@@ -35,9 +38,34 @@ export function useSystemInfo(options: UseSystemInfoOptions = {}) {
 		const info = detectSystemInfo()
 		if (!info) return
 
-		const device = detectDevice(info)
+		const device = detectDevice({
+			userAgent: info.userAgent,
+			platform: info.platform,
+			maxTouchPoints: info.maxTouchPoints,
+			screenWidth: info.screenWidth,
+			screenHeight: info.screenHeight,
+			devicePixelRatio: info.devicePixelRatio
+		})
 		setSystemInfo(info)
 		setDeviceInfo(device)
+
+		// Строка User-Agent заморожена: Windows 11 выдаёт себя за 10, Mac на M1
+		// за Intel. Chromium-браузеры отдают точные данные через Client Hints.
+		const uaData = (navigator as any).userAgentData
+		if (!uaData?.getHighEntropyValues) return
+		uaData
+			.getHighEntropyValues([
+				'platformVersion',
+				'architecture',
+				'bitness',
+				'model'
+			])
+			.then((hints: ClientHints) => {
+				const refined = applyClientHints(device, info.architecture, hints)
+				setDeviceInfo(refined.device)
+				setSystemInfo({ ...info, architecture: refined.architecture })
+			})
+			.catch(() => {})
 	}, [])
 
 	// Copy text to clipboard
@@ -49,13 +77,13 @@ export function useSystemInfo(options: UseSystemInfoOptions = {}) {
 				toast.success(
 					translations?.copied
 						?.replace('__ITEM__', label)
-						.replace('{item}', label) || `${label} copied to clipboard!`
+						.replace('{item}', label) || `${label} скопировано`
 				)
 
 				// Clear copied state after 2 seconds
 				setTimeout(() => setCopiedItem(null), 2000)
 			} catch (error) {
-				toast.error(translations?.copyError || 'Failed to copy text')
+				toast.error(translations?.copyError || 'Не удалось скопировать')
 			}
 		},
 		[translations]
@@ -70,7 +98,7 @@ export function useSystemInfo(options: UseSystemInfoOptions = {}) {
 
 		detectAndSetSystemInfo()
 		setIsRefreshing(false)
-		toast.success(translations?.refreshed || 'System information refreshed')
+		toast.success(translations?.refreshed || 'Данные обновлены')
 	}, [detectAndSetSystemInfo, translations])
 
 	// Reset copied state
@@ -151,13 +179,14 @@ export function useSystemInfo(options: UseSystemInfoOptions = {}) {
 
 	// Get formatted device name
 	const getDeviceName = useCallback(() => {
-		if (!deviceInfo) return 'Unknown Device'
+		if (!deviceInfo) return 'Устройство'
 
 		if (deviceInfo.brand && deviceInfo.model) {
 			return `${deviceInfo.brand} ${deviceInfo.model}`
 		}
 
-		return `${deviceInfo.os} ${deviceInfo.type}`
+		const label = DEVICE_TYPE_LABELS[deviceInfo.type]
+		return label.charAt(0).toUpperCase() + label.slice(1)
 	}, [deviceInfo])
 
 	return {
