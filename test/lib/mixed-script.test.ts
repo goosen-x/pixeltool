@@ -100,6 +100,62 @@ describe('analyzeText', () => {
 	})
 })
 
+describe('слово целиком из двойников', () => {
+	it('находит латинский предлог «c» в русской фразе', () => {
+		const text = 'Ремонт телефонов c гарантией'
+		const result = analyzeText(text)
+
+		expect(result.words).toHaveLength(1)
+		expect(result.words[0].whole).toBe(true)
+		expect(result.words[0].dominant).toBe('cyrillic')
+		expect(result.issues[0].suggestion).toBe('с')
+		expect(fix(text)).toBe('Ремонт телефонов с гарантией')
+	})
+
+	it('ловит предлог сразу после латинского названия', () => {
+		expect(fix('Ремонт iPhone c гарантией')).toBe('Ремонт iPhone с гарантией')
+	})
+
+	it('находит заглавную букву в начале предложения', () => {
+		expect(fix('C уважением, Иван')).toBe('С уважением, Иван')
+		expect(fix('Привет. B субботу встречаемся')).toBe(
+			'Привет. В субботу встречаемся'
+		)
+		expect(fix('Список:\nA если нет?')).toBe('Список:\nА если нет?')
+	})
+
+	it('находит длинное слово из двойников между русскими словами', () => {
+		expect(fix('сухое cyxoe вино')).toBe('сухое сухое вино')
+	})
+
+	it('находит русское слово из двойников в английском тексте', () => {
+		expect(fix('buy а new phone')).toBe('buy a new phone')
+	})
+
+	it('не трогает обозначения и аббревиатуры', () => {
+		for (const text of [
+			'витамин C и железо',
+			'класс A и B',
+			'ноутбук HP и мышь',
+			'CEO компании',
+			'размер XL',
+			'Ремонт телефонов с гарантией'
+		]) {
+			expect(analyzeText(text).issues, text).toHaveLength(0)
+		}
+	})
+
+	it('не трогает английскую вставку в русском тексте', () => {
+		expect(analyzeText('фраза «a cat» значит кошка').issues).toHaveLength(0)
+		expect(analyzeText('a cat and a dog').issues).toHaveLength(0)
+	})
+
+	it('после исправления повторный разбор чист', () => {
+		const fixed = fix('C уважением, отдел пaролей c доставкой')
+		expect(analyzeText(fixed).issues).toHaveLength(0)
+	})
+})
+
 describe('fixText', () => {
 	it('чинит русское слово', () => {
 		expect(fix('пaроль')).toBe('пароль')

@@ -121,6 +121,11 @@ export interface MixedWord {
 	 * показываются, но замену инструмент не предлагает: она бы его испортила.
 	 */
 	ambiguous: boolean
+	/**
+	 * true — в слове нет смешения, оно целиком набрано двойниками из другого
+	 * алфавита («c» вместо предлога «с»). Решение принято по соседним словам.
+	 */
+	whole: boolean
 	issues: ScriptIssue[]
 }
 
@@ -176,34 +181,112 @@ function detectScript(word: string): { script: Script; ambiguous: boolean } {
 	return { script: 'cyrillic', ambiguous }
 }
 
+interface RawWord {
+	word: string
+	start: number
+	hasCyrillic: boolean
+	hasLatin: boolean
+}
+
+/** Все буквы слова имеют двойника в другом алфавите. */
+function isAllTwins(word: string, script: Script): boolean {
+	const map = script === 'latin' ? LATIN_TO_CYRILLIC : CYRILLIC_TO_LATIN
+	for (const char of word) if (!(char in map)) return false
+	return true
+}
+
+/** Слово стоит в начале предложения: начало текста, строки или после .!?… */
+function startsSentence(text: string, start: number): boolean {
+	// Отбрасываем пробелы и открывающие кавычки/скобки/тире перед словом.
+	const gap = /[\s«"„“(—–-]*$/u.exec(text.slice(0, start))?.[0] ?? ''
+	const before = text.slice(0, start - gap.length)
+	return before === '' || gap.includes('\n') || /[.!?…]$/u.test(before)
+}
+
+/**
+ * Слово целиком из двойников, набранное «не тем» алфавитом: латинская «c»
+ * вместо предлога «с», «C уважением», «cyxoe». Внутри такого слова алфавиты не
+ * смешаны, поэтому решаем по соседям. Правила осторожные, чтобы не трогать
+ * «витамин C», «ноутбук HP» и английские вставки вроде «a cat»:
+ * — однобуквенное слово (предлог, союз) ломаем, только если следующее
+ *   определённое слово из другого алфавита;
+ * — длиннее одной буквы — если все определённые соседи из другого алфавита;
+ * — слово без строчных букв — только однобуквенное в начале предложения
+ *   («C уважением», «B субботу»): аббревиатуры вроде «CEO» и «HP» не трогаем;
+ * — и в любом случае весь текст в основном написан другим алфавитом.
+ */
+function isTwinWordOutOfPlace(
+	text: string,
+	raw: RawWord,
+	own: Script,
+	prev: Script | null,
+	next: Script | null,
+	majority: Script | null
+): boolean {
+	const other: Script = own === 'latin' ? 'cyrillic' : 'latin'
+	if (majority !== other) return false
+	const hasLower = raw.word !== raw.word.toUpperCase()
+	const length = [...raw.word].length
+
+	if (!hasLower) {
+		return length === 1 && next === other && startsSentence(text, raw.start)
+	}
+	if (length === 1) return next === other
+	if (prev === null && next === null) return false
+	return (prev === null || prev === other) && (next === null || next === other)
+}
+
 export function analyzeText(text: string): AnalysisResult {
 	const words: MixedWord[] = []
 	const issues: ScriptIssue[] = []
 	let cyrillicCount = 0
 	let latinCount = 0
 
+	const raws: RawWord[] = []
 	for (const match of text.matchAll(WORD)) {
 		const word = match[0]
-		const start = match.index ?? 0
-
 		let hasCyrillic = false
 		let hasLatin = false
 		for (const char of word) {
 			if (scriptOf(char) === 'cyrillic') hasCyrillic = true
 			else hasLatin = true
 		}
-
 		if (hasCyrillic) cyrillicCount++
 		if (hasLatin) latinCount++
-		// Слово из одного алфавита — не наш случай, даже если оно латинское
-		// посреди русского текста.
-		if (!hasCyrillic || !hasLatin) continue
+		raws.push({ word, start: match.index ?? 0, hasCyrillic, hasLatin })
+	}
 
-		const { script: dominant, ambiguous } = detectScript(word)
+	// Алфавит каждого слова, в котором можно быть уверенным. null — слово
+	// целиком из двойников («c», «OOO»), по нему самому не понять.
+	const decisive: Array<Script | null> = raws.map(raw => {
+		if (raw.hasCyrillic && raw.hasLatin) {
+			const { script, ambiguous } = detectScript(raw.word)
+			return ambiguous ? null : script
+		}
+		const own: Script = raw.hasCyrillic ? 'cyrillic' : 'latin'
+		return isAllTwins(raw.word, own) ? null : own
+	})
+	const cyrWords = decisive.filter(s => s === 'cyrillic').length
+	const latWords = decisive.filter(s => s === 'latin').length
+	const majority: Script | null =
+		cyrWords > latWords ? 'cyrillic' : latWords > cyrWords ? 'latin' : null
+
+	const neighbour = (from: number, step: 1 | -1): Script | null => {
+		for (let i = from + step; i >= 0 && i < raws.length; i += step) {
+			if (decisive[i]) return decisive[i]
+		}
+		return null
+	}
+
+	const collect = (
+		raw: RawWord,
+		dominant: Script,
+		ambiguous: boolean,
+		whole: boolean
+	) => {
 		const wordIssues: ScriptIssue[] = []
-
-		for (let offset = 0; offset < word.length; offset++) {
-			const char = word[offset]
+		for (let offset = 0; offset < raw.word.length; offset++) {
+			const char = raw.word[offset]
 			const script = scriptOf(char)
 			if (!script || script === dominant) continue
 
@@ -213,14 +296,50 @@ export function analyzeText(text: string): AnalysisResult {
 					? (LATIN_TO_CYRILLIC[char] ?? null)
 					: (CYRILLIC_TO_LATIN[char] ?? null)
 
-			wordIssues.push({ index: start + offset, char, from: script, suggestion })
+			wordIssues.push({
+				index: raw.start + offset,
+				char,
+				from: script,
+				suggestion
+			})
 		}
-
 		if (wordIssues.length > 0) {
-			words.push({ word, start, dominant, ambiguous, issues: wordIssues })
+			words.push({
+				word: raw.word,
+				start: raw.start,
+				dominant,
+				ambiguous,
+				whole,
+				issues: wordIssues
+			})
 			issues.push(...wordIssues)
 		}
 	}
+
+	raws.forEach((raw, i) => {
+		if (raw.hasCyrillic && raw.hasLatin) {
+			const { script, ambiguous } = detectScript(raw.word)
+			collect(raw, script, ambiguous, false)
+			return
+		}
+		// Слово из одного алфавита с бесспорными буквами — не наш случай, даже
+		// если оно латинское посреди русского текста («купить iPhone»).
+		if (decisive[i]) return
+
+		const own: Script = raw.hasCyrillic ? 'cyrillic' : 'latin'
+		if (
+			isTwinWordOutOfPlace(
+				text,
+				raw,
+				own,
+				neighbour(i, -1),
+				neighbour(i, 1),
+				majority
+			)
+		) {
+			collect(raw, own === 'latin' ? 'cyrillic' : 'latin', false, true)
+		}
+	})
 
 	return {
 		words,

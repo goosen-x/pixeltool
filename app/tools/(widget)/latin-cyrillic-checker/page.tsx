@@ -7,19 +7,54 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { toolBar, toolFooterBar, toolIconButton } from '@/lib/ui/tool-pill'
 import { pluralizeRu } from '@/lib/utils/pluralize'
-import { analyzeText, fixText } from '@/lib/utils/mixed-script'
+import {
+	analyzeText,
+	fixText,
+	type MixedWord,
+	type ScriptIssue
+} from '@/lib/utils/mixed-script'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { LatinCyrillicCheckerSeo } from './LatinCyrillicCheckerSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
-const SAMPLE = 'Мой пaроль от сaйта, лoгин и купить iPhone'
+const SAMPLE = 'Мой пaроль от сaйта, лoгин и купить iPhone c доставкой'
+
+const SCRIPT_ADJ = { cyrillic: 'русская', latin: 'латинская' } as const
+
+/** Код символа: единственное, чем двойники отличаются на вид. */
+const codePoint = (char: string) =>
+	`U+${(char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}`
+
+/** «латинская a (U+0061) → русская а (U+0430)» — иначе замена выглядит как «a → а». */
+function describeIssue(issue: ScriptIssue): string {
+	const from = `${SCRIPT_ADJ[issue.from]} «${issue.char}» (${codePoint(issue.char)})`
+	if (!issue.suggestion) return `${from}: пары в другом алфавите нет`
+	const to = issue.from === 'latin' ? 'cyrillic' : 'latin'
+	return `${from} → ${SCRIPT_ADJ[to]} «${issue.suggestion}» (${codePoint(issue.suggestion)})`
+}
+
+function describeWord(word: MixedWord): string {
+	if (word.ambiguous) {
+		return 'слово из двух алфавитов сразу. Похоже, так и задумано, автозамену не предлагаем'
+	}
+	const lead = word.whole
+		? word.dominant === 'cyrillic'
+			? 'целиком набрано латиницей среди русских слов'
+			: 'целиком набрано кириллицей среди латинских слов'
+		: word.dominant === 'cyrillic'
+			? 'русское слово'
+			: 'латинское слово'
+	return `${lead}: ${word.issues.map(describeIssue).join(', ')}`
+}
 
 export default function LatinCyrillicCheckerPage() {
 	const widget = getWidgetById('latin-cyrillic-checker')!
 
 	const [text, setText] = useState(SAMPLE)
 	const [copied, setCopied] = useState(false)
+	/** Сколько букв заменили последним исправлением; сбрасывается при правке текста. */
+	const [fixedCount, setFixedCount] = useState(0)
 
 	const result = useMemo(() => analyzeText(text), [text])
 
@@ -42,7 +77,15 @@ export default function LatinCyrillicCheckerPage() {
 		return parts
 	}, [text, result.issues])
 
-	const applyFix = () => setText(fixText(text, result.issues))
+	const applyFix = () => {
+		setText(fixText(text, result.issues))
+		setFixedCount(result.fixable)
+	}
+
+	const changeText = (value: string) => {
+		setText(value)
+		setFixedCount(0)
+	}
 
 	const copyResult = () => {
 		navigator.clipboard.writeText(text)
@@ -88,7 +131,7 @@ export default function LatinCyrillicCheckerPage() {
 						<Button
 							size='icon'
 							variant='ghost'
-							onClick={() => setText('')}
+							onClick={() => changeText('')}
 							disabled={!text}
 							title='Очистить'
 							className={toolIconButton}
@@ -100,7 +143,7 @@ export default function LatinCyrillicCheckerPage() {
 
 				<Textarea
 					value={text}
-					onChange={event => setText(event.target.value)}
+					onChange={event => changeText(event.target.value)}
 					placeholder='Вставьте текст для проверки'
 					spellCheck={false}
 					aria-label='Текст для проверки'
@@ -117,7 +160,9 @@ export default function LatinCyrillicCheckerPage() {
 							Чисто
 						</span>
 						<span className='mt-2 block text-sm text-muted-foreground'>
-							Слов, где смешаны кириллица и латиница, нет
+							{fixedCount > 0
+								? `Заменили ${fixedCount} ${pluralizeRu(fixedCount, ['букву', 'буквы', 'букв'])}. Текст можно копировать`
+								: 'Чужих букв не нашли: ни смешанных слов, ни предлогов из другого алфавита'}
 						</span>
 					</div>
 				) : (
@@ -139,6 +184,16 @@ export default function LatinCyrillicCheckerPage() {
 									'словах'
 								])}
 							</span>
+							{result.fixable > 0 && (
+								<Button
+									onClick={applyFix}
+									className='mt-5 cursor-pointer gap-2'
+								>
+									<Wand2 className='h-4 w-4' />
+									Заменить {result.fixable}{' '}
+									{pluralizeRu(result.fixable, ['букву', 'буквы', 'букв'])}
+								</Button>
+							)}
 						</div>
 
 						{/* Текст с подсветкой: показываем, где именно подмена. */}
@@ -147,7 +202,7 @@ export default function LatinCyrillicCheckerPage() {
 								part.bad ? (
 									<mark
 										key={index}
-										className='rounded-sm bg-destructive/20 px-0.5 text-destructive'
+										className='rounded-sm bg-red-500/25 px-0.5 font-bold text-red-700 underline decoration-2 underline-offset-2 dark:text-red-300'
 									>
 										{part.text}
 									</mark>
@@ -168,15 +223,7 @@ export default function LatinCyrillicCheckerPage() {
 											{word.word}
 										</span>
 										<span className='text-muted-foreground'>
-											{word.ambiguous
-												? 'слово из двух алфавитов сразу. Похоже, так и задумано, автозамену не предлагаем'
-												: `${word.dominant === 'cyrillic' ? 'русское' : 'латинское'} слово, ${word.issues
-														.map(issue =>
-															issue.suggestion
-																? `«${issue.char}» → «${issue.suggestion}»`
-																: `«${issue.char}»: замены нет`
-														)
-														.join(', ')}`}
+											{describeWord(word)}
 										</span>
 									</li>
 								))}
@@ -189,7 +236,7 @@ export default function LatinCyrillicCheckerPage() {
 					<span className='text-sm text-muted-foreground'>
 						{unfixable > 0
 							? `${unfixable} ${pluralizeRu(unfixable, ['букву', 'буквы', 'букв'])} автоматически заменить нельзя: пары в другом алфавите не существует`
-							: 'Слово считается подозрительным, только если в нём смешаны оба алфавита. «Купить iPhone» инструмент не тронет'}
+							: 'Ищем слова, где смешаны оба алфавита, и предлоги вроде латинской «c» среди русских слов. Целое английское слово, как в «купить iPhone», не трогаем'}
 					</span>
 				</div>
 			</Card>
