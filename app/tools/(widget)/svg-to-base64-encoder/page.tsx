@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useMemo, useState, useRef } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Copy, Check, Upload, Lightbulb, Trash2 } from 'lucide-react'
@@ -12,24 +12,24 @@ import {
 	toolToggleOption,
 	toolToggleTrack
 } from '@/lib/ui/tool-pill'
+import {
+	buildBase64DataUrl,
+	buildCss,
+	buildCssUrl,
+	buildTailwind,
+	decodeSvgInput,
+	encodeSvg,
+	hasSvgTag,
+	type Quotes
+} from '@/lib/svg-encoder'
 import { SvgEncoderSeo } from './SvgEncoderSeo'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
-export default function SVGEncoderPage() {
-	const widget = getWidgetById('svg-encoder')!
-	const [svgInput, setSvgInput] = useState('')
-	const [encodedResult, setEncodedResult] = useState('')
-	const [cssResult, setCssResult] = useState('')
-	const [tailwindResult, setTailwindResult] = useState('')
-	const [quotes, setQuotes] = useState<'single' | 'double'>('double')
-	const [backgroundColor, setBackgroundColor] = useState('white')
-	const [copiedField, setCopiedField] = useState<string | null>(null)
-	const [isDragging, setIsDragging] = useState(false)
-	const fileInputRef = useRef<HTMLInputElement>(null)
-
-	const exampleSvg = `<svg>
+// viewBox обязателен: без него браузер считает картинку размером 300×150,
+// и в предпросмотре круги жмутся в левый край мелким пятном.
+const EXAMPLE_SVG = `<svg viewBox="0 0 100 100">
   <circle r="50" cx="50" cy="50" fill="tomato"/>
   <circle r="41" cx="47" cy="50" fill="orange"/>
   <circle r="33" cx="48" cy="53" fill="gold"/>
@@ -38,80 +38,58 @@ export default function SVGEncoderPage() {
   <circle r="9" cx="55" cy="48" fill="teal"/>
 </svg>`
 
-	const symbols = /[\r\n%#()<>?[\\\]^`{|}]/g
+/** Текст ошибки разметки от браузера или null, если SVG разобрался. */
+function findSvgError(svg: string): string | null {
+	if (!hasSvgTag(svg))
+		return 'Здесь нет тега <svg>. Вставьте код SVG-картинки целиком.'
+	if (typeof DOMParser === 'undefined') return null
+	const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+	const error = doc.querySelector('parsererror')
+	if (!error) return null
+	// Chrome: «error on line 3 at column 7», Firefox: «Line Number 3, Column 7»
+	const place = (error.textContent ?? '').match(
+		/line(?: number)? (\d+)\D+?column (\d+)/i
+	)
+	return place
+		? `Ошибка в разметке: строка ${place[1]}, символ ${place[2]}. Картинка не покажется.`
+		: 'Ошибка в разметке, картинка не покажется. Проверьте, что все теги закрыты.'
+}
 
-	const getQuotesConfig = () => {
-		const double = '"'
-		const single = "'"
-		return {
-			level1: quotes === 'double' ? double : single,
-			level2: quotes === 'double' ? single : double
-		}
+export default function SVGEncoderPage() {
+	const widget = getWidgetById('svg-encoder')!
+	const [svgInput, setSvgInput] = useState('')
+	const [quotes, setQuotes] = useState<Quotes>('double')
+	const [backgroundColor, setBackgroundColor] = useState('white')
+	const [copiedField, setCopiedField] = useState<string | null>(null)
+	const [isDragging, setIsDragging] = useState(false)
+	const [fileError, setFileError] = useState<string | null>(null)
+	const [decodeError, setDecodeError] = useState(false)
+	const fileInputRef = useRef<HTMLInputElement>(null)
+
+	const hasInput = svgInput.trim() !== ''
+	const svgError = useMemo(
+		() => (hasInput ? findSvgError(svgInput) : null),
+		[svgInput, hasInput]
+	)
+	const encodedResult = hasInput ? encodeSvg(svgInput, quotes) : ''
+	const cssResult = hasInput ? buildCss(svgInput, quotes) : ''
+	const tailwindResult = hasInput ? buildTailwind(svgInput) : ''
+	const base64Result = hasInput ? buildBase64DataUrl(svgInput) : ''
+
+	const updateInput = (value: string) => {
+		setSvgInput(value)
+		setFileError(null)
+		setDecodeError(false)
 	}
 
-	const addNameSpace = (data: string) => {
-		const quotesConfig = getQuotesConfig()
-		if (data.indexOf('http://www.w3.org/2000/svg') < 0) {
-			data = data.replace(
-				/<svg/g,
-				`<svg xmlns=${quotesConfig.level2}http://www.w3.org/2000/svg${quotesConfig.level2}`
-			)
-		}
-		return data
-	}
-
-	const encodeSVG = (data: string, forceQuotes?: 'single' | 'double') => {
-		const quotesToUse = forceQuotes || quotes
-
-		// Use single quotes instead of double to avoid encoding
-		if (quotesToUse === 'double') {
-			data = data.replace(/"/g, "'")
-		} else {
-			data = data.replace(/'/g, '"')
-		}
-
-		data = data.replace(/>\s{1,}</g, '><')
-		data = data.replace(/\s{2,}/g, ' ')
-
-		return data.replace(symbols, encodeURIComponent)
-	}
-
-	const getResults = () => {
-		if (!svgInput) {
-			setEncodedResult('')
-			setCssResult('')
-			setTailwindResult('')
+	/** Правка экранированной строки: принимает и CSS целиком, и Base64. */
+	const handleEncodedChange = (value: string) => {
+		const decoded = decodeSvgInput(value)
+		if (decoded === null) {
+			setDecodeError(true)
 			return
 		}
-
-		const namespaced = addNameSpace(svgInput)
-		const encoded = encodeSVG(namespaced)
-		const quotesConfig = getQuotesConfig()
-
-		setEncodedResult(encoded)
-		const css = `background-image: url(${quotesConfig.level1}data:image/svg+xml,${encoded}${quotesConfig.level1});`
-		setCssResult(css)
-
-		// Generate Tailwind result - inline style
-		// For Tailwind, we need to ensure double quotes in SVG to avoid conflicts with single quotes in arbitrary value
-		const namespacedForTailwind = addNameSpace(svgInput).replace(/'/g, '"')
-		const encodedForTailwind = encodeSVG(namespacedForTailwind, 'double')
-		const tailwind = `bg-[url('data:image/svg+xml,${encodedForTailwind}')]`
-		setTailwindResult(tailwind)
-	}
-
-	const handleEncodedChange = (value: string) => {
-		const cleaned = value
-			.trim()
-			.replace(/background-image:\s{0,}url\(/, '')
-			.replace(/["']{0,}data:image\/svg\+xml,/, '')
-			.replace(/["']\);{0,}$/, '')
-
-		try {
-			setSvgInput(decodeURIComponent(cleaned))
-		} catch (e) {
-			// Invalid encoded value
-		}
+		updateInput(decoded)
 	}
 
 	const copyToClipboard = async (text: string, field: string) => {
@@ -144,23 +122,22 @@ export default function SVGEncoderPage() {
 	const readSvgFile = (file?: File) => {
 		if (!file) return
 
-		if (file.type !== 'image/svg+xml' && !file.name.endsWith('.svg')) {
-			setSvgInput('')
+		if (file.type !== 'image/svg+xml' && !/\.svg$/i.test(file.name)) {
+			setFileError(
+				`«${file.name}» не SVG. Нужен файл .svg, растровые PNG и JPG этот кодировщик не принимает.`
+			)
 			return
 		}
 
 		const reader = new FileReader()
-		reader.onload = event => setSvgInput(event.target?.result as string)
+		reader.onload = event => updateInput(event.target?.result as string)
 		reader.readAsText(file)
 	}
 
 	const handleFileInput = (event: React.ChangeEvent<HTMLInputElement>) => {
 		readSvgFile(event.target.files?.[0])
+		event.target.value = ''
 	}
-
-	useEffect(() => {
-		getResults()
-	}, [svgInput, quotes])
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
@@ -168,16 +145,16 @@ export default function SVGEncoderPage() {
 				{/* Верхняя полоса: чем заполнить инструмент. */}
 				<div className={toolBar}>
 					<span className='text-sm text-muted-foreground'>
-						{svgInput
-							? `${svgInput.length} символов`
-							: 'Вставьте SVG или перетащите файл'}
+						{hasInput
+							? `SVG: ${svgInput.length} симв. → в CSS: ${encodedResult.length}, в Base64: ${base64Result.length - 'data:image/svg+xml;base64,'.length}`
+							: 'Вставьте код SVG или перетащите .svg-файл'}
 					</span>
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
 						<Button
 							size='sm'
 							variant='ghost'
-							onClick={() => setSvgInput(exampleSvg)}
+							onClick={() => updateInput(EXAMPLE_SVG)}
 							title='Подставить пример'
 							className='cursor-pointer gap-1.5 text-muted-foreground hover:bg-muted hover:text-foreground'
 						>
@@ -204,7 +181,7 @@ export default function SVGEncoderPage() {
 						<Button
 							size='icon'
 							variant='ghost'
-							onClick={() => setSvgInput('')}
+							onClick={() => updateInput('')}
 							disabled={!svgInput}
 							title='Очистить'
 							className={toolIconButton}
@@ -227,9 +204,11 @@ export default function SVGEncoderPage() {
 				>
 					<textarea
 						value={svgInput}
-						onChange={e => setSvgInput(e.target.value)}
+						onChange={e => updateInput(e.target.value)}
 						aria-label='Код SVG'
-						placeholder='<svg>…</svg>'
+						placeholder={
+							'<svg viewBox="0 0 24 24">…</svg>\n\nВставьте код, перетащите файл\nили нажмите «Пример»'
+						}
 						spellCheck={false}
 						className='min-h-[16rem] resize-none bg-transparent px-5 py-6 font-mono text-sm focus:outline-none sm:px-6 lg:border-r'
 					/>
@@ -238,15 +217,18 @@ export default function SVGEncoderPage() {
 						className='flex min-h-[16rem] items-center justify-center border-t p-6 lg:border-t-0'
 						style={{ backgroundColor }}
 					>
-						{svgInput ? (
+						{fileError || (hasInput && svgError) ? (
+							<p
+								role='alert'
+								className='max-w-xs rounded-md bg-background/90 px-3 py-2 text-center text-sm text-destructive'
+							>
+								{fileError ?? svgError}
+							</p>
+						) : hasInput ? (
 							<div
 								className='h-40 w-40'
 								style={{
-									backgroundImage: cssResult
-										? cssResult
-												.replace('background-image: ', '')
-												.replace(';', '')
-										: '',
+									backgroundImage: buildCssUrl(svgInput, quotes),
 									backgroundRepeat: 'no-repeat',
 									backgroundPosition: 'center',
 									backgroundSize: 'contain'
@@ -320,7 +302,9 @@ export default function SVGEncoderPage() {
 						{
 							key: 'encoded',
 							title: 'Кодированный SVG',
-							hint: 'можно править прямо здесь, вся строка пересоберётся',
+							hint: decodeError
+								? 'не получилось раскодировать, проверьте строку'
+								: 'сюда можно вставить готовую строку из CSS, SVG восстановится',
 							value: encodedResult,
 							onChange: handleEncodedChange
 						},
@@ -335,6 +319,12 @@ export default function SVGEncoderPage() {
 							title: 'Tailwind',
 							hint: 'произвольное значение в квадратных скобках',
 							value: tailwindResult
+						},
+						{
+							key: 'base64',
+							title: 'Base64',
+							hint: 'на треть длиннее, для src у <img> и мест, где экранирование не проходит',
+							value: base64Result
 						}
 					].map(pane => (
 						<div key={pane.key} className='bg-background px-5 py-4 sm:px-6'>

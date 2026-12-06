@@ -81,14 +81,15 @@ export const toolWidgets: Widget[] = [
 		// почти не ищут. «svg в base64» — всего 39 и вдобавок вводит в
 		// заблуждение: тул кодирует URL-экранированием, а не в Base64.
 		metaTitle: 'SVG в CSS: кодировщик для background-image',
-		updatedAt: '2026-08-03',
-		description: 'Кодирует SVG в data URL для CSS-свойства background-image',
+		updatedAt: '2026-12-07',
+		description:
+			'Кодирует SVG в data URL для background-image: строка CSS, класс Tailwind и вариант в Base64',
 		useCase: 'Вставить SVG-фон прямо в CSS, без отдельного файла',
 		recommendedTools: ['qr-generator', 'color-converter', 'youtube-thumbnail'],
 		difficulty: 'beginner',
 		tags: ['svg', 'encoder', 'base64', 'css', 'background'],
 		metaDescription:
-			'Кодировщик SVG в CSS. Переводит SVG-изображения в data URL для фоновых картинок в CSS.',
+			'Вставьте SVG и получите готовую строку для background-image, класс Tailwind и data URL в Base64. Работает в браузере, файл никуда не отправляется.',
 		faqs: [
 			{
 				question: 'Что такое кодирование SVG?',
@@ -108,7 +109,12 @@ export const toolWidgets: Widget[] = [
 			{
 				question: 'URL-кодирование лучше Base64 для SVG?',
 				answer:
-					'Да. URL-кодирование SVG примерно на 30% компактнее Base64: экранируются только специальные символы, код остаётся читаемым.'
+					'Для CSS обычно да. Base64 удлиняет данные на треть, а экранирование трогает только угловые скобки, решётки и ещё несколько символов, и код остаётся читаемым. Base64 инструмент тоже выдаёт: он нужен, если строку потом обрабатывает что-то, что ломается на экранированных символах.'
+			},
+			{
+				question: 'Почему картинка не видна в CSS?',
+				answer:
+					'Чаще всего у корневого тега нет viewBox или размеров. Без них браузер считает картинку размером 300×150, и с background-size она выглядит мелкой и сдвинутой. Ещё одна причина в отсутствии xmlns, но его инструмент добавляет сам.'
 			},
 			{
 				question: 'Как оптимизировать SVG перед кодированием?',
