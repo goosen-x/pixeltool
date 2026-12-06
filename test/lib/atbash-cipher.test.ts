@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
 	ATBASH_ALPHABETS,
+	atbashLetters,
 	atbashTransform,
 	detectAlphabet,
 	hasForeignLetters
@@ -74,5 +75,41 @@ describe('вспомогательные функции определения �
 	it('hasForeignLetters находит буквы не из выбранного алфавита', () => {
 		expect(hasForeignLetters('hello мир', 'latin')).toBe(true)
 		expect(hasForeignLetters('hello world', 'latin')).toBe(false)
+	})
+})
+
+describe('атбаш: алфавит без Ё (32 буквы)', () => {
+	const noYo = { withYo: false }
+
+	it('убирает Ё из алфавита только для кириллицы', () => {
+		expect(atbashLetters('cyrillic', noYo)).toHaveLength(32)
+		expect(atbashLetters('cyrillic', noYo)).not.toContain('Ё')
+		expect(atbashLetters('latin', noYo)).toHaveLength(26)
+	})
+
+	it('пары до Е совпадают, после Е сдвигаются на одну', () => {
+		expect(atbashTransform('АБВГДЕ', 'cyrillic', noYo)).toBe('ЯЮЭЬЫЪ')
+		expect(atbashTransform('ЖЗИ', 'cyrillic', noYo)).toBe('ЩШЧ')
+		expect(atbashTransform('ЖЗИ', 'cyrillic')).toBe('ШЧЦ')
+	})
+
+	it('средней буквы нет: П и Р меняются местами', () => {
+		expect(atbashTransform('П', 'cyrillic', noYo)).toBe('Р')
+		expect(atbashTransform('Р', 'cyrillic', noYo)).toBe('П')
+	})
+
+	it('«зима» даёт «шчуя», а с Ё «чцтя»', () => {
+		expect(atbashTransform('зима', 'cyrillic', noYo)).toBe('шчуя')
+		expect(atbashTransform('зима', 'cyrillic')).toBe('чцтя')
+	})
+
+	it('Ё шифруется как Е с сохранением регистра', () => {
+		expect(atbashTransform('Ёж ёлка', 'cyrillic', noYo)).toBe('Ъщ ъфхя')
+	})
+
+	it('самообратен на тексте без Ё', () => {
+		const original = 'Встречаемся у старого дуба в семь'
+		const once = atbashTransform(original, 'cyrillic', noYo)
+		expect(atbashTransform(once, 'cyrillic', noYo)).toBe(original)
 	})
 })

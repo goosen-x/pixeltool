@@ -9,6 +9,7 @@ import {
 	toolBar,
 	toolFooterBar,
 	toolIconButton,
+	toolPill,
 	toolToggleOption,
 	toolToggleTrack
 } from '@/lib/ui/tool-pill'
@@ -16,8 +17,8 @@ import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { AtbashDiagram } from '@/components/tools/AtbashDiagram'
 import {
-	ATBASH_ALPHABETS,
 	type AtbashAlphabet,
+	atbashLetters,
 	atbashTransform,
 	detectAlphabet,
 	hasForeignLetters
@@ -35,23 +36,28 @@ export default function AtbashCipherPage() {
 	const [alphabet, setAlphabet] = useState<AtbashAlphabet>('cyrillic')
 	const [input, setInput] = useState('')
 	const [copied, setCopied] = useState(false)
+	// Русский алфавит с Ё (33 буквы) или без (32): в учебниках и задачниках
+	// шифры часто считают без Ё, и тогда пары после Е съезжают на одну
+	const [withYo, setWithYo] = useState(true)
 
-	const letters = useMemo(() => [...ATBASH_ALPHABETS[alphabet]], [alphabet])
+	const alphabetLetters = atbashLetters(alphabet, { withYo })
+	const letters = useMemo(() => [...alphabetLetters], [alphabetLetters])
 	const result = useMemo(
-		() => atbashTransform(input, alphabet),
-		[input, alphabet]
+		() => atbashTransform(input, alphabet, { withYo }),
+		[input, alphabet, withYo]
 	)
 
 	// Последняя набранная буква подсвечивается в диаграмме вместе со своей
 	// зеркальной парой — так связь между текстом и заменой видна во время набора
 	const highlight = useMemo(() => {
 		for (let index = input.length - 1; index >= 0; index--) {
-			if (letters.includes(input[index].toUpperCase())) {
-				return input[index]
-			}
+			// Без Ё набранная Ё шифруется как Е, её и подсвечиваем
+			const char =
+				!withYo && /[Ёё]/.test(input[index]) ? 'Е' : input[index]
+			if (letters.includes(char.toUpperCase())) return char
 		}
 		return null
-	}, [input, letters])
+	}, [input, letters, withYo])
 
 	const foreign = input ? hasForeignLetters(input, alphabet) : false
 	const otherAlphabet: AtbashAlphabet =
@@ -163,6 +169,18 @@ export default function AtbashCipherPage() {
 							</button>
 						))}
 					</div>
+
+					{alphabet === 'cyrillic' && (
+						<button
+							type='button'
+							onClick={() => setWithYo(value => !value)}
+							aria-pressed={!withYo}
+							className={toolPill(!withYo)}
+							title='Алфавит из 32 букв: Ё считается буквой Е. Включите, если в задаче алфавит без Ё'
+						>
+							без Ё
+						</button>
+					)}
 
 					{foreign && (
 						<button
