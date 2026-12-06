@@ -277,7 +277,7 @@ export default function TextCaseConverterPage() {
 				</div>
 
 				<div className='grid gap-px bg-border sm:grid-cols-2'>
-					{sortedCases.map(([caseType]) => {
+					{sortedCases.map(([caseType, config]) => {
 						const result = convertCase(input, caseType as CaseType)
 						const isFavorite = favorites.has(caseType as CaseType)
 
@@ -293,10 +293,24 @@ export default function TextCaseConverterPage() {
 									title='Скопировать'
 									className='min-w-0 flex-1 cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 								>
-									<span className='block font-mono text-xs text-muted-foreground'>
-										{caseType}
+									{/* Подписи были только английскими (uppercase, sentence),
+									    а приходят сюда за «текстом заглавными буквами». */}
+									<span className='flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground'>
+										<span className='font-medium text-foreground/80'>
+											{config.label}
+										</span>
+										{config.label !== caseType && (
+											<span className='font-mono opacity-70'>{caseType}</span>
+										)}
 									</span>
-									<span className='mt-0.5 block font-mono text-sm break-all'>
+									<span
+										className={cn(
+											'mt-0.5 block text-sm whitespace-pre-wrap',
+											config.category === 'programming'
+												? 'font-mono break-all'
+												: 'break-words'
+										)}
+									>
 										{result || (
 											<span className='text-muted-foreground/60'>—</span>
 										)}
@@ -313,7 +327,7 @@ export default function TextCaseConverterPage() {
 											toolIconButton,
 											'h-7 w-7',
 											!isFavorite &&
-												'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+												'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-60'
 										)}
 									>
 										<Star
