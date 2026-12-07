@@ -99,22 +99,27 @@ export function buildPageName(
  * ругаться на каждое промежуточное состояние ввода нельзя.
  */
 export function parsePageRange(input: string, totalPages: number): number[] {
-	const trimmed = input.trim()
-	if (!trimmed) return range(1, totalPages)
+	// Тире приводим к дефису: телефон и Word подменяют «-» на «–» или «—»,
+	// а пробелы вокруг тире убираем, чтобы «1 - 3» не распалось на три куска.
+	const normalized = input.replace(/\s*[-\u2010-\u2015\u2212]\s*/g, '-').trim()
+	if (!normalized) return range(1, totalPages)
 
 	const selected = new Set<number>()
 
-	for (const part of trimmed.split(',')) {
-		const chunk = part.trim()
+	// Разделителем считается запятая, точка с запятой или пробел: «1 3 5»
+	// пишут не реже, чем «1, 3, 5».
+	for (const chunk of normalized.split(/[,;\s]+/)) {
 		if (!chunk) continue
 
-		const match = chunk.match(/^(\d+)?\s*-\s*(\d+)?$/)
+		const match = chunk.match(/^(\d+)?-(\d+)?$/)
 		if (match) {
 			const from = match[1] ? Number(match[1]) : 1
 			const to = match[2] ? Number(match[2]) : totalPages
-			for (const page of range(Math.min(from, to), Math.max(from, to))) {
-				if (page >= 1 && page <= totalPages) selected.add(page)
-			}
+			// Границы зажимаются до перебора: «1-9999999999» иначе гонял бы
+			// цикл на миллиарды шагов и вешал вкладку прямо во время набора.
+			const low = Math.max(1, Math.min(from, to))
+			const high = Math.min(totalPages, Math.max(from, to))
+			for (const page of range(low, high)) selected.add(page)
 			continue
 		}
 
@@ -125,6 +130,30 @@ export function parsePageRange(input: string, totalPages: number): number[] {
 	}
 
 	return [...selected].sort((a, b) => a - b)
+}
+
+/**
+ * Предел площади холста. Safari на iPhone и iPad не создаёт canvas больше
+ * 16 777 216 пикселей (4096×4096) и ошибки не бросает: страница выходит
+ * пустой. Лист A3 на 300 dpi это 3508×4961, около 17,4 млн, уже за пределом.
+ */
+export const MAX_CANVAS_PIXELS = 16_777_216
+
+/**
+ * Масштаб, при котором страница размером width×height пунктов укладывается
+ * в предел площади холста. Если укладывается и так, масштаб не меняется.
+ */
+export function limitScaleByArea(
+	width: number,
+	height: number,
+	scale: number,
+	maxPixels = MAX_CANVAS_PIXELS
+): number {
+	const area = width * scale * height * scale
+	if (area <= maxPixels) return scale
+	// Небольшой запас: размеры холста округляются, и ровно предельный
+	// масштаб мог бы перевалить через границу на пару пикселей.
+	return Math.sqrt(maxPixels / (width * height)) * 0.999
 }
 
 function range(from: number, to: number): number[] {

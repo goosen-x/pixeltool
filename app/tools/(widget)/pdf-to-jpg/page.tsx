@@ -23,6 +23,7 @@ import {
 	buildOutputName,
 	buildPageName,
 	checkPdfFile,
+	limitScaleByArea,
 	parsePageRange
 } from '@/lib/tools/pdf'
 import {
@@ -71,6 +72,10 @@ export default function PdfToJpgPage() {
 		total: 0
 	})
 	const [error, setError] = useState<string | null>(null)
+	// Итог последней выгрузки. Скачивание браузер показывает где-то сбоку,
+	// а то и молча кладёт файл в «Загрузки», и без строчки здесь непонятно,
+	// сработала ли кнопка.
+	const [result, setResult] = useState<string | null>(null)
 
 	const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -90,6 +95,7 @@ export default function PdfToJpgPage() {
 		}
 
 		setError(null)
+		setResult(null)
 		setStatus('reading')
 		setFile(chosen)
 		setPagesInput('')
@@ -136,6 +142,7 @@ export default function PdfToJpgPage() {
 		setTotalPages(0)
 		setPagesInput('')
 		setError(null)
+		setResult(null)
 		setPreviewUrl(current => {
 			if (current) URL.revokeObjectURL(current)
 			return null
@@ -148,17 +155,26 @@ export default function PdfToJpgPage() {
 		if (!file || !bytes || selectedPages.length === 0) return
 
 		setError(null)
+		setResult(null)
 		setStatus('exporting')
 		setProgress({ done: 0, total: selectedPages.length })
 
-		const pdf = await openPdf(bytes)
+		let pdf: Awaited<ReturnType<typeof openPdf>> | null = null
+		let shrunk = 0
 
 		try {
+			// Открытие тоже внутри try: если оно упадёт, кнопка не должна
+			// остаться с вечным спиннером.
+			pdf = await openPdf(bytes)
 			const rendered: { name: string; blob: Blob }[] = []
 
 			for (const [index, pageNumber] of selectedPages.entries()) {
 				const page = await pdf.getPage(pageNumber)
-				const canvas = await renderPageToCanvas(page, scaleForDpi(dpi))
+				const base = page.getViewport({ scale: 1 })
+				const wanted = scaleForDpi(dpi)
+				const scale = limitScaleByArea(base.width, base.height, wanted)
+				if (scale < wanted) shrunk += 1
+				const canvas = await renderPageToCanvas(page, scale)
 
 				try {
 					// PNG не знает про качество — параметр canvas молча игнорирует.
@@ -180,8 +196,18 @@ export default function PdfToJpgPage() {
 				setProgress({ done: index + 1, total: selectedPages.length })
 			}
 
+			const kind = EXTENSIONS[format].toUpperCase()
+			// Такое бывает с листами крупнее A4 на 300 dpi: молча отдать их
+			// в меньшем разрешении было бы нечестно.
+			const note = shrunk
+				? `. Листов крупнее предела браузера: ${shrunk}, их разрешение снижено до 16 млн пикселей`
+				: ''
+
 			if (rendered.length === 1) {
 				downloadBlob(rendered[0].blob, rendered[0].name)
+				setResult(
+					`Скачана картинка ${kind}, ${formatBytes(rendered[0].blob.size)}${note}`
+				)
 			} else {
 				// jszip грузится только здесь: он нужен ровно в момент выгрузки
 				// нескольких страниц и не должен весить в бандле у всех остальных.
@@ -196,11 +222,18 @@ export default function PdfToJpgPage() {
 					compression: 'STORE'
 				})
 				downloadBlob(archive, buildOutputName([file.name], 'pages', 'zip'))
+				setResult(
+					`Скачан zip-архив: ${rendered.length} ${pluralizeRu(rendered.length, ['картинка', 'картинки', 'картинок'])} ${kind}, ${formatBytes(archive.size)}${note}`
+				)
 			}
 		} catch {
-			setError('Не удалось сохранить страницы')
+			setError(
+				dpi === 300 && selectedPages.length > 1
+					? 'Не удалось сохранить страницы: браузеру, скорее всего, не хватило памяти. Выберите 150 dpi или меньше страниц за раз'
+					: 'Не удалось сохранить страницы. Попробуйте меньше страниц за раз или плотность пониже'
+			)
 		} finally {
-			await closePdf(pdf)
+			if (pdf) await closePdf(pdf).catch(() => {})
 			setStatus('idle')
 		}
 	}
@@ -245,6 +278,7 @@ export default function PdfToJpgPage() {
 							size='icon'
 							variant='ghost'
 							onClick={() => fileInputRef.current?.click()}
+							disabled={status !== 'idle'}
 							title={file ? 'Выбрать другой файл' : 'Загрузить PDF'}
 							className={toolIconButton}
 						>
@@ -254,7 +288,7 @@ export default function PdfToJpgPage() {
 							size='icon'
 							variant='ghost'
 							onClick={reset}
-							disabled={!file}
+							disabled={!file || status !== 'idle'}
 							title='Очистить'
 							className={toolIconButton}
 						>
@@ -315,6 +349,15 @@ export default function PdfToJpgPage() {
 				{error && (
 					<p className='border-t px-5 py-3 text-sm text-destructive sm:px-6'>
 						{error}
+					</p>
+				)}
+
+				{result && !error && (
+					<p
+						role='status'
+						className='border-t px-5 py-3 text-sm text-muted-foreground sm:px-6'
+					>
+						{result}
 					</p>
 				)}
 

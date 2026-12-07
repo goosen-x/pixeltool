@@ -4,6 +4,8 @@ import {
 	buildPageName,
 	checkPdfFile,
 	parsePageRange,
+	limitScaleByArea,
+	MAX_CANVAS_PIXELS,
 	stripExtension,
 	MAX_PDF_BYTES
 } from '@/lib/tools/pdf'
@@ -142,5 +144,38 @@ describe('parsePageRange', () => {
 
 	it('нулевая страница не проходит', () => {
 		expect(parsePageRange('0, 1', 3)).toEqual([1])
+	})
+
+	it('огромный номер в диапазоне не вешает разбор', () => {
+		const started = Date.now()
+		expect(parsePageRange('2-99999999999', 4)).toEqual([2, 3, 4])
+		expect(parsePageRange('1-99999999999, 3', 4)).toEqual([1, 2, 3, 4])
+		expect(Date.now() - started).toBeLessThan(100)
+	})
+
+	it('понимает длинное тире и пробелы вокруг него', () => {
+		expect(parsePageRange('1–3, 5 — 6', 10)).toEqual([1, 2, 3, 5, 6])
+		expect(parsePageRange('2 - 4', 10)).toEqual([2, 3, 4])
+	})
+
+	it('номера через пробел или точку с запятой', () => {
+		expect(parsePageRange('1 3 5', 10)).toEqual([1, 3, 5])
+		expect(parsePageRange('1; 4-5', 10)).toEqual([1, 4, 5])
+	})
+})
+
+describe('limitScaleByArea', () => {
+	it('A4 на 300 dpi укладывается и масштаб не меняется', () => {
+		expect(limitScaleByArea(595.28, 841.89, 300 / 72)).toBe(300 / 72)
+	})
+
+	it('A3 на 300 dpi ужимается под предел площади', () => {
+		const scale = limitScaleByArea(841.89, 1190.55, 300 / 72)
+		expect(scale).toBeLessThan(300 / 72)
+		const pixels =
+			Math.floor(841.89 * scale) * Math.floor(1190.55 * scale)
+		expect(pixels).toBeLessThanOrEqual(MAX_CANVAS_PIXELS)
+		// Ужимается ровно до предела, а не вдвое.
+		expect(pixels).toBeGreaterThan(MAX_CANVAS_PIXELS * 0.99)
 	})
 })
