@@ -35,6 +35,7 @@ const DPI_OPTIONS = [96, 150, 300]
 interface Result {
 	blob: Blob
 	pageCount: number
+	rasterizedPages: number
 	mode: CompressMode
 }
 
@@ -112,9 +113,11 @@ export default function CompressPdfPage() {
 					type: 'application/pdf'
 				}),
 				pageCount: compressed.pageCount,
+				rasterizedPages: compressed.rasterizedPages,
 				mode
 			})
 		} catch (cause) {
+			// compressPdf уже переводит ошибки библиотек на русский.
 			setError(
 				cause instanceof Error && cause.name !== 'AbortError'
 					? cause.message
@@ -129,7 +132,8 @@ export default function CompressPdfPage() {
 		file && result
 			? Math.max(0, percentSaved(file.size, result.blob.size))
 			: null
-	const grew = Boolean(file && result && result.blob.size >= file.size)
+	// Выигрыш меньше процента — это «не уменьшился», а не «−0%».
+	const grew = saved !== null && saved < 1
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
@@ -161,7 +165,7 @@ export default function CompressPdfPage() {
 					<span className='text-sm text-muted-foreground'>
 						{mode === 'lossless'
 							? 'текст, поиск и выделение сохраняются'
-							: 'страницы станут картинками, поиск по тексту пропадёт'}
+							: 'сканы и фото станут картинками, текстовые страницы останутся текстом'}
 					</span>
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
@@ -223,8 +227,10 @@ export default function CompressPdfPage() {
 									{grew ? (
 										<span className='max-w-xs text-center text-sm text-muted-foreground'>
 											{result.mode === 'raster'
-												? 'Стало тяжелее: на страницах текст, а не сканы, и картинка такой страницы весит больше самого текста. Здесь поможет бережный режим.'
-												: 'Меньше не стало: документ уже оптимизирован'}
+												? result.rasterizedPages === 0
+													? 'Меньше не стало: в документе текст, а он и так весит мало. Сжимать здесь нечего.'
+													: 'Меньше не стало: документ уже сжат. Попробуйте плотность 96 dpi или качество пониже.'
+												: 'Меньше не стало: бережный режим не трогает картинки, а вес обычно в них. Попробуйте «Сильно».'}
 										</span>
 									) : (
 										<span className='text-sm font-medium text-green-600 dark:text-green-400'>
@@ -238,8 +244,12 @@ export default function CompressPdfPage() {
 											'страницы',
 											'страниц'
 										])}
-										{result.mode === 'raster' && ' · текстовый слой удалён'}
 									</span>
+									{result.mode === 'raster' && (
+										<span className='max-w-xs text-center text-xs text-muted-foreground'>
+											{rasterNote(result.rasterizedPages, result.pageCount)}
+										</span>
+									)}
 									<Button
 										onClick={() =>
 											downloadBlob(
@@ -247,10 +257,11 @@ export default function CompressPdfPage() {
 												buildOutputName([file.name], 'compressed')
 											)
 										}
+										variant={grew ? 'outline' : 'default'}
 										className='mt-1 cursor-pointer gap-2'
 									>
 										<Download className='h-4 w-4' />
-										Скачать
+										{grew ? 'Скачать всё равно' : 'Скачать'}
 									</Button>
 								</>
 							) : (
@@ -344,4 +355,19 @@ export default function CompressPdfPage() {
 			<CompressPdfSeo />
 		</WidgetSEOWrapper>
 	)
+}
+
+/** Подпись о текстовом слое: сколько страниц стали картинками. */
+function rasterNote(rasterized: number, total: number): string {
+	if (rasterized === 0) {
+		return 'Все страницы остались текстом: картинками они вышли бы тяжелее'
+	}
+	if (rasterized === total) {
+		return 'Все страницы стали картинками, поиск и выделение текста в них не работают'
+	}
+	return `Картинками стали ${rasterized} из ${total} ${pluralizeRu(total, [
+		'страницы',
+		'страниц',
+		'страниц'
+	])}, на остальных текст на месте`
 }
