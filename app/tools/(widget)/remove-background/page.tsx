@@ -1,7 +1,14 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Check, Download, Scissors, Trash2, Upload } from 'lucide-react'
+import {
+	Check,
+	Download,
+	RotateCcw,
+	Scissors,
+	Trash2,
+	Upload
+} from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { toolBar, toolIconButton } from '@/lib/ui/tool-pill'
@@ -12,6 +19,8 @@ import { cn } from '@/lib/utils'
 import { RemoveBackgroundSeo } from './RemoveBackgroundSeo'
 import { BeforeAfterSlider } from './BeforeAfterSlider'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+import { downloadPercent, MODEL_PROXY_PATH } from './model-source'
+import { describeError, type ProcessingError } from './errors'
 
 type Status = 'idle' | 'processing' | 'done' | 'error'
 
@@ -28,11 +37,9 @@ export default function RemoveBackgroundPage() {
 	const [status, setStatus] = useState<Status>('idle')
 	const [sourceUrl, setSourceUrl] = useState<string | null>(null)
 	const [resultUrl, setResultUrl] = useState<string | null>(null)
-	const [errorMessage, setErrorMessage] = useState<string | null>(null)
-	const [progress, setProgress] = useState<{
-		current: number
-		total: number
-	} | null>(null)
+	const [error, setError] = useState<ProcessingError | null>(null)
+	const [previewFailed, setPreviewFailed] = useState(false)
+	const [progressPercent, setProgressPercent] = useState<number | null>(null)
 	const [modelReady, setModelReady] = useState(false)
 
 	useEffect(() => {
@@ -57,8 +64,9 @@ export default function RemoveBackgroundPage() {
 	const selectFile = (file: File) => {
 		sourceFileRef.current = file
 		setSourceUrl(URL.createObjectURL(file))
+		setPreviewFailed(false)
 		setResultUrl(null)
-		setErrorMessage(null)
+		setError(null)
 		// Обработка стартует сразу — лишний клик по отдельной кнопке «Убрать
 		// фон» ничего не решал, результат детерминирован от файла.
 		void processFile(file)
@@ -73,9 +81,9 @@ export default function RemoveBackgroundPage() {
 
 	const processFile = async (file: File) => {
 		setStatus('processing')
-		setErrorMessage(null)
+		setError(null)
 		progressByKey.current = new Map()
-		setProgress(null)
+		setProgressPercent(null)
 
 		try {
 			const { removeBackground } = await import('@imgly/background-removal')
@@ -89,15 +97,15 @@ export default function RemoveBackgroundPage() {
 				// int8). isnet_fp16 (~80 МБ) и isnet (~170 МБ) точнее, но тяжелее
 				// скачивать на мобильном — не оправдано для первой версии.
 				model: 'isnet_quint8',
+				// Через наш сервер, а не staticimgly.com: из России без VPN
+				// Cloudflare-CDN обрывает загрузку (см. model-source.ts).
+				publicPath: new URL(MODEL_PROXY_PATH, window.location.origin).href,
 				progress: (key: string, current: number, total: number) => {
+					// Кроме fetch:* библиотека шлёт этапы compute:* (0..4 из 4),
+					// к скачиванию они отношения не имеют.
+					if (!key.startsWith('fetch:')) return
 					progressByKey.current.set(key, { current, total })
-					let sumCurrent = 0
-					let sumTotal = 0
-					for (const value of progressByKey.current.values()) {
-						sumCurrent += value.current
-						sumTotal += value.total
-					}
-					setProgress({ current: sumCurrent, total: sumTotal })
+					setProgressPercent(downloadPercent(progressByKey.current.values()))
 				}
 			})
 
@@ -105,11 +113,9 @@ export default function RemoveBackgroundPage() {
 			setStatus('done')
 			localStorage.setItem(MODEL_READY_KEY, 'true')
 			setModelReady(true)
-		} catch (error) {
-			console.error(error)
-			setErrorMessage(
-				'Не получилось обработать фото. Попробуйте другой файл или обновите страницу.'
-			)
+		} catch (caught) {
+			console.error(caught)
+			setError(describeError(caught, file))
 			setStatus('error')
 		}
 	}
@@ -127,15 +133,20 @@ export default function RemoveBackgroundPage() {
 		setSourceUrl(null)
 		setResultUrl(null)
 		setStatus('idle')
-		setErrorMessage(null)
-		setProgress(null)
+		setError(null)
+		setProgressPercent(null)
 		if (fileInputRef.current) fileInputRef.current.value = ''
 	}
 
-	const progressPercent =
-		progress && progress.total > 0
-			? Math.min(100, Math.round((progress.current / progress.total) * 100))
-			: null
+	const retry = () => {
+		if (sourceFileRef.current) void processFile(sourceFileRef.current)
+	}
+
+	// Пока модель не скачана, честно пишем «загружаем», даже до первого
+	// колбэка progress: он приходит только после целого 4-мегабайтного куска,
+	// и раньше человек минуту смотрел на «Убираем фон…» без полосы.
+	const downloading =
+		!modelReady && (progressPercent === null || progressPercent < 100)
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
@@ -154,7 +165,7 @@ export default function RemoveBackgroundPage() {
 						</span>
 					) : (
 						<span className='inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground'>
-							Модель ещё не скачана (~40 МБ)
+							Первый запуск скачает модель (~55 МБ)
 						</span>
 					)}
 
@@ -217,23 +228,28 @@ export default function RemoveBackgroundPage() {
 								{/* modelReady — уже видели успешный прогон на этом устройстве:
 								    даже если колбэк progress ещё раз тикнет (читает из кэша),
 								    не пишем «загружаем модель» — это будет неправдой. */}
-								{!modelReady && progressPercent !== null
-									? `Загружаем модель… ${progressPercent}%`
+								{downloading
+									? `Загружаем модель… ${progressPercent ?? 0}%`
 									: 'Убираем фон…'}
 							</p>
-							{!modelReady && progressPercent !== null && (
-								<div className='h-1.5 w-full overflow-hidden rounded-full bg-muted'>
-									<div
-										className='h-full bg-primary transition-all'
-										style={{ width: `${progressPercent}%` }}
-									/>
-								</div>
+							{downloading && (
+								<>
+									<div className='h-1.5 w-full overflow-hidden rounded-full bg-muted'>
+										<div
+											className='h-full bg-primary transition-all'
+											style={{ width: `${progressPercent ?? 0}%` }}
+										/>
+									</div>
+									<p className='text-xs text-muted-foreground'>
+										Только в первый раз, дальше модель берётся из кэша браузера
+									</p>
+								</>
 							)}
 						</div>
 					</div>
 				) : (
 					<div className='flex flex-col items-center gap-4 px-5 py-6 sm:px-6'>
-						{sourceUrl ? (
+						{sourceUrl && !previewFailed ? (
 							<button
 								type='button'
 								onClick={() => fileInputRef.current?.click()}
@@ -245,6 +261,7 @@ export default function RemoveBackgroundPage() {
 									src={sourceUrl}
 									alt='Исходное фото'
 									className='max-h-80 w-auto rounded-xl border object-contain'
+									onError={() => setPreviewFailed(true)}
 								/>
 							</button>
 						) : (
@@ -263,8 +280,23 @@ export default function RemoveBackgroundPage() {
 							</button>
 						)}
 
-						{errorMessage && (
-							<p className='text-sm text-destructive'>{errorMessage}</p>
+						{error && (
+							<div className='flex flex-col items-center gap-3 text-center'>
+								<p className='max-w-md text-sm text-destructive'>
+									{error.text}
+								</p>
+								{error.canRetry && (
+									<Button
+										variant='outline'
+										size='sm'
+										onClick={retry}
+										className='cursor-pointer'
+									>
+										<RotateCcw className='h-4 w-4' />
+										Попробовать снова
+									</Button>
+								)}
+							</div>
 						)}
 					</div>
 				)}
