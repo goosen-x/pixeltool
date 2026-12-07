@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Check, Copy } from 'lucide-react'
+import { ArrowLeftRight, Check, Copy } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -15,6 +15,15 @@ import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { PercentCalculatorSeo } from './PercentCalculatorSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+import {
+	applyDiscount,
+	formatNumber,
+	parseNumber,
+	percentChange,
+	percentOf,
+	shareOf,
+	wholeFromPercent
+} from '@/lib/percent-calculator'
 
 type Mode = 'from' | 'share' | 'to' | 'diff' | 'discount'
 
@@ -22,7 +31,8 @@ type Result =
 	| { kind: 'value'; value: number }
 	| { kind: 'share'; share: number }
 	| { kind: 'diff'; diff: number }
-	| { kind: 'discount'; discounted: number; markedUp: number }
+	| { kind: 'discount'; delta: number; discounted: number; markedUp: number }
+	| { kind: 'error'; message: string }
 
 const MODES: [Mode, string][] = [
 	['from', 'Процент от числа'],
@@ -32,13 +42,31 @@ const MODES: [Mode, string][] = [
 	['discount', 'Скидка и наценка']
 ]
 
-function toNumber(value: string): number | null {
-	const parsed = parseFloat(value.replace(',', '.'))
-	return Number.isFinite(parsed) ? parsed : null
+// Формула под полями: в каждом режиме своя, чтобы было видно, что считается
+const FORMULAS: Record<Mode, string> = {
+	from: 'Число × процент ÷ 100. Например, 15% от 2000 = 2000 × 15 ÷ 100 = 300',
+	share: 'Часть ÷ целое × 100. Например, 30 от 120 = 30 ÷ 120 × 100 = 25%',
+	to: 'Значение ÷ процент × 100. Например, если 300 это 15%, всё число = 300 ÷ 15 × 100 = 2000',
+	diff: '(A − B) ÷ B × 100. Считается от B: если поменять числа местами, процент будет другим',
+	discount:
+		'Сумма × (1 − процент ÷ 100) со скидкой и × (1 + процент ÷ 100) с наценкой'
 }
 
-function formatNumber(value: number): string {
-	return value.toLocaleString('ru-RU', { maximumFractionDigits: 2 })
+const toNumber = parseNumber
+
+function diffCaption(diff: number): string {
+	if (diff === 0) return 'равно'
+	return diff > 0 ? 'больше' : 'меньше'
+}
+
+function needTwo(a: string, b: string): Result {
+	const empty = a.trim() === '' || b.trim() === ''
+	return {
+		kind: 'error',
+		message: empty
+			? 'Заполните оба поля'
+			: 'Введите числа, например 15 000 или 12,5'
+	}
 }
 
 export default function PercentCalculatorPage() {
@@ -58,46 +86,51 @@ export default function PercentCalculatorPage() {
 
 	const [copied, setCopied] = useState(false)
 
-	const result = useMemo((): Result | null => {
+	const result = useMemo((): Result => {
 		if (mode === 'from') {
 			const p = toNumber(percent)
 			const n = toNumber(number)
-			if (p === null || n === null) return null
-			return { kind: 'value', value: (n * p) / 100 }
+			if (p === null || n === null) return needTwo(percent, number)
+			return { kind: 'value', value: percentOf(p, n) }
 		}
 
-		// «Сколько процентов составляет число от числа»: часть ÷ целое × 100
 		if (mode === 'share') {
 			const a = toNumber(part)
 			const b = toNumber(whole)
-			if (a === null || b === null || b === 0) return null
-			return { kind: 'share', share: (a / b) * 100 }
+			if (a === null || b === null) return needTwo(part, whole)
+			const share = shareOf(a, b)
+			if (share === null)
+				return { kind: 'error', message: 'Целое не может быть нулём' }
+			return { kind: 'share', share }
 		}
 
 		if (mode === 'to') {
 			const v = toNumber(value)
 			const p = toNumber(percentTo)
-			if (v === null || p === null || p === 0) return null
-			return { kind: 'value', value: (v / p) * 100 }
+			if (v === null || p === null) return needTwo(value, percentTo)
+			const whole = wholeFromPercent(v, p)
+			if (whole === null)
+				return { kind: 'error', message: 'Процент не может быть нулём' }
+			return { kind: 'value', value: whole }
 		}
 
 		if (mode === 'diff') {
 			const a = toNumber(numberA)
 			const b = toNumber(numberB)
-			if (a === null || b === null || b === 0) return null
-			const diff = ((a - b) / b) * 100
+			if (a === null || b === null) return needTwo(numberA, numberB)
+			const diff = percentChange(a, b)
+			if (diff === null)
+				return {
+					kind: 'error',
+					message: 'От нуля процент роста не считается: B не может быть 0'
+				}
 			return { kind: 'diff', diff }
 		}
 
-		// discount
 		const amt = toNumber(amount)
 		const p = toNumber(percentDiscount)
-		if (amt === null || p === null) return null
-		return {
-			kind: 'discount',
-			discounted: amt * (1 - p / 100),
-			markedUp: amt * (1 + p / 100)
-		}
+		if (amt === null || p === null) return needTwo(amount, percentDiscount)
+		return { kind: 'discount', ...applyDiscount(amt, p) }
 	}, [
 		mode,
 		percent,
@@ -113,7 +146,7 @@ export default function PercentCalculatorPage() {
 	])
 
 	const summaryText = useMemo(() => {
-		if (!result) return ''
+		if (result.kind === 'error') return ''
 		if (mode === 'from' && result.kind === 'value') {
 			return `${percent}% от ${number} = ${formatNumber(result.value)}`
 		}
@@ -124,12 +157,10 @@ export default function PercentCalculatorPage() {
 			return `${part} от ${whole} = ${formatNumber(result.share)}%`
 		}
 		if (result.kind === 'diff') {
-			const abs = Math.abs(result.diff)
-			const direction = result.diff >= 0 ? 'больше' : 'меньше'
-			return `${numberA} ${direction} ${numberB} на ${formatNumber(abs)}%`
+			return `${numberA} ${diffCaption(result.diff)} ${numberB}${result.diff === 0 ? '' : ` на ${formatNumber(Math.abs(result.diff))}%`}`
 		}
 		if (result.kind === 'discount') {
-			return `Со скидкой ${percentDiscount}%: ${formatNumber(result.discounted)}, с наценкой: ${formatNumber(result.markedUp)}`
+			return `${percentDiscount}% от ${amount} = ${formatNumber(result.delta)}. Со скидкой: ${formatNumber(result.discounted)}, с наценкой: ${formatNumber(result.markedUp)}`
 		}
 		return ''
 	}, [
@@ -143,8 +174,14 @@ export default function PercentCalculatorPage() {
 		whole,
 		numberA,
 		numberB,
+		amount,
 		percentDiscount
 	])
+
+	const swapDiff = () => {
+		setNumberA(numberB)
+		setNumberB(numberA)
+	}
 
 	const copyResult = async () => {
 		if (!summaryText) return
@@ -286,7 +323,7 @@ export default function PercentCalculatorPage() {
 				)}
 
 				{mode === 'diff' && (
-					<div className='grid gap-4 border-b px-5 py-6 sm:grid-cols-2 sm:px-6'>
+					<div className='grid items-end gap-4 border-b px-5 py-6 sm:grid-cols-[1fr_auto_1fr] sm:px-6'>
 						<label className='block'>
 							<span className='mb-1.5 block text-sm text-muted-foreground'>
 								Число A
@@ -300,6 +337,17 @@ export default function PercentCalculatorPage() {
 								className={numberInputClass}
 							/>
 						</label>
+						<Button
+							type='button'
+							variant='outline'
+							size='sm'
+							onClick={swapDiff}
+							title='Поменять A и B местами'
+							className='cursor-pointer justify-self-start sm:mb-0.5'
+						>
+							<ArrowLeftRight className='h-4 w-4' />
+							<span className='sm:sr-only'>Поменять местами</span>
+						</Button>
 						<label className='block'>
 							<span className='mb-1.5 block text-sm text-muted-foreground'>
 								Число B (базовое, с ним сравниваем)
@@ -347,9 +395,9 @@ export default function PercentCalculatorPage() {
 					</div>
 				)}
 
-				{result ? (
-					result.kind === 'discount' ? (
-						<div className='mx-auto grid max-w-md grid-cols-2 gap-3 px-5 py-8 text-center sm:px-6'>
+				{result.kind === 'discount' ? (
+					<div className='px-5 py-8 text-center sm:px-6'>
+						<div className='mx-auto grid max-w-md grid-cols-2 gap-3'>
 							<div className='rounded-xl border p-4'>
 								<span className='block font-mono text-3xl font-bold tracking-tight text-foreground sm:text-4xl'>
 									{formatNumber(result.discounted)}
@@ -367,49 +415,59 @@ export default function PercentCalculatorPage() {
 								</span>
 							</div>
 						</div>
-					) : result.kind === 'diff' ? (
-						<div className='px-5 py-8 text-center sm:px-6'>
-							<span
-								className={cn(
-									'block font-mono text-5xl font-bold tracking-tight sm:text-6xl',
-									result.diff >= 0
-										? 'text-green-600 dark:text-green-400'
-										: 'text-red-600 dark:text-red-400'
-								)}
-							>
-								{result.diff >= 0 ? '+' : '−'}
-								{formatNumber(Math.abs(result.diff))}%
-							</span>
-							<span className='mt-1 block text-sm text-muted-foreground'>
-								{numberA} {result.diff >= 0 ? 'больше' : 'меньше'} {numberB}
-							</span>
-						</div>
-					) : result.kind === 'share' ? (
-						<div className='px-5 py-8 text-center sm:px-6'>
-							<span className='block font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
-								{formatNumber(result.share)}%
-							</span>
-							<span className='mt-1 block text-sm text-muted-foreground'>
-								{part} от {whole}
-							</span>
-						</div>
-					) : result.kind === 'value' ? (
-						<div className='px-5 py-8 text-center sm:px-6'>
-							<span className='block font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
-								{formatNumber(result.value)}
-							</span>
-						</div>
-					) : null
+						<span className='mt-3 block text-sm text-muted-foreground'>
+							{percentDiscount}% от {amount} = {formatNumber(result.delta)}
+						</span>
+					</div>
+				) : result.kind === 'diff' ? (
+					<div className='px-5 py-8 text-center sm:px-6'>
+						<span
+							className={cn(
+								'block font-mono text-5xl font-bold tracking-tight sm:text-6xl',
+								result.diff > 0 && 'text-green-600 dark:text-green-400',
+								result.diff < 0 && 'text-red-600 dark:text-red-400',
+								result.diff === 0 && 'text-foreground'
+							)}
+						>
+							{result.diff > 0 ? '+' : result.diff < 0 ? '−' : ''}
+							{formatNumber(Math.abs(result.diff))}%
+						</span>
+						<span className='mt-1 block text-sm text-muted-foreground'>
+							{numberA} {diffCaption(result.diff)} {numberB}
+						</span>
+					</div>
+				) : result.kind === 'share' ? (
+					<div className='px-5 py-8 text-center sm:px-6'>
+						<span className='block font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
+							{formatNumber(result.share)}%
+						</span>
+						<span className='mt-1 block text-sm text-muted-foreground'>
+							{part} от {whole}
+						</span>
+					</div>
+				) : result.kind === 'value' ? (
+					<div className='px-5 py-8 text-center sm:px-6'>
+						<span className='block break-all font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
+							{formatNumber(result.value)}
+						</span>
+						<span className='mt-1 block text-sm text-muted-foreground'>
+							{mode === 'from'
+								? `${percent}% от ${number}`
+								: `${value} это ${percentTo}% от этого числа`}
+						</span>
+					</div>
 				) : (
-					<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-						Заполните оба поля
+					<p
+						role='status'
+						className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'
+					>
+						{result.message}
 					</p>
 				)}
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						«Разница в процентах» считает от числа B. При сравнении в обратную
-						сторону результат будет другим
+						{FORMULAS[mode]}
 					</span>
 				</div>
 			</Card>
