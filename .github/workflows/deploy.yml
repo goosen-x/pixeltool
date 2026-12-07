@@ -2,7 +2,7 @@ name: Deploy to Production
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]  # dev не деплоит: прод тянет образ latest, он собирается только из main
   workflow_dispatch:
 
 env:
