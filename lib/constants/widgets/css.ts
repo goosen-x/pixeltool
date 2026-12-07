@@ -669,7 +669,7 @@ export const cssWidgets: Widget[] = [
 			'Подберите цвет текста и фона так, чтобы надпись читалась: коэффициент контрастности и вердикт по WCAG считаются сразу.',
 		recommendedTools: ['color-converter', 'css-gradient', 'css-box-shadow'],
 		difficulty: 'intermediate',
-		updatedAt: '2026-07-13',
+		updatedAt: '2026-12-08',
 		tags: [
 			'контраст цветов',
 			'проверка контраста',

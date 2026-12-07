@@ -1,7 +1,7 @@
 'use client'
 
 import { ContrastGuide } from './ContrastGuide'
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
@@ -16,22 +16,16 @@ import {
 	toolToggleTrack
 } from '@/lib/ui/tool-pill'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
-
-interface ContrastResult {
-	ratio: number
-	normalTextAA: boolean
-	normalTextAAA: boolean
-	largeTextAA: boolean
-	largeTextAAA: boolean
-	uiComponentAA: boolean
-}
-
-interface ColorSuggestion {
-	color: string
-	ratio: number
-	passesAA: boolean
-	passesAAA: boolean
-}
+import {
+	WCAG,
+	contrastRatio,
+	formatRatio,
+	hexToRgb,
+	isLargeText,
+	nearestPassingColor,
+	parseColor,
+	thresholdsFor
+} from '@/lib/color-contrast'
 
 interface ColorPair {
 	name: string
@@ -43,34 +37,69 @@ const COLOR_PAIRS: ColorPair[] = [
 	{ name: 'Классический', foreground: '#000000', background: '#ffffff' },
 	{ name: 'GitHub', foreground: '#24292e', background: '#ffffff' },
 	{ name: 'Material Blue', foreground: '#1976d2', background: '#ffffff' },
-	{ name: 'Success', foreground: '#155724', background: '#d4edda' },
-	{ name: 'Warning', foreground: '#856404', background: '#fff3cd' },
-	{ name: 'Danger', foreground: '#721c24', background: '#f8d7da' },
-	{ name: 'Info', foreground: '#004085', background: '#d1ecf1' },
-	{ name: 'Dark Mode', foreground: '#e4e4e7', background: '#18181b' },
-	{ name: 'Purple Brand', foreground: '#ffffff', background: '#6b46c1' },
-	{ name: 'Pastel', foreground: '#374151', background: '#fef3c7' }
+	{ name: 'Успех', foreground: '#155724', background: '#d4edda' },
+	{ name: 'Предупреждение', foreground: '#856404', background: '#fff3cd' },
+	{ name: 'Ошибка', foreground: '#721c24', background: '#f8d7da' },
+	{ name: 'Инфо', foreground: '#004085', background: '#d1ecf1' },
+	{ name: 'Тёмная тема', foreground: '#e4e4e7', background: '#18181b' },
+	{ name: 'Фиолетовый бренд', foreground: '#ffffff', background: '#6b46c1' },
+	{ name: 'Пастель', foreground: '#374151', background: '#fef3c7' }
 ]
 
-const WCAG_GUIDELINES = {
-	normalTextAA: 4.5,
-	normalTextAAA: 7,
-	largeTextAA: 3,
-	largeTextAAA: 4.5,
-	uiComponentAA: 3
+/**
+ * Пипетка + поле для цвета. Черновик ввода живёт отдельно от цвета:
+ * пока строка не разбирается (недописанный «#ab»), расчёт держит
+ * последний верный цвет. Раньше недописанный hex сразу уходил в расчёт
+ * и считался чёрным, а короткий #fff не принимался вовсе.
+ */
+function ColorInput({
+	label,
+	value,
+	onChange
+}: {
+	label: string
+	value: string
+	onChange: (value: string) => void
+}) {
+	const [draft, setDraft] = useState(value)
+	const [synced, setSynced] = useState(value)
+	if (synced !== value) {
+		setSynced(value)
+		setDraft(value)
+	}
+	const invalid = parseColor(draft) === null
+
+	return (
+		<label className='flex items-center gap-2 text-sm text-muted-foreground'>
+			<span>{label}</span>
+			<input
+				type='color'
+				value={value}
+				onChange={event => onChange(event.target.value)}
+				aria-label={`${label}: палитра`}
+				className='h-7 w-9 cursor-pointer rounded-md border bg-background p-0.5'
+			/>
+			<input
+				value={draft}
+				onChange={event => {
+					setDraft(event.target.value)
+					const parsed = parseColor(event.target.value)
+					if (parsed) onChange(parsed)
+				}}
+				onBlur={() => setDraft(value)}
+				spellCheck={false}
+				autoComplete='off'
+				aria-label={`${label}: HEX или rgb()`}
+				aria-invalid={invalid}
+				title='HEX (#1976d2, #fff) или rgb(25, 118, 210)'
+				className={cn(
+					'w-28 rounded-md border bg-background px-2 py-1 font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+					invalid && 'border-red-500 focus-visible:ring-red-500'
+				)}
+			/>
+		</label>
+	)
 }
-
-// WCAG задаёт порог крупного текста в пунктах: 18pt обычного или 14pt жирного.
-// Размер здесь везде в пикселях, поэтому переводим: 18pt = 24px, 14pt = 18.66px.
-const LARGE_TEXT_PX = 24
-const LARGE_TEXT_BOLD_PX = 18.66
-
-const isLargeText = (
-	fontSize: number,
-	fontWeight: 'normal' | 'bold'
-): boolean =>
-	fontSize >= LARGE_TEXT_PX ||
-	(fontWeight === 'bold' && fontSize >= LARGE_TEXT_BOLD_PX)
 
 export default function ColorContrastCheckerPage() {
 	const [foreground, setForeground] = useState('#000000')
@@ -79,140 +108,44 @@ export default function ColorContrastCheckerPage() {
 	const [fontWeight, setFontWeight] = useState<'normal' | 'bold'>('normal')
 	const [copied, setCopied] = useState(false)
 
-	// Helper functions
-	const hexToRgb = useCallback(
-		(hex: string): [number, number, number] | null => {
-			// \d, а не \\d: с экранированным бэкслешем класс превращался в
-			// [a-f, \, d] и не принимал цифры — любой цвет вроде #2563eb отваливался
-			const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
-			return result
-				? [
-						parseInt(result[1], 16),
-						parseInt(result[2], 16),
-						parseInt(result[3], 16)
-					]
-				: null
-		},
-		[]
-	)
+	const ratio = useMemo(() => {
+		const fg = hexToRgb(foreground)
+		const bg = hexToRgb(background)
+		return fg && bg ? contrastRatio(fg, bg) : 1
+	}, [foreground, background])
 
-	const rgbToHex = useCallback((r: number, g: number, b: number): string => {
-		return (
-			'#' +
-			[r, g, b]
-				.map(x => {
-					const hex = x.toString(16)
-					return hex.length === 1 ? '0' + hex : hex
-				})
-				.join('')
-		)
-	}, [])
+	const large = isLargeText(fontSize, fontWeight === 'bold')
+	const target = thresholdsFor(large)
 
-	const getLuminance = useCallback(
-		(color: string): number => {
-			const rgb = hexToRgb(color)
-			if (!rgb) return 0
-
-			const [r, g, b] = rgb.map(val => {
-				val = val / 255
-				return val <= 0.03928
-					? val / 12.92
-					: Math.pow((val + 0.055) / 1.055, 2.4)
-			})
-
-			return 0.2126 * r + 0.7152 * g + 0.0722 * b
-		},
-		[hexToRgb]
-	)
-
-	const getContrastRatio = useCallback(
-		(color1: string, color2: string): number => {
-			const lum1 = getLuminance(color1)
-			const lum2 = getLuminance(color2)
-			const brightest = Math.max(lum1, lum2)
-			const darkest = Math.min(lum1, lum2)
-			return (brightest + 0.05) / (darkest + 0.05)
-		},
-		[getLuminance]
-	)
-
-	// Результат — производное от цветов, а не состояние: считаем прямо при
-	// рендере, иначе на сервере карточка отдавалась пустой и мигала до гидратации.
-	const result: ContrastResult = useMemo(() => {
-		const ratio = getContrastRatio(foreground, background)
-		return {
-			ratio,
-			normalTextAA: ratio >= WCAG_GUIDELINES.normalTextAA,
-			normalTextAAA: ratio >= WCAG_GUIDELINES.normalTextAAA,
-			largeTextAA: ratio >= WCAG_GUIDELINES.largeTextAA,
-			largeTextAAA: ratio >= WCAG_GUIDELINES.largeTextAAA,
-			uiComponentAA: ratio >= WCAG_GUIDELINES.uiComponentAA
-		}
-	}, [foreground, background, getContrastRatio])
-
-	// Подсказки нужны, только когда контраст не дотягивает до AA
+	// Подсказки: ближайший цвет того же тона для AA и AAA при текущем
+	// размере текста. Светлоту двигаем туда, где контраст растёт: раньше
+	// текст всегда затемнялся, а фон осветлялся, и на тёмной теме подсказки
+	// пропадали.
 	const suggestions = useMemo(() => {
-		const empty = {
-			foreground: [] as ColorSuggestion[],
-			background: [] as ColorSuggestion[]
-		}
-		if (result.normalTextAA) return empty
-
-		const fgRgb = hexToRgb(foreground)
-		const bgRgb = hexToRgb(background)
-		if (!fgRgb || !bgRgb) return empty
-
-		const foregroundSuggestions: ColorSuggestion[] = []
-		const backgroundSuggestions: ColorSuggestion[] = []
-
-		// Затемняем текст, пока не начнёт проходить AA
-		for (let i = 0.9; i >= 0.1; i -= 0.1) {
-			const color = rgbToHex(
-				Math.round(fgRgb[0] * i),
-				Math.round(fgRgb[1] * i),
-				Math.round(fgRgb[2] * i)
-			)
-			const ratio = getContrastRatio(color, background)
-			if (ratio >= WCAG_GUIDELINES.normalTextAA) {
-				foregroundSuggestions.push({
-					color,
-					ratio,
-					passesAA: true,
-					passesAAA: ratio >= WCAG_GUIDELINES.normalTextAAA
-				})
+		if (ratio >= target.aa) return []
+		const rows: {
+			key: 'text' | 'background'
+			label: string
+			items: { level: string; color: string; ratio: number }[]
+		}[] = [
+			{ key: 'text', label: 'Цвет текста', items: [] },
+			{ key: 'background', label: 'Цвет фона', items: [] }
+		]
+		for (const row of rows) {
+			const [own, other] =
+				row.key === 'text' ? [foreground, background] : [background, foreground]
+			for (const [level, threshold] of [
+				['AA', target.aa],
+				['AAA', target.aaa]
+			] as const) {
+				const found = nearestPassingColor(own, other, threshold)
+				if (found && !row.items.some(item => item.color === found.color)) {
+					row.items.push({ level, ...found })
+				}
 			}
 		}
-
-		// Осветляем фон
-		for (let i = 0.1; i <= 1; i += 0.1) {
-			const color = rgbToHex(
-				Math.min(255, Math.round(bgRgb[0] + (255 - bgRgb[0]) * i)),
-				Math.min(255, Math.round(bgRgb[1] + (255 - bgRgb[1]) * i)),
-				Math.min(255, Math.round(bgRgb[2] + (255 - bgRgb[2]) * i))
-			)
-			const ratio = getContrastRatio(foreground, color)
-			if (ratio >= WCAG_GUIDELINES.normalTextAA) {
-				backgroundSuggestions.push({
-					color,
-					ratio,
-					passesAA: true,
-					passesAAA: ratio >= WCAG_GUIDELINES.normalTextAAA
-				})
-			}
-		}
-
-		return {
-			foreground: foregroundSuggestions.slice(0, 4),
-			background: backgroundSuggestions.slice(0, 4)
-		}
-	}, [
-		result.normalTextAA,
-		foreground,
-		background,
-		getContrastRatio,
-		hexToRgb,
-		rgbToHex
-	])
+		return rows.filter(row => row.items.length > 0)
+	}, [ratio, target.aa, target.aaa, foreground, background])
 
 	const swapColors = () => {
 		const temp = foreground
@@ -229,8 +162,8 @@ export default function ColorContrastCheckerPage() {
 		const fg = randomColor()
 		let bg = randomColor()
 
-		// Ensure some contrast
-		while (getContrastRatio(fg, bg) < 2) {
+		// Хоть какой-то контраст, иначе в примере ничего не видно
+		while (contrastRatio(hexToRgb(fg)!, hexToRgb(bg)!) < 2) {
 			bg = randomColor()
 		}
 
@@ -243,27 +176,6 @@ export default function ColorContrastCheckerPage() {
 		setBackground(pair.background)
 	}
 
-	const copyResults = () => {
-		const text = `
-Проверка контрастности цветов WCAG
-
-Цвет текста: ${foreground}
-Цвет фона: ${background}
-Коэффициент контрастности: ${result.ratio.toFixed(2)}:1
-
-Результаты:
-• Обычный текст AA (4.5:1): ${result.normalTextAA ? '✓ Пройдено' : '✗ Не пройдено'}
-• Обычный текст AAA (7:1): ${result.normalTextAAA ? '✓ Пройдено' : '✗ Не пройдено'}
-• Крупный текст AA (3:1): ${result.largeTextAA ? '✓ Пройдено' : '✗ Не пройдено'}
-• Крупный текст AAA (4.5:1): ${result.largeTextAAA ? '✓ Пройдено' : '✗ Не пройдено'}
-• UI компоненты AA (3:1): ${result.uiComponentAA ? '✓ Пройдено' : '✗ Не пройдено'}
-    `.trim()
-
-		navigator.clipboard.writeText(text)
-		setCopied(true)
-		setTimeout(() => setCopied(false), 2000)
-	}
-
 	const reset = () => {
 		setForeground('#000000')
 		setBackground('#ffffff')
@@ -271,102 +183,101 @@ export default function ColorContrastCheckerPage() {
 		setFontWeight('normal')
 	}
 
-	// Раньше сюда отдавался только цвет текста, и он навешивался на Badge поверх
-	// синего фона по умолчанию — получалось зелёное на синем, то есть сам
-	// индикатор контраста был нечитаемым. Теперь фон и текст задаются парой.
-	const getContrastLevel = (
-		ratio: number
-	): { label: string; hint: string; text: string; chip: string } => {
-		if (ratio >= 7)
-			return {
-				label: 'AAA',
-				hint: 'Отлично, проходит самый строгий уровень',
-				text: 'text-green-700 dark:text-green-400',
-				chip: 'bg-green-600 text-white'
-			}
-		if (ratio >= 4.5)
-			return {
-				label: 'AA',
-				hint: 'Хорошо, годится для обычного текста',
-				text: 'text-blue-700 dark:text-blue-400',
-				chip: 'bg-blue-600 text-white'
-			}
-		if (ratio >= 3)
-			return {
-				label: 'AA Large',
-				hint: 'Только для крупного текста от 24px',
-				text: 'text-amber-700 dark:text-amber-400',
-				chip: 'bg-amber-400 text-black'
-			}
-		return {
-			label: 'Fail',
-			hint: 'Не проходит, текст будет плохо читаться',
-			text: 'text-red-700 dark:text-red-400',
-			chip: 'bg-red-600 text-white'
-		}
-	}
-
-	const level = getContrastLevel(result.ratio)
+	// Вердикт считается для текущего размера текста: раньше он смотрел
+	// только на число, и при 24px пара 3.5:1 всё равно получала «Fail».
+	const sizeName = large ? 'крупного' : 'обычного'
+	const level: { label: string; hint: string; text: string; chip: string } =
+		ratio >= target.aaa
+			? {
+					label: 'AAA',
+					hint: `Отлично: строгий уровень для ${sizeName} текста`,
+					text: 'text-green-700 dark:text-green-400',
+					chip: 'bg-green-600 text-white'
+				}
+			: ratio >= target.aa
+				? {
+						label: 'AA',
+						hint: `Годится для ${sizeName} текста`,
+						text: 'text-blue-700 dark:text-blue-400',
+						chip: 'bg-blue-600 text-white'
+					}
+				: !large && ratio >= WCAG.largeAA
+					? {
+							label: 'Только крупный текст',
+							hint: 'Хватит для текста от 24px или от 19px жирным',
+							text: 'text-amber-700 dark:text-amber-400',
+							chip: 'bg-amber-400 text-black'
+						}
+					: {
+							label: 'Не проходит',
+							hint: 'Текст будет плохо читаться. Цвета на замену ниже',
+							text: 'text-red-700 dark:text-red-400',
+							chip: 'bg-red-600 text-white'
+						}
 
 	const CRITERIA = [
 		{
 			label: 'Обычный текст',
 			threshold: 'AA · 4.5:1',
-			passed: result.normalTextAA
+			passed: ratio >= WCAG.normalAA
 		},
 		{
 			label: 'Обычный текст',
 			threshold: 'AAA · 7:1',
-			passed: result.normalTextAAA
+			passed: ratio >= WCAG.normalAAA
 		},
 		{
 			label: 'Крупный текст',
 			threshold: 'AA · 3:1',
-			passed: result.largeTextAA
+			passed: ratio >= WCAG.largeAA
 		},
 		{
 			label: 'Крупный текст',
 			threshold: 'AAA · 4.5:1',
-			passed: result.largeTextAAA
+			passed: ratio >= WCAG.largeAAA
 		},
 		{
 			label: 'Элементы интерфейса',
 			threshold: 'AA · 3:1',
-			passed: result.uiComponentAA
+			passed: ratio >= WCAG.uiAA
 		}
 	]
 
-	/** Пара «пипетка + hex»: цвет берут то из макета, то подбирают на глаз. */
-	const colorControl = (
-		label: string,
-		value: string,
-		onChange: (value: string) => void
-	) => (
-		<label className='flex items-center gap-2 text-sm text-muted-foreground'>
-			<span>{label}</span>
-			<input
-				type='color'
-				value={value}
-				onChange={event => onChange(event.target.value)}
-				aria-label={label}
-				className='h-7 w-9 cursor-pointer rounded-md border bg-background p-0.5'
-			/>
-			<input
-				value={value}
-				onChange={event => onChange(event.target.value)}
-				spellCheck={false}
-				className='w-24 rounded-md border bg-background px-2 py-1 font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-			/>
-		</label>
-	)
+	const copyResults = () => {
+		const mark = (passed: boolean) => (passed ? '✓ проходит' : '✗ не проходит')
+		const text = [
+			'Контраст текста и фона по WCAG',
+			'',
+			`Цвет текста: ${foreground}`,
+			`Цвет фона: ${background}`,
+			`Коэффициент: ${formatRatio(ratio)}:1`,
+			'',
+			...CRITERIA.map(
+				criterion =>
+					`• ${criterion.label}, ${criterion.threshold}: ${mark(criterion.passed)}`
+			)
+		].join('\n')
+
+		navigator.clipboard
+			.writeText(text)
+			.then(() => {
+				setCopied(true)
+				setTimeout(() => setCopied(false), 2000)
+			})
+			.catch(() => {})
+	}
 
 	return (
 		<>
 			<Card className='overflow-hidden p-0'>
 				{/* Верхняя полоса: два цвета — весь ввод этого инструмента. */}
 				<div className={toolBar}>
-					{colorControl('Текст', foreground, setForeground)}
-					{colorControl('Фон', background, setBackground)}
+					<ColorInput
+						label='Текст'
+						value={foreground}
+						onChange={setForeground}
+					/>
+					<ColorInput label='Фон' value={background} onChange={setBackground} />
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
 						<Button
@@ -423,7 +334,7 @@ export default function ColorContrastCheckerPage() {
 								level.text
 							)}
 						>
-							{result.ratio.toFixed(2)}
+							{formatRatio(ratio)}
 							<span className='text-2xl'>:1</span>
 						</span>
 						<span
@@ -535,28 +446,39 @@ export default function ColorContrastCheckerPage() {
 					</div>
 
 					<span className='text-sm text-muted-foreground'>
-						{isLargeText(fontSize, fontWeight)
-							? 'Считается крупным текстом, порог AA 3:1'
-							: 'Считается обычным текстом, порог AA 4.5:1'}
+						{large
+							? 'Крупный текст: порог AA 3:1, AAA 4.5:1'
+							: 'Обычный текст: порог AA 4.5:1, AAA 7:1'}
 					</span>
 				</div>
 
-				{/* Полоса подсказок появляется, только когда пара не проходит AA. */}
-				{(suggestions.foreground.length > 0 ||
-					suggestions.background.length > 0) && (
+				{/* Полоса подсказок появляется, только когда пара не проходит AA
+				    для текущего размера текста. */}
+				{suggestions.length > 0 && (
 					<div className={toolFooterBar}>
-						{suggestions.foreground.length > 0 && (
-							<div className='flex flex-wrap items-center gap-1.5'>
+						{suggestions.map(row => (
+							<div
+								key={row.key}
+								className='flex flex-wrap items-center gap-1.5'
+							>
 								<span className='mr-1 text-sm text-muted-foreground'>
-									Затемнить текст
+									{row.label}
 								</span>
-								{suggestions.foreground.map((suggestion, index) => (
+								{row.items.map(suggestion => (
 									<button
-										key={index}
+										key={suggestion.level}
 										type='button'
-										onClick={() => setForeground(suggestion.color)}
+										onClick={() =>
+											row.key === 'text'
+												? setForeground(suggestion.color)
+												: setBackground(suggestion.color)
+										}
+										title={`Подставить ${suggestion.color}`}
 										className={toolPill(false, 'flex items-center gap-2')}
 									>
+										<span className='text-xs font-semibold'>
+											{suggestion.level}
+										</span>
 										<span
 											className='h-3 w-3 rounded-full border'
 											style={{ backgroundColor: suggestion.color }}
@@ -566,40 +488,12 @@ export default function ColorContrastCheckerPage() {
 											{suggestion.color}
 										</span>
 										<span className='font-mono text-xs'>
-											{suggestion.ratio.toFixed(1)}:1
+											{formatRatio(suggestion.ratio)}:1
 										</span>
 									</button>
 								))}
 							</div>
-						)}
-
-						{suggestions.background.length > 0 && (
-							<div className='flex flex-wrap items-center gap-1.5'>
-								<span className='mr-1 text-sm text-muted-foreground'>
-									Осветлить фон
-								</span>
-								{suggestions.background.map((suggestion, index) => (
-									<button
-										key={index}
-										type='button'
-										onClick={() => setBackground(suggestion.color)}
-										className={toolPill(false, 'flex items-center gap-2')}
-									>
-										<span
-											className='h-3 w-3 rounded-full border'
-											style={{ backgroundColor: suggestion.color }}
-											aria-hidden
-										/>
-										<span className='font-mono text-xs'>
-											{suggestion.color}
-										</span>
-										<span className='font-mono text-xs'>
-											{suggestion.ratio.toFixed(1)}:1
-										</span>
-									</button>
-								))}
-							</div>
-						)}
+						))}
 					</div>
 				)}
 			</Card>
