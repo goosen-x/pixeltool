@@ -14,6 +14,8 @@
  * от того, насколько плотно продукт лежит, — об этом сказано на странице.
  */
 
+import { pluralizeRu } from '@/lib/utils/pluralize'
+
 export type SpoonKind = 'tbsp' | 'dsp' | 'tsp'
 
 export interface Container {
@@ -28,6 +30,14 @@ export interface Container {
 	spoon?: SpoonKind
 	/** Ложка с горкой. У жидкостей не бывает, для них такие строки скрыты. */
 	heaped?: boolean
+	/**
+	 * Название после числа: [1, 2–4, 5+, дробь]. «1 стакан», «2 стакана»,
+	 * «5 стаканов», «1 ½ стакана». Уточнение («250 мл», «с горкой»)
+	 * добавляется отдельно, у жидкостей горки нет.
+	 */
+	forms: [string, string, string, string]
+	/** Хвост после названия: «250 мл», «с горкой», «без горки». */
+	suffix?: string
 }
 
 /**
@@ -38,48 +48,82 @@ export interface Container {
  * Ложки с горкой и без разведены так же: у муки это 25 и 15 граммов, разница
  * почти вдвое, и прятать её за одной строкой нельзя.
  */
+/** «столов» → столовая ложка, столовые ложки, столовых ложек, столовой ложки. */
+function SPOON_FORMS(stem: string): Container['forms'] {
+	return [
+		`${stem}ая ложка`,
+		`${stem}ые ложки`,
+		`${stem}ых ложек`,
+		`${stem}ой ложки`
+	]
+}
+
 export const CONTAINERS: Container[] = [
-	{ id: 'glass-250', name: 'Стакан 250 мл', ml: 250, hint: 'тонкий, до краёв' },
+	{
+		id: 'glass-250',
+		name: 'Стакан 250 мл',
+		ml: 250,
+		hint: 'тонкий, до краёв',
+		forms: ['стакан', 'стакана', 'стаканов', 'стакана'],
+		suffix: '250 мл'
+	},
 	{
 		id: 'glass-200',
 		name: 'Гранёный стакан 200 мл',
 		ml: 200,
-		hint: 'до ободка'
+		hint: 'до ободка',
+		forms: [
+			'гранёный стакан',
+			'гранёных стакана',
+			'гранёных стаканов',
+			'гранёного стакана'
+		],
+		suffix: '200 мл'
 	},
 	{
 		id: 'tablespoon',
 		name: 'Столовая ложка с горкой',
 		ml: 15,
 		spoon: 'tbsp',
-		heaped: true
+		heaped: true,
+		forms: SPOON_FORMS('столов'),
+		suffix: 'с горкой'
 	},
 	{
 		id: 'tablespoon-level',
 		name: 'Столовая ложка без горки',
 		plainName: 'Столовая ложка',
 		ml: 15,
-		spoon: 'tbsp'
+		spoon: 'tbsp',
+		forms: SPOON_FORMS('столов'),
+		suffix: 'без горки'
 	},
 	{
 		id: 'dessertspoon',
 		name: 'Десертная ложка без горки',
 		plainName: 'Десертная ложка',
 		ml: 10,
-		spoon: 'dsp'
+		spoon: 'dsp',
+		forms: SPOON_FORMS('десертн'),
+		suffix: 'без горки'
 	},
 	{
 		id: 'teaspoon',
 		name: 'Чайная ложка с горкой',
 		ml: 5,
 		spoon: 'tsp',
-		heaped: true
+		heaped: true,
+		forms: SPOON_FORMS('чайн'),
+		suffix: 'с горкой'
 	},
 	{
 		id: 'teaspoon-level',
 		name: 'Чайная ложка без горки',
 		plainName: 'Чайная ложка',
 		ml: 5,
-		spoon: 'tsp'
+		spoon: 'tsp',
+		forms: SPOON_FORMS('чайн'),
+		suffix: 'без горки'
 	}
 ]
 
@@ -327,4 +371,78 @@ export function parseAmount(raw: string): number | null {
 	if (!/^\d*\.?\d+$|^\d+\.$/.test(text)) return null
 	const value = Number(text)
 	return Number.isFinite(value) ? value : null
+}
+
+/**
+ * Количество меры словами: «1 ½ стакана 250 мл», «2 столовые ложки с
+ * горкой». Число округлено до четверти, как в describeAmount, а если
+ * округление ошиблось бы больше чем на десятую, показано точно: «0,15
+ * стакана». У жидкостей горки нет, и «без горки» не пишем.
+ */
+export function amountLabel(
+	count: number,
+	container: Container,
+	product: Product
+): string {
+	const [one, few, many, fraction] = container.forms
+	const quarters = Math.round(count * 4)
+	// Четверть врёт больше чем на десятую: честнее показать «0,15 стакана».
+	const precise = count > 0 && roundingError(count) > MAX_ROUNDING_ERROR
+	const decimal = formatDecimal(count)
+	const amount = precise
+		? decimal === '0'
+			? 'меньше 0,01'
+			: decimal
+		: describeAmount(count)
+	const noun =
+		count <= 0
+			? many
+			: precise || quarters <= 0 || quarters % 4 !== 0
+				? fraction
+				: pluralizeRu(quarters / 4, [one, few, many])
+	const suffix =
+		container.suffix && (product.spoons || !container.spoon)
+			? ` ${container.suffix}`
+			: ''
+	return `${amount} ${noun}${suffix}`
+}
+
+/**
+ * Насколько врёт округление до четверти: 30 г сахара это 0,15 стакана, а
+ * показали бы ¼, то есть на две трети больше. Доля от точного количества.
+ */
+export function roundingError(count: number): number {
+	if (count <= 0) return 0
+	const rounded = Math.round(count * 4) / 4
+	return Math.abs(rounded - count) / count
+}
+
+/** Погрешность, после которой мера считается неподходящей. */
+export const MAX_ROUNDING_ERROR = 0.1
+
+/**
+ * Самая крупная мера, которой вес набирается хотя бы одной целой мерой и
+ * без заметной ошибки округления. 30 г сахара стаканом не отмерить, а
+ * столовой ложкой с горкой это 1 ¼. Если ни одна мера не подходит (вес
+ * меньше чайной ложки), берём ту, где ошибка меньше всего.
+ */
+export function bestContainer(grams: number, product: Product): Container {
+	const options = tableFor(product).map(({ container, grams: per }) => ({
+		container,
+		count: per > 0 ? grams / per : 0
+	}))
+	const fit = options.find(
+		o => o.count >= 1 && roundingError(o.count) <= MAX_ROUNDING_ERROR
+	)
+	if (fit) return fit.container
+	// При равной ошибке берём меру мельче: для щепотки это чайная ложка.
+	return options.reduce((best, o) =>
+		roundingError(o.count) <= roundingError(best.count) ? o : best
+	).container
+}
+
+/** «0,15», «2,3», «12»: две значащие цифры после запятой для малых чисел. */
+export function formatDecimal(value: number): string {
+	const digits = value < 10 ? 100 : 10
+	return String(Math.round(value * digits) / digits).replace('.', ',')
 }

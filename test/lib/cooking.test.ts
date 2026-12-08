@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
+	amountLabel,
+	bestContainer,
 	CONTAINERS,
+	formatDecimal,
+	roundingError,
 	containersFor,
 	describeAmount,
 	getContainer,
@@ -207,5 +211,79 @@ describe('таблица продукта', () => {
 				expect(rows[i].grams).toBeLessThan(rows[i - 1].grams)
 			}
 		}
+	})
+})
+
+describe('количество меры словами', () => {
+	const salt = getProduct('salt')!
+
+	it('целые склоняются по числу', () => {
+		expect(amountLabel(1, glass250, flour)).toBe('1 стакан 250 мл')
+		expect(amountLabel(2, glass250, flour)).toBe('2 стакана 250 мл')
+		expect(amountLabel(5, glass200, flour)).toBe(
+			'5 гранёных стаканов 200 мл'
+		)
+		expect(amountLabel(2, tbsp, flour)).toBe('2 столовые ложки с горкой')
+	})
+
+	it('дробь требует родительного падежа', () => {
+		expect(amountLabel(1.5, glass250, flour)).toBe('1 ½ стакана 250 мл')
+		expect(amountLabel(0.5, glass200, flour)).toBe(
+			'½ гранёного стакана 200 мл'
+		)
+	})
+
+	it('у жидкостей ложка без горки', () => {
+		const level = getContainer('tablespoon-level')!
+		expect(amountLabel(3, level, water)).toBe('3 столовые ложки')
+		expect(amountLabel(3, level, salt)).toBe('3 столовые ложки без горки')
+	})
+
+	it('когда четверть врёт, число показано точно', () => {
+		// 30 г сахара — 0,15 стакана, а не ¼.
+		expect(amountLabel(30 / 200, glass250, sugar)).toBe(
+			'0,15 стакана 250 мл'
+		)
+	})
+
+	it('ноль — во множественном числе', () => {
+		expect(amountLabel(0, glass250, flour)).toBe('0 стаканов 250 мл')
+	})
+})
+
+describe('погрешность округления', () => {
+	it('точные четверти без ошибки', () => {
+		expect(roundingError(1.5)).toBe(0)
+		expect(roundingError(0)).toBe(0)
+	})
+
+	it('0,15 стакана как ¼ — ошибка две трети', () => {
+		expect(roundingError(0.15)).toBeCloseTo(2 / 3, 6)
+	})
+
+	it('formatDecimal: запятая, сотые у малых чисел', () => {
+		expect(formatDecimal(0.15)).toBe('0,15')
+		expect(formatDecimal(12.34)).toBe('12,3')
+	})
+})
+
+describe('подбор удобной меры', () => {
+	it('крупный вес — стаканом', () => {
+		expect(bestContainer(400, sugar).id).toBe('glass-250')
+	})
+
+	it('30 г сахара — ложкой, а не стаканом', () => {
+		const best = bestContainer(30, sugar)
+		expect(best.spoon).toBe('tbsp')
+		const count = containersFor(30, sugar, best)
+		expect(roundingError(count)).toBeLessThanOrEqual(0.1)
+	})
+
+	it('щепотка — чайной ложкой, а не стаканом', () => {
+		expect(bestContainer(1, sugar).spoon).toBe('tsp')
+	})
+
+	it('у жидкостей не предлагает ложку с горкой', () => {
+		expect(bestContainer(45, water).heaped).toBeFalsy()
 	})
 })
