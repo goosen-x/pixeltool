@@ -14,7 +14,8 @@ import {
 	Copy,
 	Check,
 	AlertTriangle,
-	Minimize2
+	Minimize2,
+	Scaling
 } from 'lucide-react'
 import { toolBar, toolIconButton } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
@@ -32,6 +33,8 @@ import {
 	readImageHeaderFromFile,
 	type ImageHeader
 } from './read-image-header'
+import { matchRatio } from './resize'
+import { ResizePanel } from './ResizePanel'
 
 interface ImageInfo {
 	name: string
@@ -39,7 +42,6 @@ interface ImageInfo {
 	url: string
 	width: number
 	height: number
-	aspectRatio: string
 	fileSize: number
 	fileSizeFormatted: string
 	format: string
@@ -50,57 +52,59 @@ interface ImageInfo {
 	file: File
 }
 
-const STANDARD_RATIOS = [
-	{ label: '1:1', value: 1 },
-	{ label: '4:3', value: 4 / 3 },
-	{ label: '3:2', value: 3 / 2 },
-	{ label: '16:9', value: 16 / 9 },
-	{ label: '9:16', value: 9 / 16 },
-	{ label: '2:1', value: 2 }
-]
-
 // Ориентир из SEO-текста ниже («до 200–300 КБ на иллюстрацию»).
 const HEAVY_THRESHOLD_BYTES = 300 * 1024
 
-// Если реальное соотношение уже точно совпадает с одним из частых — подсказка
-// не нужна, оно и так узнаваемо. Если нет — берём ближайшее, но только в
-// пределах 15% отклонения: для сильно нестандартного кадра «ближайший»
-// стандарт всё равно бесполезен и только шумит.
-function closestRatioHint(image: ImageInfo): string | null {
-	if (STANDARD_RATIOS.some(r => r.label === image.aspectRatio)) return null
-	const ratio = image.width / image.height
-	let best = STANDARD_RATIOS[0]
-	let bestDiff = Infinity
-	for (const r of STANDARD_RATIOS) {
-		const diff = Math.abs(ratio - r.value)
-		if (diff < bestDiff) {
-			bestDiff = diff
-			best = r
-		}
-	}
-	return bestDiff / best.value < 0.15 ? best.label : null
+type PanelKind = 'compress' | 'resize'
+interface Expanded {
+	index: number
+	kind: PanelKind
 }
 
 function copyText(image: ImageInfo): string {
 	return `${image.width} × ${image.height}`
 }
 
+/** Соотношение одной строкой для узкой таблицы на телефоне. */
+function shortRatio(image: ImageInfo): string {
+	const { exact, standard, sameAsStandard } = matchRatio(
+		image.width,
+		image.height
+	)
+	if (!standard) return exact
+	return sameAsStandard ? standard : `≈${standard}`
+}
+
 function RatioBadge({ image }: { image: ImageInfo }) {
-	const hint = closestRatioHint(image)
-	if (!hint) {
+	const { exact, standard, sameAsStandard } = matchRatio(
+		image.width,
+		image.height
+	)
+	if (!standard || (sameAsStandard && standard === exact)) {
 		return (
 			<Badge variant='outline' className='font-mono'>
-				{image.aspectRatio}
+				{exact}
+			</Badge>
+		)
+	}
+	if (sameAsStandard) {
+		return (
+			<Badge
+				variant='outline'
+				title={`Точная дробь ${exact}, до ровных ${standard} не хватает пикселя из-за округления. Ляжет в формат ${standard} без обрезки.`}
+				className='font-mono'
+			>
+				{standard}
 			</Badge>
 		)
 	}
 	return (
 		<Badge
 			variant='outline'
-			title={`Точное соотношение ${image.aspectRatio} ближе всего к ${hint}, но не совпадает. При вставке в формат ${hint} края обрежутся.`}
+			title={`Точное соотношение ${exact} ближе всего к ${standard}, но не совпадает. При вставке в формат ${standard} края обрежутся.`}
 			className='gap-1 border-amber-500/40 font-mono text-amber-700 dark:text-amber-400'
 		>
-			Примерно {hint}
+			Примерно {standard}
 		</Badge>
 	)
 }
@@ -238,10 +242,9 @@ export default function ImageSizeCheckerPage() {
 	const widget = getWidgetById('image-size-checker')!
 	const [images, setImages] = useState<ImageInfo[]>([])
 	const [isDragging, setIsDragging] = useState(false)
-	// Индекс строки/карточки, под которой сейчас развёрнута панель сжатия —
-	// не набор ID, а один индекс: показываем сжатие максимум для одного
-	// изображения одновременно, чтобы не гонять canvas в фоне сразу для всех.
-	const [expandedCompress, setExpandedCompress] = useState<number | null>(null)
+	// Строка/карточка, под которой развёрнута панель сжатия или изменения
+	// размера. Одна на всю страницу: не гоняем canvas в фоне сразу для всех.
+	const [expanded, setExpanded] = useState<Expanded | null>(null)
 	const fileInputRef = useRef<HTMLInputElement>(null)
 	// Сообщение о том, что не получилось: тост тут не годится — он исчезает
 	// раньше, чем человек успевает понять, какой файл не взяли.
@@ -267,12 +270,6 @@ export default function ImageSizeCheckerPage() {
 			reader.readAsDataURL(file)
 		})
 
-	const getAspectRatio = (width: number, height: number): string => {
-		const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
-		const divisor = gcd(width, height)
-		return `${width / divisor}:${height / divisor}`
-	}
-
 	// Сначала заголовок файла: из него размеры и DPI. Потом попытка открыть
 	// картинку браузером ради превью и размеров с учётом поворота из EXIF.
 	// Если браузер формат не знает (HEIC, TIFF), хватает заголовка.
@@ -293,7 +290,6 @@ export default function ImageSizeCheckerPage() {
 			url: decoded?.url ?? '',
 			width,
 			height,
-			aspectRatio: getAspectRatio(width, height),
 			fileSize: file.size,
 			fileSizeFormatted: formatBytesRu(file.size),
 			format: formatLabel(file.type, header, file.name),
@@ -369,24 +365,30 @@ export default function ImageSizeCheckerPage() {
 	// был переход на отдельный тул compress-image с передачей файла через
 	// IndexedDB (lib/tools/file-handoff.ts), но именно тот путь ломал
 	// картинку после передачи. Панель сжимает тот же File на месте.
-	const toggleCompress = useCallback((index: number) => {
-		setExpandedCompress(current => (current === index ? null : index))
+	const togglePanel = useCallback((index: number, kind: PanelKind) => {
+		setExpanded(current =>
+			current?.index === index && current.kind === kind ? null : { index, kind }
+		)
 	}, [])
+	const isOpen = (index: number, kind: PanelKind) =>
+		expanded?.index === index && expanded.kind === kind
 
 	const removeImage = useCallback((index: number) => {
 		setImages(prev => prev.filter((_, i) => i !== index))
-		// Индексы после удалённой строки сдвигаются — держать expandedCompress
+		// Индексы после удалённой строки сдвигаются — держать expanded
 		// как есть означало бы разворачивать панель не под той картинкой.
-		setExpandedCompress(current => {
-			if (current === null || current === index) return null
-			return current > index ? current - 1 : current
+		setExpanded(current => {
+			if (current === null || current.index === index) return null
+			return current.index > index
+				? { ...current, index: current.index - 1 }
+				: current
 		})
 	}, [])
 
 	const clearAll = useCallback(() => {
 		setImages([])
 		setProblem('')
-		setExpandedCompress(null)
+		setExpanded(null)
 	}, [])
 
 	const exportData = useCallback(() => {
@@ -403,7 +405,7 @@ export default function ImageSizeCheckerPage() {
 						cell(img.name),
 						img.width,
 						img.height,
-						cell(img.aspectRatio),
+						cell(matchRatio(img.width, img.height).exact),
 						img.fileSize,
 						cell(img.format),
 						img.dpi ?? ''
@@ -539,7 +541,7 @@ export default function ImageSizeCheckerPage() {
 								</p>
 
 								<div className='flex items-start justify-between gap-2'>
-									<p className='font-mono text-3xl font-bold tracking-tight sm:text-4xl'>
+									<p className='whitespace-nowrap font-mono text-3xl font-bold tracking-tight'>
 										{images[0].width} × {images[0].height}
 									</p>
 									<CopyButton
@@ -567,11 +569,34 @@ export default function ImageSizeCheckerPage() {
 
 								<PrintSize image={images[0]} />
 
+								{/* Изменение размера тоже рисует в canvas: для HEIC и TIFF,
+								    которые браузер не открыл, кнопки нет. */}
+								{images[0].url &&
+									(isOpen(0, 'resize') ? (
+										<div className='border-t pt-4'>
+											<ResizePanel
+												file={images[0].file}
+												width={images[0].width}
+												height={images[0].height}
+												onCollapse={() => togglePanel(0, 'resize')}
+											/>
+										</div>
+									) : (
+										<Button
+											variant='outline'
+											onClick={() => togglePanel(0, 'resize')}
+											className='w-full cursor-pointer gap-2'
+										>
+											<Scaling className='h-4 w-4' />
+											Изменить размер
+										</Button>
+									))}
+
 								<div className='border-t pt-4'>
 									<WeightSection
 										image={images[0]}
-										expanded={expandedCompress === 0}
-										onToggle={() => toggleCompress(0)}
+										expanded={isOpen(0, 'compress')}
+										onToggle={() => togglePanel(0, 'compress')}
 									/>
 								</div>
 							</div>
@@ -583,107 +608,168 @@ export default function ImageSizeCheckerPage() {
 							<table className='w-full text-sm'>
 								<thead>
 									<tr className='border-b text-left text-xs text-muted-foreground'>
-										<th className='px-4 py-2 font-medium'></th>
-										<th className='px-2 py-2 font-medium'>Имя</th>
+										<th className='hidden py-2 pl-4 font-medium sm:table-cell'></th>
+										<th className='py-2 pl-4 pr-2 font-medium sm:pl-2'>Имя</th>
 										<th className='px-2 py-2 font-medium'>Размер, px</th>
-										<th className='px-2 py-2 font-medium'>Соотношение</th>
-										<th className='px-2 py-2 font-medium'>Вес</th>
-										<th className='px-2 py-2 font-medium'>Формат</th>
+										<th className='hidden px-2 py-2 font-medium sm:table-cell'>
+											Соотношение
+										</th>
+										<th className='hidden px-2 py-2 font-medium sm:table-cell'>
+											Вес
+										</th>
+										<th className='hidden px-2 py-2 font-medium md:table-cell'>
+											Формат
+										</th>
 										<th className='px-2 py-2'></th>
 									</tr>
 								</thead>
 								<tbody>
-									{images.map((image, index) => (
-										<Fragment key={index}>
-											<tr className='group border-b last:border-0 hover:bg-muted/30'>
-												<td className='px-4 py-2'>
-													<div className='relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-md border bg-muted'>
-														{image.url ? (
-															<Image
-																src={image.url}
-																alt=''
-																fill
-																className='object-cover'
-															/>
-														) : (
-															<ImageIcon className='h-4 w-4 text-muted-foreground' />
-														)}
-													</div>
-												</td>
-												<td className='max-w-48 px-2 py-2'>
-													<p className='truncate' title={image.name}>
-														{image.name}
-													</p>
-													<p className='text-xs text-muted-foreground'>
-														Изменён:{' '}
-														{image.lastModified.toLocaleDateString('ru-RU')}
-													</p>
-												</td>
-												<td className='whitespace-nowrap px-2 py-2 font-mono'>
-													{image.width} × {image.height}
-												</td>
-												<td className='px-2 py-2'>
-													<RatioBadge image={image} />
-												</td>
-												<td className='whitespace-nowrap px-2 py-2'>
-													<span
-														className={cn(
-															'font-mono',
-															image.fileSize > HEAVY_THRESHOLD_BYTES
-																? 'text-amber-700 dark:text-amber-400'
-																: 'text-muted-foreground'
-														)}
-													>
-														{image.fileSizeFormatted}
-													</span>
-													{image.fileSize > HEAVY_THRESHOLD_BYTES &&
-														image.url &&
-														expandedCompress !== index && (
-															<button
-																type='button'
-																onClick={() => toggleCompress(index)}
-																className='ml-1.5 cursor-pointer text-amber-700 hover:underline dark:text-amber-400'
+									{images.map((image, index) => {
+										const heavy = image.fileSize > HEAVY_THRESHOLD_BYTES
+										const compressLink = heavy &&
+											image.url &&
+											!isOpen(index, 'compress') && (
+												<button
+													type='button'
+													onClick={() => togglePanel(index, 'compress')}
+													className='ml-1.5 cursor-pointer text-amber-700 hover:underline dark:text-amber-400'
+												>
+													сжать
+												</button>
+											)
+										const panel =
+											expanded?.index === index ? expanded.kind : null
+										return (
+											<Fragment key={index}>
+												<tr className='group border-b last:border-0 hover:bg-muted/30'>
+													<td className='hidden py-2 pl-4 sm:table-cell'>
+														<div className='relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-md border bg-muted'>
+															{image.url ? (
+																<Image
+																	src={image.url}
+																	alt=''
+																	fill
+																	className='object-cover'
+																/>
+															) : (
+																<ImageIcon className='h-4 w-4 text-muted-foreground' />
+															)}
+														</div>
+													</td>
+													<td className='max-w-32 py-2 pl-4 pr-2 sm:max-w-48 sm:pl-2'>
+														<p className='truncate' title={image.name}>
+															{image.name}
+														</p>
+														<p className='text-xs text-muted-foreground'>
+															Изменён:{' '}
+															{image.lastModified.toLocaleDateString('ru-RU')}
+														</p>
+													</td>
+													<td className='px-2 py-2'>
+														<span className='whitespace-nowrap font-mono'>
+															{image.width} × {image.height}
+														</span>
+														{/* На телефоне колонки соотношения, веса и формата
+														    не влезают: то же самое второй строкой. */}
+														<p className='text-xs text-muted-foreground sm:hidden'>
+															{shortRatio(image)}
+															{' · '}
+															<span
+																className={cn(
+																	heavy && 'text-amber-700 dark:text-amber-400'
+																)}
 															>
-																сжать
-															</button>
-														)}
-												</td>
-												<td className='px-2 py-2 text-muted-foreground'>
-													{image.format}
-												</td>
-												<td className='px-2 py-2 text-right'>
-													<div className='flex items-center justify-end opacity-60 group-hover:opacity-100'>
-														<CopyButton
-															image={image}
-															id={`${index}`}
-															copiedId={copiedItem}
-															onCopy={copyToClipboard}
-														/>
-														<Button
-															size='icon'
-															variant='ghost'
-															onClick={() => removeImage(index)}
-															title='Убрать'
-															className={toolIconButton}
+																{image.fileSizeFormatted}
+															</span>
+															{' · '}
+															{image.format}
+															{compressLink}
+														</p>
+													</td>
+													<td className='hidden px-2 py-2 sm:table-cell'>
+														<RatioBadge image={image} />
+													</td>
+													<td className='hidden whitespace-nowrap px-2 py-2 sm:table-cell'>
+														<span
+															className={cn(
+																'font-mono',
+																heavy
+																	? 'text-amber-700 dark:text-amber-400'
+																	: 'text-muted-foreground'
+															)}
 														>
-															<X className='h-4 w-4' />
-														</Button>
-													</div>
-												</td>
-											</tr>
-
-											{expandedCompress === index && (
-												<tr className='border-b last:border-0'>
-													<td colSpan={7} className='bg-background px-2 py-3'>
-														<ImageCompressPanel
-															file={image.file}
-															onCollapse={() => toggleCompress(index)}
-														/>
+															{image.fileSizeFormatted}
+														</span>
+														{compressLink}
+													</td>
+													<td className='hidden px-2 py-2 text-muted-foreground md:table-cell'>
+														{image.format}
+													</td>
+													<td className='py-2 pl-1 pr-2 text-right sm:pr-4'>
+														<div className='flex items-center justify-end sm:opacity-60 sm:group-hover:opacity-100'>
+															<CopyButton
+																image={image}
+																id={`${index}`}
+																copiedId={copiedItem}
+																onCopy={copyToClipboard}
+																className='hidden sm:inline-flex'
+															/>
+															{image.url && (
+																<Button
+																	size='icon'
+																	variant='ghost'
+																	onClick={() => togglePanel(index, 'resize')}
+																	title='Изменить размер'
+																	aria-pressed={panel === 'resize'}
+																	className={cn(
+																		toolIconButton,
+																		panel === 'resize' && 'text-primary'
+																	)}
+																>
+																	<Scaling className='h-4 w-4' />
+																</Button>
+															)}
+															<Button
+																size='icon'
+																variant='ghost'
+																onClick={() => removeImage(index)}
+																title='Убрать'
+																className={toolIconButton}
+															>
+																<X className='h-4 w-4' />
+															</Button>
+														</div>
 													</td>
 												</tr>
-											)}
-										</Fragment>
-									))}
+
+												{panel && (
+													<tr className='border-b last:border-0'>
+														<td colSpan={7} className='bg-background px-4 py-3'>
+															{panel === 'compress' ? (
+																<ImageCompressPanel
+																	file={image.file}
+																	onCollapse={() =>
+																		togglePanel(index, 'compress')
+																	}
+																/>
+															) : (
+																<div className='mx-auto max-w-md'>
+																	<ResizePanel
+																		file={image.file}
+																		width={image.width}
+																		height={image.height}
+																		onCollapse={() =>
+																			togglePanel(index, 'resize')
+																		}
+																	/>
+																</div>
+															)}
+														</td>
+													</tr>
+												)}
+											</Fragment>
+										)
+									})}
 								</tbody>
 							</table>
 						</div>

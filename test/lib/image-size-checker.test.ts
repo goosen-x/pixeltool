@@ -6,6 +6,14 @@ import {
 	printSizeCm,
 	readImageHeader
 } from '@/app/tools/(widget)/image-size-checker/read-image-header'
+import {
+	linkedSide,
+	matchRatio,
+	outputFormat,
+	resizedName,
+	scaleBy,
+	validateSize
+} from '@/app/tools/(widget)/image-size-checker/resize'
 
 const u16be = (n: number) => [(n >> 8) & 255, n & 255]
 const u32be = (n: number) => [
@@ -212,5 +220,87 @@ describe('подписи', () => {
 		expect(printSizeCm(1800, 300)).toBe(15.2)
 		expect(printSizeCm(1200, 300)).toBe(10.2)
 		expect(printSizeCm(6016, 300)).toBe(50.9)
+	})
+})
+
+describe('соотношение сторон', () => {
+	it('ровные форматы узнаются сразу', () => {
+		expect(matchRatio(1920, 1080)).toEqual({
+			exact: '16:9',
+			standard: '16:9',
+			sameAsStandard: true
+		})
+		expect(matchRatio(1080, 1350).standard).toBe('4:5')
+	})
+
+	it('1366 × 768 это 16:9, а не «примерно»: не хватает пикселя', () => {
+		expect(matchRatio(1366, 768)).toEqual({
+			exact: '683:384',
+			standard: '16:9',
+			sameAsStandard: true
+		})
+	})
+
+	it('заметное расхождение остаётся «примерно»', () => {
+		// 1600 × 1000 это 16:10: «8:5» узнаётся как 16:10 без обрезки,
+		// а 1700 × 1000 уже только «примерно 16:9»
+		expect(matchRatio(1600, 1000)).toEqual({
+			exact: '8:5',
+			standard: '16:10',
+			sameAsStandard: true
+		})
+		expect(matchRatio(1700, 1000)).toEqual({
+			exact: '17:10',
+			standard: '16:9',
+			sameAsStandard: false
+		})
+	})
+
+	it('совсем нестандартный кадр без подсказки', () => {
+		expect(matchRatio(3000, 1000).standard).toBeNull()
+	})
+})
+
+describe('изменение размера', () => {
+	const photo = { width: 4000, height: 3000 }
+
+	it('вторая сторона по пропорции', () => {
+		expect(linkedSide(800, 'width', photo)).toBe(600)
+		expect(linkedSide(1080, 'height', photo)).toBe(1440)
+		expect(linkedSide(1, 'width', { width: 5000, height: 10 })).toBe(1)
+		expect(linkedSide(NaN, 'width', photo)).toBeNull()
+		expect(linkedSide(0, 'height', photo)).toBeNull()
+	})
+
+	it('проценты', () => {
+		expect(scaleBy(50, photo)).toEqual({ width: 2000, height: 1500 })
+		expect(scaleBy(25, { width: 1366, height: 768 })).toEqual({
+			width: 342,
+			height: 192
+		})
+	})
+
+	it('проверка ввода', () => {
+		expect(validateSize(800, 600)).toBeNull()
+		expect(validateSize(0, 600)).not.toBeNull()
+		expect(validateSize(NaN, 600)).not.toBeNull()
+		expect(validateSize(20000, 100)).not.toBeNull()
+		expect(validateSize(16384, 16384)).not.toBeNull()
+	})
+
+	it('формат и имя файла', () => {
+		expect(outputFormat('image/jpeg')).toBe('image/jpeg')
+		expect(outputFormat('image/webp')).toBe('image/webp')
+		expect(outputFormat('image/gif')).toBe('image/png')
+		expect(outputFormat('')).toBe('image/png')
+		expect(resizedName('IMG_0001.JPG', 800, 600, 'image/jpeg')).toBe(
+			'IMG_0001-800x600.jpg'
+		)
+		expect(resizedName('logo.svg', 64, 64, 'image/png')).toBe(
+			'logo-64x64.png'
+		)
+		expect(resizedName('.hidden', 10, 10, 'image/png')).toBe(
+			'.hidden-10x10.png'
+		)
 	})
 })
