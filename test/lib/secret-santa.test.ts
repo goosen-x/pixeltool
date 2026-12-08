@@ -31,6 +31,26 @@ describe('parseExclusions', () => {
 			['Анна-Мария', 'Ваня']
 		])
 	})
+
+	it('разворачивает семью из нескольких имён во все пары', () => {
+		expect(parseExclusions('Аня - Петя - Ваня\nОля')).toEqual([
+			['Аня', 'Петя'],
+			['Аня', 'Ваня'],
+			['Петя', 'Ваня']
+		])
+	})
+
+	it('семья из трёх не дарит друг другу при жеребьёвке', () => {
+		const family = ['Аня', 'Петя', 'Ваня']
+		const names = [...family, 'Оля', 'Коля', 'Маша']
+		for (let i = 0; i < 200; i++) {
+			const result = drawSecretSanta(names, parseExclusions('Аня, Петя, Ваня'))
+			if ('error' in result) throw new Error(result.error)
+			for (const { giver, receiver } of result) {
+				expect(family.includes(giver) && family.includes(receiver)).toBe(false)
+			}
+		}
+	})
 })
 
 describe('unknownExclusionNames', () => {

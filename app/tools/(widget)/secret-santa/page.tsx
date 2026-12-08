@@ -7,6 +7,7 @@ import {
 	Eye,
 	EyeOff,
 	Gift,
+	ArrowLeft,
 	Pencil,
 	RotateCcw,
 	Share2,
@@ -53,6 +54,9 @@ interface SavedState {
 	budget: string
 	date: string
 	pairs: SantaPair[] | null
+	/** Кому организатор уже отправил ссылку. Без этого после перезагрузки
+	 *  пропадало предупреждение перед повторной жеребьёвкой. */
+	sent?: string[]
 }
 
 function linkFor(card: SantaCard): string {
@@ -103,6 +107,10 @@ function Organizer() {
 	const [budget, setBudget] = useState('')
 	const [date, setDate] = useState('')
 	const [pairs, setPairs] = useState<SantaPair[] | null>(null)
+	const [sent, setSent] = useState<string[]>([])
+	// Правка списка больше не стирает жеребьёвку: раньше «Изменить список»
+	// сразу обнулял пары, и разосланные ссылки было уже не восстановить.
+	const [editing, setEditing] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 	const [loaded, setLoaded] = useState(false)
 
@@ -119,6 +127,7 @@ function Organizer() {
 				setBudget(saved.budget ?? '')
 				setDate(saved.date ?? '')
 				setPairs(saved.pairs ?? null)
+				setSent(Array.isArray(saved.sent) ? saved.sent : [])
 			}
 		} catch {
 			// повреждённое или недоступное хранилище: начинаем с примера
@@ -135,13 +144,20 @@ function Organizer() {
 				event,
 				budget,
 				date,
-				pairs
+				pairs,
+				sent
 			}
 			localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
 		} catch {
 			// приватный режим: просто не сохраняем
 		}
-	}, [loaded, participants, exclusions, event, budget, date, pairs])
+	}, [loaded, participants, exclusions, event, budget, date, pairs, sent])
+
+	// Старая ошибка («минимум 3 участника») не должна висеть, когда список
+	// уже поправили.
+	useEffect(() => {
+		setError(null)
+	}, [participants, exclusions])
 
 	const parsed = useMemo(() => parseParticipants(participants), [participants])
 	const unknownNames = useMemo(
@@ -167,6 +183,8 @@ function Organizer() {
 		setBudget('')
 		setDate('')
 		setPairs(null)
+		setSent([])
+		setEditing(false)
 		try {
 			localStorage.removeItem(STORAGE_KEY)
 		} catch {
@@ -183,18 +201,46 @@ function Organizer() {
 			setError(result.error)
 			return
 		}
+		if (
+			sent.length > 0 &&
+			!window.confirm(
+				'Ссылки из прошлой жеребьёвки уже начали рассылать. Новая жеребьёвка даст другие пары, а старые ссылки покажут прежние, и кто-то останется без подарка. Всё равно провести заново?'
+			)
+		)
+			return
 		setError(null)
 		setPairs(result)
+		setSent([])
+		setEditing(false)
 		trackToolAction('draw')
-	}, [parsed, exclusions, trackToolAction])
+	}, [parsed, exclusions, sent, trackToolAction])
 
-	if (pairs) {
+	// Вернуться к ссылкам можно, только пока состав участников тот же:
+	// пожелания, бюджет и дату поправить можно, они просто попадут в ссылки.
+	const sameNames = useMemo(() => {
+		if (!pairs) return false
+		const drawn = pairs.map(p => p.giver).sort()
+		const now = parsed.map(p => p.name).sort()
+		return drawn.length === now.length && drawn.every((n, i) => n === now[i])
+	}, [pairs, parsed])
+
+	const wishes = useMemo(
+		() => new Map(parsed.map(p => [p.name, p.wish])),
+		[parsed]
+	)
+	const meta = useMemo(() => ({ event, budget, date }), [event, budget, date])
+
+	if (pairs && !editing) {
 		return (
 			<Results
 				pairs={pairs}
-				wishes={new Map(parsed.map(p => [p.name, p.wish]))}
-				meta={{ event, budget, date }}
-				onReset={() => setPairs(null)}
+				wishes={wishes}
+				meta={meta}
+				sent={sent}
+				onSent={name =>
+					setSent(prev => (prev.includes(name) ? prev : [...prev, name]))
+				}
+				onEdit={() => setEditing(true)}
 				onDelete={clearList}
 			/>
 		)
@@ -327,7 +373,7 @@ function Organizer() {
 							</span>
 						) : (
 							<span className='mt-1 block text-xs text-muted-foreground'>
-								Пара на строку, например супруги. Можно оставить пустым.
+								Пара или семья на строку: «Аня - Петя - Ваня». Можно оставить пустым.
 							</span>
 						)}
 					</label>
@@ -343,7 +389,22 @@ function Organizer() {
 					<Gift className='mr-2 h-4 w-4' />
 					Провести жеребьёвку
 				</Button>
+				{pairs && sameNames && (
+					<button
+						type='button'
+						onClick={() => setEditing(false)}
+						className={toolPill(false, 'inline-flex items-center gap-1.5')}
+					>
+						<ArrowLeft className='h-3.5 w-3.5' />
+						Вернуться к ссылкам
+					</button>
+				)}
 				{error && <span className='text-sm text-destructive'>{error}</span>}
+				{pairs && !sameNames && !error && (
+					<span className='text-sm text-muted-foreground'>
+						Состав участников изменился, нужна новая жеребьёвка
+					</span>
+				)}
 			</div>
 		</Card>
 	)
@@ -353,19 +414,22 @@ function Results({
 	pairs,
 	wishes,
 	meta,
-	onReset,
+	sent,
+	onSent,
+	onEdit,
 	onDelete
 }: {
 	pairs: SantaPair[]
 	wishes: Map<string, string>
 	meta: { event: string; budget: string; date: string }
-	onReset: () => void
+	sent: string[]
+	onSent: (name: string) => void
+	onEdit: () => void
 	onDelete: () => void
 }) {
 	const { trackToolAction } = useYandexGoals()
 	const [showPairs, setShowPairs] = useState(false)
 	const [copied, setCopied] = useState<string | null>(null)
-	const [sent, setSent] = useState<Set<string>>(new Set())
 	const canShare = typeof navigator !== 'undefined' && !!navigator.share
 
 	const links = useMemo(
@@ -382,20 +446,6 @@ function Results({
 		[pairs, wishes, meta]
 	)
 
-	const markSent = (name: string) => setSent(prev => new Set(prev).add(name))
-
-	// Повторная жеребьёвка даёт новые пары, а уже разосланные ссылки
-	// продолжают показывать старые: двое могут дарить одному человеку.
-	const editList = () => {
-		if (
-			sent.size > 0 &&
-			!window.confirm(
-				'Ссылки уже начали рассылать. Если провести жеребьёвку заново, старые ссылки покажут прежние пары и всё перепутается. Всё равно изменить список?'
-			)
-		)
-			return
-		onReset()
-	}
 
 	// Сюда попадает организатор, который вернулся на страницу: без этой
 	// кнопки удалить сохранённый список было не из чего (отзыв 17.11.2026).
@@ -408,14 +458,20 @@ function Results({
 			onDelete()
 	}
 
-	const copy = async (key: string, text: string) => {
+	// Во встроенных браузерах мессенджеров буфер обмена бывает закрыт.
+	// Раньше кнопка тогда молча ничего не делала, а участник всё равно
+	// помечался «отправлено». Теперь показываем ссылку, чтобы скопировать
+	// её руками.
+	const copy = async (key: string, text: string): Promise<boolean> => {
 		try {
 			await navigator.clipboard.writeText(text)
 			setCopied(key)
 			setTimeout(() => setCopied(c => (c === key ? null : c)), 2000)
 			trackToolAction('copy')
+			return true
 		} catch {
-			// буфер недоступен: ссылку видно в title кнопки, но это редкость
+			// Нажал «ОК» в окне со ссылкой: считаем, что скопировал.
+			return window.prompt('Скопируйте ссылку:', text) !== null
 		}
 	}
 
@@ -426,7 +482,7 @@ function Results({
 				text: `${giver}, это твоя ссылка на жеребьёвку «Тайного Санты». Открой и узнай, кому даришь подарок.`,
 				url
 			})
-			markSent(giver)
+			onSent(giver)
 		} catch {
 			// пользователь закрыл меню «Поделиться»
 		}
@@ -456,7 +512,7 @@ function Results({
 					</button>
 					<button
 						type='button'
-						onClick={editList}
+						onClick={onEdit}
 						className={toolPill(
 							false,
 							'inline-flex items-center gap-1.5 whitespace-nowrap'
@@ -494,7 +550,7 @@ function Results({
 								</span>
 							)}
 						</span>
-						{sent.has(giver) && (
+						{sent.includes(giver) && (
 							<span className='text-xs text-green-700 dark:text-green-400'>
 								отправлено
 							</span>
@@ -502,9 +558,8 @@ function Results({
 						<div className='flex items-center gap-1'>
 							<button
 								type='button'
-								onClick={() => {
-									copy(giver, url)
-									markSent(giver)
+								onClick={async () => {
+									if (await copy(giver, url)) onSent(giver)
 								}}
 								title={url}
 								className={toolPill(

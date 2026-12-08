@@ -48,17 +48,24 @@ export function parseParticipants(text: string): SantaParticipant[] {
 		.filter(p => p.name !== '')
 }
 
-/** Пары, которые не должны дарить друг другу: «Аня - Петя», «Аня — Петя»,
- *  «Аня, Петя». Обычно это семьи и пары, которые и так дарят друг другу. */
+/** Кто не должен дарить друг другу: «Аня - Петя», «Аня — Петя», «Аня, Петя».
+ *  В строке может быть и целая семья: «Аня - Петя - Ваня» запрещает все три
+ *  пары. Раньше строка из трёх имён молча выбрасывалась. */
 export function parseExclusions(text: string): [string, string][] {
-	return (
-		text
-			.split('\n')
-			// Дефис только с пробелами вокруг: «Анна-Мария» это одно имя.
-			.map(line => line.split(/\s+-\s+|\s*[–—,]\s*/).map(part => part.trim()))
-			.filter(parts => parts.length === 2 && parts[0] && parts[1])
-			.map(([a, b]) => [a, b] as [string, string])
-	)
+	const pairs: [string, string][] = []
+	for (const line of text.split('\n')) {
+		// Дефис только с пробелами вокруг: «Анна-Мария» это одно имя.
+		const names = line
+			.split(/\s+-\s+|\s*[–—,]\s*/)
+			.map(part => part.trim())
+			.filter(Boolean)
+		for (let i = 0; i < names.length; i++) {
+			for (let j = i + 1; j < names.length; j++) {
+				pairs.push([names[i], names[j]])
+			}
+		}
+	}
+	return pairs
 }
 
 /**
