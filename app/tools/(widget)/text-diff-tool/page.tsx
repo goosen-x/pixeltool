@@ -1,7 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { diffLines, diffWords, type Change } from 'diff'
+import { useState, useEffect, useMemo } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -18,287 +17,112 @@ import {
 	toolBar,
 	toolFooterBar,
 	toolIconButton,
-	toolPill,
-	toolToggleOption,
-	toolToggleTrack
+	toolPill
 } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
+import {
+	buildPatch,
+	computeDiff,
+	computeWordDiff,
+	type ChangeType,
+	type DiffLine
+} from '@/lib/text-diff'
 import { TextDiffToolSeo } from './TextDiffToolSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
-// Режим «встроенный» удалён: он рендерился той же функцией, что и
-// «унифицированный», то есть был третьим пунктом списка без своего вида.
-type DiffType = 'unified' | 'side-by-side'
-type ChangeType = 'add' | 'delete' | 'modify' | 'equal'
+// «По словам» сравнивает текст целиком, без деления на строки: так видно
+// изменённое слово в абзаце, даже если переносы строк в двух версиях разные.
+// Это вид для прозы, договоров и статей. Два других построчные, для кода.
+type DiffType = 'words' | 'unified' | 'side-by-side'
 
-interface DiffSegment {
-	text: string
-	changed: boolean
+const SAMPLE_ORIGINAL = `Поставщик обязуется поставить товар в течение 10 рабочих дней с момента оплаты.
+Оплата производится в рублях путём перечисления на расчётный счёт.
+Претензии по качеству принимаются в течение 14 дней.`
+
+const SAMPLE_MODIFIED = `Поставщик обязуется поставить товар в течение 30 календарных дней с момента оплаты.
+Оплата производится в рублях путём перечисления на расчётный счёт.
+Доставка до склада Покупателя входит в стоимость.
+Претензии по качеству принимаются в течение 7 дней.`
+
+const lineClass: Record<ChangeType, string> = {
+	add: 'bg-green-50 dark:bg-green-950/30 border-l-4 border-green-500',
+	delete: 'bg-red-50 dark:bg-red-950/30 border-l-4 border-red-500',
+	equal: 'border-l-4 border-transparent'
 }
 
-interface DiffLine {
-	type: ChangeType
-	oldLine?: number
-	newLine?: number
-	content: string
-	// Только для 'modify' — посимвольная (по словам) подсветка внутри
-	// изменённой строки, а не только целиком жёлтая строка.
-	segments?: DiffSegment[]
+const textClass: Record<ChangeType, string> = {
+	add: 'text-green-900 dark:text-green-100',
+	delete: 'text-red-900 dark:text-red-100',
+	equal: 'text-foreground'
 }
 
-interface DiffResult {
-	lines: DiffLine[]
-	stats: {
-		additions: number
-		deletions: number
-		modifications: number
-		total: number
-	}
+// Изменённое слово внутри строки: ярче фона самой строки, в цвет стороны.
+const changedWordClass: Record<ChangeType, string> = {
+	add: 'rounded-sm bg-green-200 dark:bg-green-700/60',
+	delete: 'rounded-sm bg-red-200 dark:bg-red-700/60',
+	equal: ''
 }
 
 export default function TextDiffToolPage() {
 	const widget = getWidgetById('text-diff')!
 	const [originalText, setOriginalText] = useState('')
 	const [modifiedText, setModifiedText] = useState('')
-	const [diffType, setDiffType] = useState<DiffType>('side-by-side')
-	const [diffResult, setDiffResult] = useState<DiffResult | null>(null)
+	const [diffType, setDiffType] = useState<DiffType>('words')
 	const [ignoreWhitespace, setIgnoreWhitespace] = useState(false)
 	const [ignoreCase, setIgnoreCase] = useState(false)
 	const [showLineNumbers, setShowLineNumbers] = useState(true)
-	const [isProcessing, setIsProcessing] = useState(false)
 	const [copied, setCopied] = useState(false)
 
-	// Auto-diff when text changes
+	// Сравниваем с небольшой задержкой после ввода, а не на каждую букву.
+	const [debounced, setDebounced] = useState({ original: '', modified: '' })
 	useEffect(() => {
-		if (originalText || modifiedText) {
-			const timer = setTimeout(() => {
-				calculateDiff()
-			}, 500)
-			return () => clearTimeout(timer)
-		} else {
-			setDiffResult(null)
-		}
-	}, [originalText, modifiedText, ignoreWhitespace, ignoreCase])
-
-	const calculateDiff = async () => {
-		setIsProcessing(true)
-
-		setTimeout(() => {
-			try {
-				const result = computeDiff(originalText, modifiedText)
-				setDiffResult(result)
-			} catch (error) {
-				console.error('Diff calculation error:', error)
-			} finally {
-				setIsProcessing(false)
-			}
-		}, 100)
-	}
-
-	// Строки, оставшиеся на месте, но изменившиеся внутри, получают
-	// посимвольную (по словам) подсветку — какие именно слова добавились и
-	// какие пропали, а не только «вся строка жёлтая».
-	const diffLineWords = (
-		oldText: string,
-		newText: string
-	): { oldSegments: DiffSegment[]; newSegments: DiffSegment[] } => {
-		const parts: Change[] = diffWords(oldText, newText, { ignoreCase })
-		const oldSegments: DiffSegment[] = []
-		const newSegments: DiffSegment[] = []
-
-		for (const part of parts) {
-			if (part.added) {
-				newSegments.push({ text: part.value, changed: true })
-			} else if (part.removed) {
-				oldSegments.push({ text: part.value, changed: true })
-			} else {
-				oldSegments.push({ text: part.value, changed: false })
-				newSegments.push({ text: part.value, changed: false })
-			}
-		}
-
-		return { oldSegments, newSegments }
-	}
-
-	const computeDiff = (original: string, modified: string): DiffResult => {
-		const originalLines = original.split('\n')
-		const modifiedLines = modified.split('\n')
-
-		const normalizeLine = (line: string) => {
-			const trimmed = ignoreWhitespace ? line.trim() : line
-			return ignoreCase ? trimmed.toLowerCase() : trimmed
-		}
-
-		// diffLines реально ищет совпадающие строки (LCS), а не сравнивает
-		// строку i со строкой i по позиции — одна вставленная/удалённая строка
-		// больше не сбивает выравнивание всего текста после неё. Сравниваем по
-		// нормализованному виду (typings diffLines не знают про ignoreCase, хотя
-		// ignoreWhitespace умеет сам — нормализуем оба флага здесь одинаково,
-		// чтобы не мешать типизированное и нет), а в результат подставляем
-		// исходные строки — регистр и пробелы в выводе не теряются.
-		const parts: Change[] = diffLines(
-			originalLines.map(normalizeLine).join('\n'),
-			modifiedLines.map(normalizeLine).join('\n')
+		const timer = setTimeout(
+			() => setDebounced({ original: originalText, modified: modifiedText }),
+			250
 		)
+		return () => clearTimeout(timer)
+	}, [originalText, modifiedText])
 
-		const resultLines: DiffLine[] = []
-		let additions = 0
-		let deletions = 0
-		let modifications = 0
-		let oldLineNum = 0
-		let newLineNum = 0
-		let oldCursor = 0
-		let newCursor = 0
+	const hasInput = Boolean(debounced.original || debounced.modified)
 
-		for (let i = 0; i < parts.length; i++) {
-			const part = parts[i]
-			const count = part.count ?? 0
-
-			if (!part.added && !part.removed) {
-				for (let j = 0; j < count; j++) {
-					oldLineNum++
-					newLineNum++
-					resultLines.push({
-						type: 'equal',
-						oldLine: oldLineNum,
-						newLine: newLineNum,
-						content: originalLines[oldCursor]
+	const lineDiff = useMemo(
+		() =>
+			hasInput
+				? computeDiff(debounced.original, debounced.modified, {
+						ignoreWhitespace,
+						ignoreCase
 					})
-					oldCursor++
-					newCursor++
-				}
-				continue
-			}
+				: null,
+		[debounced, hasInput, ignoreWhitespace, ignoreCase]
+	)
 
-			if (part.removed) {
-				const removedLines = originalLines.slice(oldCursor, oldCursor + count)
-				oldCursor += count
-				const next = parts[i + 1]
+	const wordDiff = useMemo(
+		() =>
+			hasInput && diffType === 'words'
+				? computeWordDiff(debounced.original, debounced.modified, {
+						ignoreCase
+					})
+				: null,
+		[debounced, hasInput, diffType, ignoreCase]
+	)
 
-				if (next?.added) {
-					// Блок «убрали N строк, добавили M» — первые min(N,M) пар
-					// сравниваем как изменённые строки с подсветкой слов,
-					// остаток — чистое добавление/удаление.
-					const nextCount = next.count ?? 0
-					const addedLines = modifiedLines.slice(
-						newCursor,
-						newCursor + nextCount
-					)
-					newCursor += nextCount
-					const pairCount = Math.min(removedLines.length, addedLines.length)
+	const identical =
+		diffType === 'words' ? wordDiff?.identical : lineDiff?.identical
 
-					for (let j = 0; j < pairCount; j++) {
-						const { oldSegments, newSegments } = diffLineWords(
-							removedLines[j],
-							addedLines[j]
-						)
-						oldLineNum++
-						newLineNum++
-						resultLines.push({
-							type: 'delete',
-							oldLine: oldLineNum,
-							content: removedLines[j],
-							segments: oldSegments
-						})
-						resultLines.push({
-							type: 'add',
-							newLine: newLineNum,
-							content: addedLines[j],
-							segments: newSegments
-						})
-						modifications++
-					}
-
-					for (let j = pairCount; j < removedLines.length; j++) {
-						oldLineNum++
-						resultLines.push({
-							type: 'delete',
-							oldLine: oldLineNum,
-							content: removedLines[j]
-						})
-						deletions++
-					}
-
-					for (let j = pairCount; j < addedLines.length; j++) {
-						newLineNum++
-						resultLines.push({
-							type: 'add',
-							newLine: newLineNum,
-							content: addedLines[j]
-						})
-						additions++
-					}
-
-					i++ // следующий блок (added) уже обработан здесь
-					continue
-				}
-
-				for (const content of removedLines) {
-					oldLineNum++
-					resultLines.push({ type: 'delete', oldLine: oldLineNum, content })
-					deletions++
-				}
-				continue
-			}
-
-			// Чистое добавление без предшествующего удаления.
-			const addedLines = modifiedLines.slice(newCursor, newCursor + count)
-			newCursor += count
-			for (const content of addedLines) {
-				newLineNum++
-				resultLines.push({ type: 'add', newLine: newLineNum, content })
-				additions++
-			}
-		}
-
-		return {
-			lines: resultLines,
-			stats: {
-				additions,
-				deletions,
-				modifications,
-				total: additions + deletions + modifications
-			}
-		}
-	}
-
-	const copyDiffToClipboard = () => {
-		if (!diffResult) return
-
-		const unifiedDiff = generateUnifiedDiff(diffResult.lines)
-		navigator.clipboard.writeText(unifiedDiff)
+	const copyPatch = () => {
+		if (!hasInput) return
+		navigator.clipboard.writeText(buildPatch(originalText, modifiedText))
 		setCopied(true)
 		setTimeout(() => setCopied(false), 2000)
 	}
 
-	const generateUnifiedDiff = (lines: DiffLine[]): string => {
-		const result = ['--- Исходный текст', '+++ Измененный текст', '']
-
-		lines.forEach(line => {
-			switch (line.type) {
-				case 'add':
-					result.push(`+${line.content}`)
-					break
-				case 'delete':
-					result.push(`-${line.content}`)
-					break
-				case 'equal':
-					result.push(` ${line.content}`)
-					break
-			}
+	const downloadPatch = () => {
+		if (!hasInput) return
+		const blob = new Blob([buildPatch(originalText, modifiedText)], {
+			type: 'text/x-diff'
 		})
-
-		return result.join('\n')
-	}
-
-	const downloadDiff = () => {
-		if (!diffResult) return
-
-		const unifiedDiff = generateUnifiedDiff(diffResult.lines)
-		const blob = new Blob([unifiedDiff], { type: 'text/plain' })
 		const url = URL.createObjectURL(blob)
-
 		const a = document.createElement('a')
 		a.href = url
 		a.download = 'diff.patch'
@@ -309,177 +133,206 @@ export default function TextDiffToolPage() {
 	}
 
 	const swapTexts = () => {
-		const temp = originalText
 		setOriginalText(modifiedText)
-		setModifiedText(temp)
+		setModifiedText(originalText)
 	}
 
 	const clearAll = () => {
 		setOriginalText('')
 		setModifiedText('')
-		setDiffResult(null)
 	}
 
 	const loadSampleTexts = () => {
-		const sample1 = `function hello() {
-    console.log("Hello World");
-    return true;
-}`
-
-		const sample2 = `function hello(name) {
-    console.log("Hello " + name);
-    console.log("Welcome!");
-    return false;
-}`
-
-		setOriginalText(sample1)
-		setModifiedText(sample2)
+		setOriginalText(SAMPLE_ORIGINAL)
+		setModifiedText(SAMPLE_MODIFIED)
 	}
 
-	const getDiffLineClass = (type: ChangeType): string => {
-		switch (type) {
-			case 'add':
-				return 'bg-green-50 dark:bg-green-950/20 border-l-4 border-green-500'
-			case 'delete':
-				return 'bg-red-50 dark:bg-red-950/20 border-l-4 border-red-500'
-			case 'modify':
-				return 'bg-yellow-50 dark:bg-yellow-950/20 border-l-4 border-yellow-500'
-			default:
-				return 'bg-background'
-		}
-	}
-
-	const getDiffTextClass = (type: ChangeType): string => {
-		switch (type) {
-			case 'add':
-				return 'text-green-800 dark:text-green-200'
-			case 'delete':
-				return 'text-red-800 dark:text-red-200'
-			case 'modify':
-				return 'text-yellow-800 dark:text-yellow-200'
-			default:
-				return 'text-foreground'
-		}
-	}
-
-	// Строки без segments (add/delete целиком, equal) рендерятся как текст;
-	// у 'modify' строк segments размечают, какие именно слова поменялись.
+	// Пустая строка без символа внутри схлопнулась бы в полоску высотой в
+	// отступы, поэтому вместо неё неразрывный пробел.
 	const renderLineContent = (line: DiffLine) => {
-		if (!line.segments) return line.content
+		if (!line.segments) return line.content || ' '
 		return line.segments.map((segment, index) => (
 			<span
 				key={index}
-				className={
-					segment.changed
-						? 'rounded-sm bg-yellow-200/70 dark:bg-yellow-500/40'
-						: undefined
-				}
+				className={segment.changed ? changedWordClass[line.type] : undefined}
 			>
 				{segment.text}
 			</span>
 		))
 	}
 
-	const renderUnifiedDiff = () => {
-		if (!diffResult) return null
-
+	const renderLine = (
+		line: DiffLine | undefined,
+		number: number | undefined,
+		key: string,
+		marker = false
+	) => {
+		if (!line) {
+			// Напротив добавленной или удалённой строки пусто: так обе колонки
+			// идут вровень и одна строка стоит против другой.
+			return (
+				<div
+					key={key}
+					className='rounded bg-muted/40 px-2 py-1'
+					aria-hidden='true'
+				/>
+			)
+		}
 		return (
-			<div className='space-y-1 font-mono text-sm'>
-				{diffResult.lines.map((line, index) => (
-					<div
-						key={index}
-						className={cn('p-2 rounded', getDiffLineClass(line.type))}
+			<div
+				key={key}
+				className={cn('flex gap-3 rounded px-2 py-1', lineClass[line.type])}
+			>
+				{showLineNumbers && (
+					<span className='w-8 shrink-0 select-none text-right text-muted-foreground'>
+						{number ?? ''}
+					</span>
+				)}
+				{marker && (
+					<span
+						className={cn('w-3 shrink-0 select-none', textClass[line.type])}
 					>
-						{showLineNumbers && (
-							<span className='inline-block w-16 text-muted-foreground mr-4'>
-								{line.oldLine || line.newLine || ''}
-							</span>
-						)}
-						<span className={getDiffTextClass(line.type)}>
-							{line.type === 'add' && '+ '}
-							{line.type === 'delete' && '- '}
-							{line.type === 'equal' && '  '}
-							{renderLineContent(line)}
-						</span>
-					</div>
-				))}
+						{line.type === 'add' ? '+' : line.type === 'delete' ? '−' : ''}
+					</span>
+				)}
+				<span
+					className={cn(
+						'min-w-0 flex-1 whitespace-pre-wrap break-words',
+						textClass[line.type]
+					)}
+				>
+					{renderLineContent(line)}
+				</span>
+			</div>
+		)
+	}
+
+	const renderUnifiedDiff = () => {
+		if (!lineDiff) return null
+		return (
+			<div className='space-y-0.5 font-mono text-sm'>
+				{lineDiff.lines.map((line, index) =>
+					renderLine(
+						line,
+						line.type === 'add' ? line.newLine : line.oldLine,
+						String(index),
+						true
+					)
+				)}
 			</div>
 		)
 	}
 
 	const renderSideBySideDiff = () => {
-		if (!diffResult) return null
-
-		const leftLines = diffResult.lines.filter(
-			line => line.type === 'equal' || line.type === 'delete'
-		)
-		const rightLines = diffResult.lines.filter(
-			line => line.type === 'equal' || line.type === 'add'
-		)
-
+		if (!lineDiff) return null
 		return (
-			<div className='grid grid-cols-2 gap-4'>
-				<div>
-					<h4 className='font-medium mb-2 text-red-600 dark:text-red-400'>
-						Исходный текст
-					</h4>
-					<div className='space-y-1 font-mono text-sm'>
-						{leftLines.map((line, index) => (
-							<div
-								key={index}
-								className={cn('p-2 rounded', getDiffLineClass(line.type))}
-							>
-								{showLineNumbers && (
-									<span className='inline-block w-12 text-muted-foreground mr-4'>
-										{line.oldLine}
-									</span>
-								)}
-								<span className={getDiffTextClass(line.type)}>
-									{renderLineContent(line)}
-								</span>
-							</div>
-						))}
-					</div>
-				</div>
-
-				<div>
-					<h4 className='font-medium mb-2 text-green-600 dark:text-green-400'>
-						Измененный текст
-					</h4>
-					<div className='space-y-1 font-mono text-sm'>
-						{rightLines.map((line, index) => (
-							<div
-								key={index}
-								className={cn('p-2 rounded', getDiffLineClass(line.type))}
-							>
-								{showLineNumbers && (
-									<span className='inline-block w-12 text-muted-foreground mr-4'>
-										{line.newLine}
-									</span>
-								)}
-								<span className={getDiffTextClass(line.type)}>
-									{renderLineContent(line)}
-								</span>
-							</div>
-						))}
-					</div>
-				</div>
+			<div className='grid grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-xs sm:text-sm'>
+				<h4 className='mb-2 font-sans text-sm font-medium text-muted-foreground'>
+					Было
+				</h4>
+				<h4 className='mb-2 font-sans text-sm font-medium text-muted-foreground'>
+					Стало
+				</h4>
+				{lineDiff.rows.flatMap((row, index) => [
+					renderLine(row.left, row.left?.oldLine, `l${index}`),
+					renderLine(row.right, row.right?.newLine, `r${index}`)
+				])}
 			</div>
 		)
 	}
 
+	const renderWordDiff = () => {
+		if (!wordDiff) return null
+		if (wordDiff.timedOut) {
+			return (
+				<p className='py-10 text-center text-sm text-muted-foreground'>
+					Тексты длинные и почти не совпадают, по словам их не сравнить быстро.
+					Откройте вид «Бок о бок» или «Одним потоком».
+				</p>
+			)
+		}
+		return (
+			<p className='whitespace-pre-wrap break-words text-base leading-relaxed'>
+				{wordDiff.segments.map((segment, index) =>
+					segment.type === 'equal' ? (
+						<span key={index}>{segment.text}</span>
+					) : segment.type === 'delete' ? (
+						<del
+							key={index}
+							className='mx-px rounded-sm bg-red-100 px-0.5 text-red-900 decoration-red-500 dark:bg-red-900/50 dark:text-red-100'
+						>
+							{segment.text}
+						</del>
+					) : (
+						<ins
+							key={index}
+							className='mx-px rounded-sm bg-green-100 px-0.5 text-green-900 no-underline dark:bg-green-900/50 dark:text-green-100'
+						>
+							{segment.text}
+						</ins>
+					)
+				)}
+			</p>
+		)
+	}
+
+	const renderResult = () => {
+		if (!hasInput) {
+			return (
+				<p className='py-10 text-center text-sm text-muted-foreground'>
+					Вставьте два текста, различия появятся здесь
+				</p>
+			)
+		}
+		if (!debounced.original || !debounced.modified) {
+			return (
+				<p className='py-10 text-center text-sm text-muted-foreground'>
+					{debounced.original
+						? 'Теперь вставьте изменённый текст справа'
+						: 'Теперь вставьте исходный текст слева'}
+				</p>
+			)
+		}
+		return (
+			<>
+				{identical && (
+					<p className='mb-4 rounded-lg border border-green-500/40 bg-green-500/10 px-4 py-3 text-sm text-green-800 dark:text-green-200'>
+						Тексты совпадают
+						{(ignoreWhitespace && diffType !== 'words') || ignoreCase
+							? ` (${[
+									ignoreWhitespace &&
+										diffType !== 'words' &&
+										'без учёта пробелов',
+									ignoreCase && 'без учёта регистра'
+								]
+									.filter(Boolean)
+									.join(', ')})`
+							: ''}
+						.
+					</p>
+				)}
+				{diffType === 'words'
+					? renderWordDiff()
+					: diffType === 'side-by-side'
+						? renderSideBySideDiff()
+						: renderUnifiedDiff()}
+			</>
+		)
+	}
+
+	const showStats =
+		hasInput && Boolean(debounced.original && debounced.modified)
+
 	return (
 		<WidgetSEOWrapper widget={widget}>
 			<Card className='overflow-hidden p-0'>
-				{/* Верхняя полоса: как показывать различия и что сделать с
-				    результатом. Режим раньше жил в выпадающем списке посреди
-				    статистики — рядом с числами, но управлял видом ниже. */}
 				<div className={toolBar}>
-					<div className={toolToggleTrack}>
+					<div className='flex flex-wrap items-center gap-1'>
 						{(
 							[
-								['unified', 'Одним потоком'],
-								['side-by-side', 'Бок о бок']
+								['words', 'По словам'],
+								['side-by-side', 'Бок о бок'],
+								['unified', 'Одним потоком']
 							] as [DiffType, string][]
 						).map(([value, label]) => (
 							<button
@@ -487,7 +340,7 @@ export default function TextDiffToolPage() {
 								type='button'
 								onClick={() => setDiffType(value)}
 								aria-pressed={diffType === value}
-								className={toolToggleOption(diffType === value)}
+								className={toolPill(diffType === value)}
 							>
 								{label}
 							</button>
@@ -517,9 +370,9 @@ export default function TextDiffToolPage() {
 						<Button
 							size='icon'
 							variant='ghost'
-							onClick={copyDiffToClipboard}
-							disabled={!diffResult}
-							title='Скопировать патч'
+							onClick={copyPatch}
+							disabled={!showStats}
+							title='Скопировать патч (unified diff)'
 							className={toolIconButton}
 						>
 							{copied ? (
@@ -531,9 +384,9 @@ export default function TextDiffToolPage() {
 						<Button
 							size='icon'
 							variant='ghost'
-							onClick={downloadDiff}
-							disabled={!diffResult}
-							title='Скачать патч'
+							onClick={downloadPatch}
+							disabled={!showStats}
+							title='Скачать патч (diff.patch)'
 							className={toolIconButton}
 						>
 							<Download className='h-4 w-4' />
@@ -552,34 +405,45 @@ export default function TextDiffToolPage() {
 				</div>
 
 				<div className='grid lg:grid-cols-2'>
-					<Textarea
-						value={originalText}
-						onChange={e => setOriginalText(e.target.value)}
-						placeholder='Исходный текст'
-						spellCheck={false}
-						aria-label='Исходный текст'
-						className='min-h-[16rem] resize-none rounded-none border-0 px-5 py-6 font-mono text-base focus-visible:ring-0 sm:px-6 md:text-sm lg:border-r'
-					/>
-					<Textarea
-						value={modifiedText}
-						onChange={e => setModifiedText(e.target.value)}
-						placeholder='Изменённый текст'
-						spellCheck={false}
-						aria-label='Изменённый текст'
-						className='min-h-[16rem] resize-none rounded-none border-0 border-t px-5 py-6 font-mono text-base focus-visible:ring-0 sm:px-6 md:text-sm lg:border-t-0'
-					/>
+					<label className='flex flex-col lg:border-r'>
+						<span className='px-5 pt-4 text-xs font-medium uppercase tracking-wide text-muted-foreground sm:px-6'>
+							Было
+						</span>
+						<Textarea
+							value={originalText}
+							onChange={e => setOriginalText(e.target.value)}
+							placeholder='Вставьте исходный текст'
+							spellCheck={false}
+							className='min-h-[12rem] resize-y rounded-none border-0 px-5 pb-6 pt-2 font-mono text-base focus-visible:ring-0 sm:min-h-[16rem] sm:px-6 md:text-sm'
+						/>
+					</label>
+					<label className='flex flex-col border-t lg:border-t-0'>
+						<span className='px-5 pt-4 text-xs font-medium uppercase tracking-wide text-muted-foreground sm:px-6'>
+							Стало
+						</span>
+						<Textarea
+							value={modifiedText}
+							onChange={e => setModifiedText(e.target.value)}
+							placeholder='Вставьте изменённый текст'
+							spellCheck={false}
+							className='min-h-[12rem] resize-y rounded-none border-0 px-5 pb-6 pt-2 font-mono text-base focus-visible:ring-0 sm:min-h-[16rem] sm:px-6 md:text-sm'
+						/>
+					</label>
 				</div>
 
-				{/* Полоса сравнения: чем пренебречь при сличении и что получилось. */}
 				<div className={toolFooterBar}>
-					<button
-						type='button'
-						onClick={() => setIgnoreWhitespace(!ignoreWhitespace)}
-						aria-pressed={ignoreWhitespace}
-						className={toolPill(ignoreWhitespace)}
-					>
-						без учёта пробелов
-					</button>
+					{/* «По словам» пробелы и переносы и так не сравнивает. */}
+					{diffType !== 'words' && (
+						<button
+							type='button'
+							onClick={() => setIgnoreWhitespace(!ignoreWhitespace)}
+							aria-pressed={ignoreWhitespace}
+							className={toolPill(ignoreWhitespace)}
+							title='Отступы, пробелы в конце строк и двойные пробелы не считаются отличием'
+						>
+							без учёта пробелов
+						</button>
+					)}
 					<button
 						type='button'
 						onClick={() => setIgnoreCase(!ignoreCase)}
@@ -588,45 +452,60 @@ export default function TextDiffToolPage() {
 					>
 						без учёта регистра
 					</button>
-					<button
-						type='button'
-						onClick={() => setShowLineNumbers(!showLineNumbers)}
-						aria-pressed={showLineNumbers}
-						className={toolPill(showLineNumbers)}
-					>
-						номера строк
-					</button>
+					{diffType !== 'words' && (
+						<button
+							type='button'
+							onClick={() => setShowLineNumbers(!showLineNumbers)}
+							aria-pressed={showLineNumbers}
+							className={toolPill(showLineNumbers)}
+						>
+							номера строк
+						</button>
+					)}
 
-					{diffResult && (
+					{showStats && (
 						<div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground sm:ml-auto'>
-							<span className='font-mono text-green-600 dark:text-green-400'>
-								+{diffResult.stats.additions}
-							</span>
-							<span className='font-mono text-red-600 dark:text-red-400'>
-								−{diffResult.stats.deletions}
-							</span>
-							<span className='font-mono text-yellow-600 dark:text-yellow-500'>
-								~{diffResult.stats.modifications}
-							</span>
-							<span>всего {diffResult.stats.total}</span>
+							{diffType === 'words' ? (
+								wordDiff &&
+								!wordDiff.timedOut && (
+									<>
+										<span className='text-green-600 dark:text-green-400'>
+											+{wordDiff.addedWords} сл.
+										</span>
+										<span className='text-red-600 dark:text-red-400'>
+											−{wordDiff.removedWords} сл.
+										</span>
+									</>
+								)
+							) : lineDiff ? (
+								<>
+									<span
+										className='font-mono text-green-600 dark:text-green-400'
+										title='Добавлено строк'
+									>
+										+{lineDiff.stats.additions}
+									</span>
+									<span
+										className='font-mono text-red-600 dark:text-red-400'
+										title='Удалено строк'
+									>
+										−{lineDiff.stats.deletions}
+									</span>
+									<span
+										className='font-mono text-yellow-600 dark:text-yellow-500'
+										title='Изменено строк'
+									>
+										~{lineDiff.stats.modifications}
+									</span>
+									<span>строк с отличиями: {lineDiff.stats.total}</span>
+								</>
+							) : null}
 						</div>
 					)}
 				</div>
 
-				<div className='max-h-[32rem] overflow-auto border-t px-5 py-6 sm:px-6'>
-					{diffResult ? (
-						diffType === 'side-by-side' ? (
-							renderSideBySideDiff()
-						) : (
-							renderUnifiedDiff()
-						)
-					) : (
-						<p className='py-10 text-center text-sm text-muted-foreground'>
-							{isProcessing
-								? 'Сравниваем…'
-								: 'Вставьте два текста, различия появятся здесь'}
-						</p>
-					)}
+				<div className='max-h-[32rem] overflow-auto border-t px-4 py-5 sm:px-6'>
+					{renderResult()}
 				</div>
 			</Card>
 
