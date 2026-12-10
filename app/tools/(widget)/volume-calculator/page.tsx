@@ -2,7 +2,7 @@
 
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
-import { GeometryCalculator } from '@/components/tools/GeometryCalculator'
+import { VolumeCalculator } from './VolumeCalculator'
 import { VolumeCalculatorSeo } from './VolumeCalculatorSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { SubpageLinks } from '@/components/tools/SubpageLinks'
@@ -13,7 +13,7 @@ export default function VolumeCalculatorPage() {
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
-			<GeometryCalculator kind='volume' />
+			<VolumeCalculator />
 			<SubpageLinks
 				parentPath='volume-calculator'
 				title='Объём отдельных фигур'
