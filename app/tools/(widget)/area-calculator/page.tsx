@@ -2,7 +2,7 @@
 
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
-import { GeometryCalculator } from '@/components/tools/GeometryCalculator'
+import { AreaCalculator } from './AreaCalculator'
 import { AreaCalculatorSeo } from './AreaCalculatorSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { SubpageLinks } from '@/components/tools/SubpageLinks'
@@ -13,7 +13,7 @@ export default function AreaCalculatorPage() {
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
-			<GeometryCalculator kind='area' />
+			<AreaCalculator />
 			<SubpageLinks
 				parentPath='area-calculator'
 				title='Площадь отдельных фигур'

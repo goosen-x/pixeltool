@@ -7,7 +7,7 @@ import {
 	geometryPagesByKind,
 	getGeometryPage
 } from '@/lib/constants/geometry-pages'
-import { GeometryCalculator } from '@/components/tools/GeometryCalculator'
+import { AreaCalculator } from '../AreaCalculator'
 import { FaqAccordion } from '@/components/tools/FaqAccordion'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { buildToolBreadcrumbs } from '@/lib/seo/tool-breadcrumbs'
@@ -127,7 +127,7 @@ export default async function GeometryShapePage(props: Params) {
 				</p>
 			</div>
 
-			<GeometryCalculator kind={KIND} initialShapeId={page.shapeId} />
+			<AreaCalculator initialShapeId={page.shapeId} />
 
 			<div className='mx-auto mt-16 max-w-3xl space-y-8'>
 				<div className='space-y-4 text-muted-foreground'>
