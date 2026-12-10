@@ -413,3 +413,21 @@ export function searchEmoticons(query: string): Emoticon[] {
 	}
 	return result
 }
+
+/** История из браузера может быть повреждена или записана старой версией. */
+export function parseRecentEmoticons(stored: string): string[] {
+	try {
+		const value: unknown = JSON.parse(stored)
+		if (!Array.isArray(value)) return []
+		const known = new Set(allEmoticons().map(emoticon => emoticon.text))
+		return [
+			...new Set(
+				value.filter(
+					(text): text is string => typeof text === 'string' && known.has(text)
+				)
+			)
+		].slice(0, 20)
+	} catch {
+		return []
+	}
+}

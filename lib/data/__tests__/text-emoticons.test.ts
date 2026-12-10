@@ -3,6 +3,7 @@ import {
 	EMOTICON_CATEGORIES,
 	EMOTICON_LABELS,
 	allEmoticons,
+	parseRecentEmoticons,
 	searchEmoticons
 } from '../text-emoticons'
 
@@ -60,5 +61,29 @@ describe('searchEmoticons', () => {
 
 	it('на бессмыслицу отдаёт пустой список', () => {
 		expect(searchEmoticons('абырвалг')).toEqual([])
+	})
+})
+
+describe('parseRecentEmoticons', () => {
+	it.each(['null', '{}', '123', '"текст"', '{broken'])(
+		'безопасно читает %s',
+		stored => {
+			expect(parseRecentEmoticons(stored)).toEqual([])
+		}
+	)
+
+	it('оставляет известные смайлики без повторов и посторонних значений', () => {
+		expect(
+			parseRecentEmoticons(
+				JSON.stringify([':-)', null, {}, ':-)', 'нет', '<3'])
+			)
+		).toEqual([':-)', '<3'])
+	})
+
+	it('сохраняет порядок последних двадцати смайликов', () => {
+		const list = texts(allEmoticons())
+		expect(parseRecentEmoticons(JSON.stringify(list))).toEqual(
+			list.slice(0, 20)
+		)
 	})
 })
