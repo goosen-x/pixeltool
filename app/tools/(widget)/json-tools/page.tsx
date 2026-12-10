@@ -78,6 +78,7 @@ export default function JSONToolsPage() {
 	const fileInputRef = useRef<HTMLInputElement>(null)
 
 	useEffect(() => {
+		setAnalysis(null)
 		if (input.trim()) {
 			const timer = setTimeout(() => {
 				analyzeJSON(input)
@@ -296,19 +297,36 @@ export default function JSONToolsPage() {
 					</div>
 				</div>
 
-				<div className='grid lg:grid-cols-2'>
-					<Textarea
-						value={input}
-						onChange={e => setInput(e.target.value)}
-						placeholder={
-							'Вставьте JSON или YAML, например:\n{"name": "Анна", "age": 30}'
-						}
-						spellCheck={false}
-						aria-label='Исходный документ'
-						className='min-h-[14rem] resize-none rounded-none border-0 px-5 py-6 font-mono text-base focus-visible:ring-0 sm:px-6 md:text-sm lg:min-h-[22rem] lg:border-r'
-					/>
-
-					<div className='max-h-[30rem] min-h-[8rem] overflow-auto border-t px-5 py-6 sm:px-6 lg:min-h-[22rem] lg:border-t-0'>
+				<p className='border-b px-5 py-3 text-sm text-muted-foreground sm:px-6'>
+					Вставьте JSON или YAML либо загрузите файл. Проверка и результат
+					появятся автоматически.
+				</p>
+				<div className='grid min-w-0 lg:grid-cols-2'>
+					<div className='min-w-0 lg:border-r'>
+						<label
+							htmlFor='json-tools-input'
+							className='block px-5 pt-4 text-sm font-medium sm:px-6'
+						>
+							Исходный документ
+						</label>
+						<Textarea
+							id='json-tools-input'
+							value={input}
+							onChange={e => setInput(e.target.value)}
+							placeholder={
+								'Вставьте JSON или YAML, например:\n{"name": "Анна", "age": 30}'
+							}
+							spellCheck={false}
+							aria-label='Исходный документ'
+							className='min-h-[14rem] resize-none rounded-none border-0 px-5 py-6 font-mono text-base focus-visible:ring-0 sm:px-6 md:text-sm lg:min-h-[22rem]'
+						/>
+					</div>
+					<div
+						aria-live='polite'
+						aria-label='Результат'
+						className='min-w-0 max-h-[30rem] min-h-[8rem] overflow-auto border-t px-5 py-6 sm:px-6 lg:min-h-[22rem] lg:border-t-0'
+					>
+						<p className='mb-3 text-sm font-medium'>Результат</p>
 						{!analysis ? (
 							<p className='flex h-full items-center justify-center text-center text-sm text-muted-foreground'>
 								Здесь появится результат или место ошибки
@@ -434,10 +452,12 @@ function ErrorView({ error }: { error: ParseError }) {
 	return (
 		<div className='text-sm'>
 			<p className='text-destructive'>{error.message}</p>
-			<p className='mt-1 font-mono text-xs text-muted-foreground'>
-				строка {error.line}, столбец {error.column}
-			</p>
-			{excerpt.trim() && (
+			{!error.documentWide && (
+				<p className='mt-1 font-mono text-xs text-muted-foreground'>
+					строка {error.line}, столбец {error.column}
+				</p>
+			)}
+			{!error.documentWide && excerpt.trim() && (
 				<pre className='mt-3 overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs leading-relaxed'>
 					{(from > 0 ? '…' : '') + excerpt}
 					{'\n'}

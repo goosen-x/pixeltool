@@ -134,3 +134,52 @@ describe('предупреждения и структура', () => {
 		})
 	})
 })
+
+describe('безопасное преобразование в JSON', () => {
+	it.each([
+		['{"value":1e400}', 'диапазон'],
+		['value: .nan', 'NaN/Infinity'],
+		['value: .inf', 'NaN/Infinity'],
+		['node: &a\n  self: *a', 'циклическая ссылка']
+	])(
+		'показывает ошибку вместо потери данных или сбоя: %s',
+		(source, message) => {
+			expect(errorOf(source).message).toContain(message)
+		}
+	)
+
+	it('разрешает повторные ссылки без цикла', () => {
+		expect(parseDocument('first: &a\n  name: Анна\nsecond: *a')).toMatchObject({
+			ok: true,
+			data: { first: { name: 'Анна' }, second: { name: 'Анна' } }
+		})
+	})
+
+	it('ограничивает глубину до рекурсивных операций', () => {
+		expect(errorOf('['.repeat(202) + '0' + ']'.repeat(202)).message).toContain(
+			'глубоко вложен'
+		)
+	})
+
+	it('ограничивает разворачивание YAML-ссылок', () => {
+		const source = ['a: &a [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]']
+		for (let i = 1; i < 6; i++) {
+			const prev = String.fromCharCode(96 + i)
+			const name = String.fromCharCode(97 + i)
+			source.push(
+				`${name}: &${name} [${Array(10).fill(`*${prev}`).join(', ')}]`
+			)
+		}
+		expect(errorOf(source.join('\n')).message).toContain('слишком большой')
+	})
+
+	it('не предупреждает о цифрах внутри строк, включая экранированные кавычки', () => {
+		const result = parseDocument(
+			JSON.stringify({
+				id: '12345678901234567890',
+				text: '"12345678901234567890"'
+			})
+		)
+		expect(result.ok && result.warnings).toEqual([])
+	})
+})

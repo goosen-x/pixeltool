@@ -48,10 +48,47 @@ describe('json-tools: перевод между JSON и YAML', () => {
 		await user.click(input)
 		await user.paste('просто текст, не данные')
 
-		await waitFor(() => {
-			expect(
-				screen.queryByRole('tab', { name: /yaml/i })
-			).not.toBeInTheDocument()
-		})
+		await screen.findByText('ошибка в JSON')
+		expect(
+			screen.getByRole('button', { name: 'Скопировать результат' })
+		).toBeDisabled()
+	})
+})
+
+describe('json-tools: ошибки преобразования', () => {
+	it('убирает прежний результат при цикле YAML и восстанавливается после правки', async () => {
+		const user = userEvent.setup()
+		render(<JSONToolsPage />)
+		const input = screen.getByRole('textbox', { name: 'Исходный документ' })
+		await user.click(input)
+		await user.paste('{"value":42}')
+		await screen.findByText(/"value": 42/)
+		await user.clear(input)
+		await user.paste('node: &a\n  self: *a')
+		await screen.findByText(/В YAML есть циклическая ссылка/)
+		expect(screen.queryByText(/"value": 42/)).not.toBeInTheDocument()
+		expect(
+			screen.getByRole('button', { name: 'Скопировать результат' })
+		).toBeDisabled()
+		expect(
+			screen.getByRole('button', { name: 'Скачать файлом' })
+		).toBeDisabled()
+		await user.clear(input)
+		await user.paste('{"value":43}')
+		await screen.findByText(/"value": 43/)
+		expect(
+			screen.getByRole('button', { name: 'Скопировать результат' })
+		).toBeEnabled()
+	})
+
+	it('не предлагает скачать число, превратившееся в null', async () => {
+		const user = userEvent.setup()
+		render(<JSONToolsPage />)
+		await user.click(screen.getByRole('textbox'))
+		await user.paste('{"value":1e400}')
+		await screen.findByText(/Число выходит за диапазон/)
+		expect(
+			screen.getByRole('button', { name: 'Скачать файлом' })
+		).toBeDisabled()
 	})
 })

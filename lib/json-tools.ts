@@ -12,6 +12,8 @@ import { load as loadYAML, YAMLException } from 'js-yaml'
 
 export interface ParseError {
 	format: 'json' | 'yaml'
+	/** Ошибка преобразования относится ко всему документу, без точной позиции. */
+	documentWide?: boolean
 	message: string
 	position: number
 	line: number
@@ -260,28 +262,44 @@ export function findJsonError(
 
 /** Целые длиннее 2^53 JSON.parse молча округляет: 12345678901234567890 → 12345678901234567000. */
 function hasUnsafeIntegers(source: string): boolean {
-	let found = false
-	try {
-		JSON.parse(source, function (
-			this: unknown,
-			_key,
-			value,
-			context?: { source?: string }
-		) {
-			if (
-				typeof value === 'number' &&
-				context?.source &&
-				/^-?\d+$/.test(context.source) &&
-				!Number.isSafeInteger(value)
-			) {
-				found = true
+	// Пропускаем строки целиком: цифры внутри ID в кавычках менять не нужно.
+	// Проверка не зависит от поддержки третьего аргумента JSON.parse в браузере.
+	const tokens =
+		source.match(/"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g) ?? []
+	return tokens.some(
+		token => /^-?\d+$/.test(token) && !Number.isSafeInteger(Number(token))
+	)
+}
+
+/** Проверяем ограничения преобразования до stringify и рекурсивного разбора. */
+function conversionError(data: unknown): string | null {
+	const ancestors = new Set<object>()
+	const stack = [{ value: data, depth: 0, exit: false }]
+	let visited = 0
+	while (stack.length) {
+		const { value, depth, exit } = stack.pop()!
+		if (exit) {
+			ancestors.delete(value as object)
+			continue
+		}
+		if (++visited > 100_000 || depth > 200) {
+			return 'Документ слишком большой или глубоко вложен. Разделите его на части (до 100 000 значений и 200 уровней).'
+		}
+		if (typeof value === 'number' && !Number.isFinite(value)) {
+			return 'Число выходит за диапазон JSON в браузере или равно NaN/Infinity. Уменьшите его или запишите строкой в кавычках: иначе оно превратится в null.'
+		}
+		if (value !== null && typeof value === 'object') {
+			if (ancestors.has(value)) {
+				return 'В YAML есть циклическая ссылка. JSON не поддерживает циклы: замените ссылку обычным значением.'
 			}
-			return value
-		} as (this: unknown, key: string, value: unknown) => unknown)
-	} catch {
-		return false
+			ancestors.add(value)
+			stack.push({ value, depth, exit: true })
+			for (const child of Object.values(value)) {
+				stack.push({ value: child, depth: depth + 1, exit: false })
+			}
+		}
 	}
-	return found
+	return null
 }
 
 function looksLikeJson(source: string) {
@@ -292,9 +310,30 @@ export function parseDocument(raw: string): ParseResult {
 	// BOM из файлов, сохранённых в Windows, ломает JSON.parse.
 	const source = raw.replace(/^﻿/, '')
 
+	const unsupported = (
+		data: unknown,
+		format: 'json' | 'yaml'
+	): ParseResult | null => {
+		const message = conversionError(data)
+		return message
+			? {
+					ok: false,
+					error: {
+						format,
+						message,
+						documentWide: true,
+						position: 0,
+						...lineAndColumn(source, 0)
+					}
+				}
+			: null
+	}
+
 	let jsonFailed = false
 	try {
 		const data = JSON.parse(source)
+		const error = unsupported(data, 'json')
+		if (error) return error
 		const warnings = hasUnsafeIntegers(source)
 			? [
 					'В документе есть целые числа длиннее 15–16 цифр. В результате они округлены: такие ID лучше хранить строками.'
@@ -326,6 +365,8 @@ export function parseDocument(raw: string): ParseResult {
 		// Скаляр («просто текст») YAML разбирает успешно, но это не документ,
 		// а сломанный JSON или случайный текст.
 		if (data === null || typeof data !== 'object') return jsonError()
+		const error = unsupported(data, 'yaml')
+		if (error) return error
 		return { ok: true, data, format: 'yaml', warnings: [] }
 	} catch (error) {
 		// Текст с «ключ: значение» на строках это явно YAML, показываем его ошибку.
