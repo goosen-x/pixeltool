@@ -18,7 +18,7 @@ export default function UnitConverterPage() {
 			{/* Прямые ссылки на популярные пары — их SEO-вес несёт отдельная
 			    страница /tools/unit-converter/[pair], здесь только навигация. */}
 			<div className='mt-6 flex flex-wrap gap-2'>
-				{unitPairs.map(pair => (
+				{unitPairs.slice(0, 6).map(pair => (
 					<Link
 						key={pair.slug}
 						href={`/tools/unit-converter/${pair.slug}`}
@@ -28,6 +28,23 @@ export default function UnitConverterPage() {
 					</Link>
 				))}
 			</div>
+
+			<details className='mt-3'>
+				<summary className='cursor-pointer text-sm text-primary'>
+					Все пары единиц ({unitPairs.length})
+				</summary>
+				<div className='mt-3 flex flex-wrap gap-2'>
+					{unitPairs.slice(6).map(pair => (
+						<Link
+							key={pair.slug}
+							href={`/tools/unit-converter/${pair.slug}`}
+							className='cursor-pointer rounded-full border px-3 py-1 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground'
+						>
+							{pair.h1}
+						</Link>
+					))}
+				</div>
+			</details>
 
 			<ToolScreenshot slug='unit-converter' />
 			<UnitConverterSeo />

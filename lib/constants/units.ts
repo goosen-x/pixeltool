@@ -286,7 +286,7 @@ export const unitCategories: UnitCategory[] = [
 				// Метрическая чашка — 250 мл. Американская cup меньше,
 				// 236,588 мл, в рецептах из США имеют в виду именно её.
 				id: 'cup',
-				nameRu: 'чашки',
+				nameRu: 'чашки (250 мл)',
 				symbol: 'чашка',
 				toBase: v => v * 250,
 				fromBase: v => v / 250
@@ -295,7 +295,7 @@ export const unitCategories: UnitCategory[] = [
 				// Британская (имперская) пинта, 568,26125 мл. Американская
 				// пинта — другая единица, 473,176473 мл.
 				id: 'pint',
-				nameRu: 'пинты',
+				nameRu: 'пинты (Британия)',
 				symbol: 'пинта',
 				toBase: v => v * 568.26125,
 				fromBase: v => v / 568.26125
