@@ -1,6 +1,7 @@
 import { Widget } from './index'
 import {
 	BadgeCheck,
+	PawPrint,
 	Binary,
 	Bitcoin,
 	Dices,
@@ -66,6 +67,61 @@ import { DestinyMatrixIcon } from '@/components/icons/DestinyMatrixIcon'
 import { SVGIcon } from '@/components/icons/SVGIcon'
 
 export const toolWidgets: Widget[] = [
+	{
+		id: 'pet-age-calculator',
+		// Wordstat 2026-12-13: «возраст кошки по человеческим меркам» 7797/мес,
+		// «… таблица» 3376; собаки 5894. Чужого интента в головной фразе нет.
+		searchVolume: 7797,
+		icon: PawPrint,
+		iconName: 'PawPrint',
+		category: 'entertainment',
+		translationKey: 'petAgeCalculator',
+		path: 'pet-age-calculator',
+		gradient: 'from-violet-500 to-teal-500',
+		title: 'Возраст кошки и собаки по человеческим меркам',
+		description:
+			'Узнайте возраст кошки или собаки по человеческим меркам: введите годы или месяцы и сравните результат с таблицей.',
+		useCase:
+			'Перевести известный возраст питомца в условные человеческие годы с учётом нелинейной шкалы и размера собаки.',
+		metaTitle: 'Возраст кошки по человеческим меркам: таблица и калькулятор',
+		metaDescription:
+			'Введите возраст кошки или собаки в годах или месяцах. Получите человеческий эквивалент по таблицам AAFP и AKC, для собак с учётом размера.',
+		updatedAt: '2026-12-13',
+		recommendedTools: [
+			'age-calculator',
+			'date-difference-calculator',
+			'fraction-calculator'
+		],
+		tags: ['pet', 'cat', 'dog', 'age', 'calculator', 'years'],
+		difficulty: 'beginner',
+		faqs: [
+			{
+				question: 'Почему нельзя просто умножить возраст на семь?',
+				answer:
+					'Таблицы используют неравномерную шкалу. Например, одному году кошки соответствуют 15 человеческих лет, двум годам 24, затем каждый год добавляет четыре.'
+			},
+			{
+				question: 'Как ввести два года и шесть месяцев?',
+				answer:
+					'Введите 2,5 в режиме «Годы» или 30 в режиме «Месяцы». Запятая и точка поддерживаются как десятичный разделитель.'
+			},
+			{
+				question: 'Какой размер выбирать для щенка?',
+				answer:
+					'Ориентируйтесь на массу взрослой собаки, а не на текущий вес щенка. Весовые границы выбранной группы показаны под переключателями.'
+			},
+			{
+				question: 'Насколько точен человеческий возраст питомца?',
+				answer:
+					'Это условный эквивалент по таблице, не диагноз и не прогноз жизни. Между табличными точками используется линейная интерполяция. Особенно приблизителен расчёт собак младше года.'
+			},
+			{
+				question: 'Почему калькулятор не считает собаку старше 16 лет?',
+				answer:
+					'Выбранная таблица AKC заканчивается на 16 годах, поэтому калькулятор не продолжает её произвольно. Кошачья шкала AAFP поддерживается до 25 лет.'
+			}
+		]
+	},
 	{
 		id: 'svg-encoder',
 		searchVolume: 39,
@@ -704,7 +760,7 @@ export const toolWidgets: Widget[] = [
 		recommendedTools: [
 			'timer-countdown',
 			'random-number-generator',
-			'utm-builder'
+			'pet-age-calculator'
 		],
 		difficulty: 'beginner',
 		tags: [
@@ -2706,7 +2762,11 @@ export const toolWidgets: Widget[] = [
 			'Посчитайте точный возраст в годах, месяцах и днях по дате рождения и узнайте, сколько дней осталось до дня рождения.',
 		useCase:
 			'Узнать точный возраст человека на сегодня или на любую другую дату, сколько дней осталось до дня рождения',
-		recommendedTools: ['date-difference-calculator', 'expiry-date-calculator'],
+		recommendedTools: [
+			'date-difference-calculator',
+			'expiry-date-calculator',
+			'pet-age-calculator'
+		],
 		difficulty: 'beginner',
 		tags: ['age', 'calculator', 'birthday', 'date', 'возраст'],
 		metaTitle: 'Калькулятор возраста онлайн: сколько лет по дате рождения',
