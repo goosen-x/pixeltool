@@ -8,6 +8,8 @@ import {
 	screenSize,
 	viewingRangeM,
 	diagonalForWidth,
+	diagonalRangeForDistance,
+	commonDiagonalsIn,
 	inchesWord
 } from '@/lib/utils/screen-size'
 
@@ -149,6 +151,51 @@ describe('диагональ по ширине ниши', () => {
 		expect(diagonalForWidth(0, wide)).toBeNull()
 		expect(diagonalForWidth(-5, wide)).toBeNull()
 		expect(diagonalForWidth(NaN, wide)).toBeNull()
+	})
+})
+
+describe('диагональ по расстоянию до дивана', () => {
+	it('2,5 метра: 4K от 66 до 98 дюймов, Full HD от 39 до 66', () => {
+		const k4 = diagonalRangeForDistance(2.5, true)!
+		const fhd = diagonalRangeForDistance(2.5, false)!
+		expect(k4.min).toBeCloseTo(65.6, 1)
+		expect(k4.max).toBeCloseTo(98.4, 1)
+		expect(fhd.min).toBeCloseTo(39.4, 1)
+		expect(fhd.max).toBeCloseTo(65.6, 1)
+	})
+
+	it('обратна viewingRangeM: края диапазона дают ту же диагональ', () => {
+		for (const d of [32, 55, 85]) {
+			for (const is4k of [true, false]) {
+				const view = viewingRangeM(d, is4k)
+				expect(diagonalRangeForDistance(view.min, is4k)!.max).toBeCloseTo(d)
+				expect(diagonalRangeForDistance(view.max, is4k)!.min).toBeCloseTo(d)
+			}
+		}
+	})
+
+	it('пустое и неположительное расстояние не считается', () => {
+		expect(diagonalRangeForDistance(NaN, true)).toBeNull()
+		expect(diagonalRangeForDistance(0, true)).toBeNull()
+		expect(diagonalRangeForDistance(-2, false)).toBeNull()
+	})
+
+	it('ходовые размеры внутри диапазона', () => {
+		expect(commonDiagonalsIn({ min: 39.4, max: 65.6 })).toEqual({
+			sizes: [40, 43, 50, 55, 65],
+			exact: true
+		})
+	})
+
+	it('если внутри пусто, ближайший ходовой', () => {
+		expect(commonDiagonalsIn({ min: 157, max: 236 })).toEqual({
+			sizes: [98],
+			exact: false
+		})
+		expect(commonDiagonalsIn({ min: 8, max: 12 })).toEqual({
+			sizes: [24],
+			exact: false
+		})
 	})
 })
 

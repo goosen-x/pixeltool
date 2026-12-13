@@ -108,9 +108,52 @@ export function viewingRangeM(
 	diagonalInches: number,
 	is4k: boolean
 ): { min: number; max: number } {
-	const [from, to] = is4k ? [1, 1.5] : [1.5, 2.5]
+	const [from, to] = viewingFactors(is4k)
 	const diagonalM = (diagonalInches * CM_PER_INCH) / 100
 	return { min: diagonalM * from, max: diagonalM * to }
+}
+
+/** Во сколько диагоналей садиться: от и до. Одно правило на обе задачи. */
+function viewingFactors(is4k: boolean): [number, number] {
+	return is4k ? [1, 1.5] : [1.5, 2.5]
+}
+
+/**
+ * Обратная задача: диван уже стоит, какая диагональ под него подойдёт.
+ * То же правило, что у viewingRangeM, только вывернутое: если сидеть нужно
+ * в 1–1,5 диагонали, то диагональ это от расстояния/1,5 до расстояния/1.
+ * Возвращает дюймы, null для пустого или неположительного расстояния.
+ */
+export function diagonalRangeForDistance(
+	distanceM: number,
+	is4k: boolean
+): { min: number; max: number } | null {
+	if (!Number.isFinite(distanceM) || distanceM <= 0) return null
+	const [from, to] = viewingFactors(is4k)
+	const distanceInches = (distanceM * 100) / CM_PER_INCH
+	return { min: distanceInches / to, max: distanceInches / from }
+}
+
+/**
+ * Ходовые диагонали, которые попадают в диапазон. Если не попадает ни одна,
+ * отдаём ближайшую к диапазону, чтобы ответ не был пустым: с 1,2 метра
+ * под 4K выходит 31–47 дюймов, и 32, 40, 43 там есть, а с 6 метров
+ * диапазон уходит за 98, и честный ответ «самая крупная из ходовых».
+ */
+export function commonDiagonalsIn(range: { min: number; max: number }): {
+	sizes: number[]
+	exact: boolean
+} {
+	const inside = COMMON_DIAGONALS.filter(
+		d => d >= range.min - 0.5 && d <= range.max + 0.5
+	)
+	if (inside.length > 0) return { sizes: inside, exact: true }
+	const gap = (d: number) =>
+		d < range.min ? range.min - d : d > range.max ? d - range.max : 0
+	const nearest = COMMON_DIAGONALS.reduce((best, d) =>
+		gap(d) < gap(best) ? d : best
+	)
+	return { sizes: [nearest], exact: false }
 }
 
 /**
