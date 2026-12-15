@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react'
 import { Card } from '@/components/ui/card'
-import { DatePicker } from '@/components/ui/date-picker'
 import { cn } from '@/lib/utils'
 import {
 	toolBar,
@@ -31,7 +30,7 @@ const METHODS: [Method, string][] = [
 ]
 
 const stepButton =
-	'flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border bg-background text-lg text-foreground transition-colors hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40'
+	'flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border bg-background text-lg text-foreground transition-colors hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40'
 
 function todayIso(): string {
 	const now = new Date()
@@ -65,18 +64,8 @@ function formatShortDate(date: Date): string {
 export default function PregnancyCalculatorPage() {
 	const widget = getWidgetById('pregnancy-calculator')!
 
-	const [lastPeriod, setLastPeriod] = useState(() => {
-		const date = new Date()
-		date.setDate(date.getDate() - 70)
-		const offset = date.getTimezoneOffset() * 60000
-		return new Date(date.getTime() - offset).toISOString().slice(0, 10)
-	})
-	const [conception, setConception] = useState(() => {
-		const date = new Date()
-		date.setDate(date.getDate() - 56)
-		const offset = date.getTimezoneOffset() * 60000
-		return new Date(date.getTime() - offset).toISOString().slice(0, 10)
-	})
+	const [lastPeriod, setLastPeriod] = useState('')
+	const [conception, setConception] = useState('')
 	const [method, setMethod] = useState<Method>('period')
 	const [cycle, setCycle] = useState(REFERENCE_CYCLE_DAYS)
 	const [multiple, setMultiple] = useState(false)
@@ -104,11 +93,18 @@ export default function PregnancyCalculatorPage() {
 	}, [method, lastPeriod, conception, cycle, multiple])
 
 	const dateLabel =
-		method === 'period'
-			? 'Первый день последней менструации'
-			: 'Дата зачатия'
+		method === 'period' ? 'Первый день последней менструации' : 'Дата зачатия'
 
+	const selectedDate = method === 'period' ? lastPeriod : conception
+	const futureDate = selectedDate > todayIso()
 	const outOfRange = result !== null && result.trimester === null
+	const dateError = futureDate
+		? 'Дата не может быть позже сегодняшней. Проверьте день, месяц и год.'
+		: outOfRange
+			? result.totalDays < 0
+				? 'С поправкой на длину цикла срок ещё не начался. Проверьте дату и длину цикла.'
+				: 'Срок по этой дате превышает 42 недели. Проверьте год и дату. Если дата верна, уточните срок у врача.'
+			: null
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
@@ -153,14 +149,31 @@ export default function PregnancyCalculatorPage() {
 						<span className='mb-1.5 block text-sm text-muted-foreground'>
 							{dateLabel}
 						</span>
-						<DatePicker
+						<input
+							type='date'
 							key={method}
 							value={method === 'period' ? lastPeriod : conception}
 							max={todayIso()}
-							onChange={method === 'period' ? setLastPeriod : setConception}
-							ariaLabel={dateLabel}
-							className='w-full cursor-pointer rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+							onChange={event =>
+								(method === 'period' ? setLastPeriod : setConception)(
+									event.target.value
+								)
+							}
+							aria-label={dateLabel}
+							aria-invalid={Boolean(dateError)}
+							aria-describedby={
+								dateError ? 'pregnancy-date-error' : 'pregnancy-date-hint'
+							}
+							className='min-h-11 w-full min-w-0 cursor-pointer rounded-md border bg-background px-3 py-2 text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 						/>
+						<span
+							id='pregnancy-date-hint'
+							className='mt-1.5 block text-xs text-muted-foreground'
+						>
+							{method === 'period'
+								? 'Укажите дату начала месячных, а не день их окончания. Результат появится сразу.'
+								: 'Укажите известную дату овуляции или оплодотворения. Дата полового акта может с ней не совпадать.'}
+						</span>
 					</label>
 
 					{method === 'period' ? (
@@ -204,22 +217,38 @@ export default function PregnancyCalculatorPage() {
 								)}
 							</div>
 							<span className='mt-1.5 block text-xs text-muted-foreground'>
-								От первого дня одной менструации до первого дня следующей.
-								Если не помните, оставьте 28
+								От первого дня одной менструации до первого дня следующей. Для
+								регулярного цикла. Если длина неизвестна, расчёт с 28 днями
+								будет приблизительным.
 							</span>
 						</div>
 					) : (
 						<p className='text-sm text-muted-foreground sm:pt-7'>
-							Если зачатие было после ЭКО или известна дата овуляции, считать
-							так точнее. Срок калькулятор всё равно покажет акушерский, на две
-							недели больше, чем прошло с зачатия
+							Калькулятор покажет акушерский срок, на две недели больше времени
+							после зачатия. После ЭКО используйте дату оплодотворения, а не
+							переноса эмбриона. Срок и ПДР уточните у репродуктолога.
 						</p>
 					)}
 				</div>
 
-				{result && !outOfRange ? (
+				{result && !dateError ? (
 					<>
-						<div className='px-5 py-8 text-center sm:px-6'>
+						<div
+							className='px-5 py-8 text-center sm:px-6'
+							aria-live='polite'
+							aria-atomic='true'
+						>
+							<p className='mb-3 text-sm text-muted-foreground'>
+								Расчёт на {formatDate(parseIso(todayIso())!)}
+							</p>
+							<div className='mb-6'>
+								<span className='block font-mono text-3xl font-semibold text-foreground'>
+									{result.weeks} нед. {result.days} дн.
+								</span>
+								<p className='mt-1 text-sm text-muted-foreground'>
+									<span>акушерский срок</span> · {result.trimester} триместр
+								</p>
+							</div>
 							<span className='block font-mono text-4xl font-bold tracking-tight text-foreground sm:text-5xl'>
 								{formatDate(result.dueDate)}
 							</span>
@@ -233,23 +262,7 @@ export default function PregnancyCalculatorPage() {
 							</span>
 						</div>
 
-						<div className='grid grid-cols-2 gap-x-4 gap-y-6 border-t px-5 py-6 text-center sm:grid-cols-4 sm:px-6'>
-							<div>
-								<span className='block whitespace-nowrap font-mono text-lg font-semibold text-foreground sm:text-xl'>
-									{result.weeks} нед. {result.days} дн.
-								</span>
-								<span className='mt-1 block text-sm text-muted-foreground'>
-									акушерский срок
-								</span>
-							</div>
-							<div>
-								<span className='block whitespace-nowrap font-mono text-lg font-semibold text-foreground sm:text-xl'>
-									{result.trimester}
-								</span>
-								<span className='mt-1 block text-sm text-muted-foreground'>
-									триместр
-								</span>
-							</div>
+						<div className='grid grid-cols-2 gap-x-4 gap-y-6 border-t px-5 py-6 text-center sm:px-6'>
 							<div>
 								<span className='block whitespace-nowrap font-mono text-lg font-semibold text-foreground sm:text-xl'>
 									{formatShortDate(result.conceptionDate)}
@@ -269,17 +282,25 @@ export default function PregnancyCalculatorPage() {
 						</div>
 					</>
 				) : (
-					<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-						{outOfRange
-							? `Срок по этой дате меньше нуля или больше 42 недель. Проверьте ${method === 'period' ? 'первый день последней менструации' : 'дату зачатия'}`
-							: `Укажите ${method === 'period' ? 'первый день последней менструации' : 'дату зачатия'}`}
+					<p
+						id={dateError ? 'pregnancy-date-error' : undefined}
+						role={dateError ? 'alert' : 'status'}
+						className={cn(
+							'px-5 py-12 text-center text-sm sm:px-6',
+							dateError ? 'text-destructive' : 'text-muted-foreground'
+						)}
+					>
+						{dateError ??
+							`Укажите ${method === 'period' ? 'первый день последней менструации' : 'дату зачатия'}, чтобы узнать срок и предполагаемую дату родов.`}
 					</p>
 				)}
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Это арифметика по дате, а не медицинское заключение. Срок уточняет
-						только УЗИ, а роды с 37-й по 42-ю неделю считаются доношенными
+						Расчёт приблизительный. Врач уточняет срок по УЗИ, особенно в первом
+						триместре. При нерегулярном цикле расчёт по менструации может
+						заметно отличаться. При двойне переключатель меняет дату декрета;
+						срок родов определяет врач.
 					</span>
 				</div>
 			</Card>

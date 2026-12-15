@@ -9,6 +9,36 @@ import {
 const iso = (date: Date) => date.toISOString().slice(0, 10)
 
 describe('calculatePregnancy', () => {
+	// Независимые календарные результаты для формул NHS/ACOG:
+	// ПДМ + 280 + (цикл − 28), зачатие + 266. Проверены Python datetime.
+	it.each([
+		['2026-01-01', 28, '2026-03-29', false, '2026-10-08', 12, 3],
+		['2026-01-01', 35, '2026-03-29', false, '2026-10-15', 11, 3],
+		['2026-01-01', 21, '2026-03-29', false, '2026-10-01', 13, 3],
+		['2024-02-29', 28, '2024-06-06', false, '2024-12-05', 14, 0],
+		['2026-03-10', 28, '2026-04-21', true, '2026-12-01', 8, 0]
+	] as const)(
+		'проверяет дату %s, цикл %i, расчёт на %s',
+		(start, cycle, at, conception, due, weeks, days) => {
+			const local = (value: string) => new Date(`${value}T00:00:00`)
+			const result = calculatePregnancy(
+				conception ? lastPeriodFromConception(local(start)) : local(start),
+				local(at),
+				cycle
+			)
+			expect(result.dueDate.toDateString()).toBe(local(due).toDateString())
+			expect([result.weeks, result.days]).toEqual([weeks, days])
+		}
+	)
+
+	it('не продлевает верхнюю границу 42 недель ещё на шесть дней', () => {
+		const start = new Date(2026, 0, 1)
+		const at = (days: number) => new Date(2026, 0, 1 + days)
+		expect(calculatePregnancy(start, at(294)).trimester).toBe(3)
+		expect(calculatePregnancy(start, at(295)).trimester).toBeNull()
+		expect(calculatePregnancy(start, at(300)).trimester).toBeNull()
+	})
+
 	it('считает ПДР по правилу Негеле — ПДМ плюс 280 дней', () => {
 		const lastPeriod = new Date(2026, 0, 1)
 		const result = calculatePregnancy(lastPeriod, new Date(2026, 0, 1))
@@ -124,16 +154,16 @@ describe('calculatePregnancy', () => {
 		)
 		const leave = new Date(result.dueDate)
 		leave.setDate(leave.getDate() - 70)
-		expect(result.maternityLeaveDate.toDateString()).toBe(
-			leave.toDateString()
-		)
+		expect(result.maternityLeaveDate.toDateString()).toBe(leave.toDateString())
 	})
 
 	it('ограничивает цикл диапазоном 20–45 дней', () => {
 		const lastPeriod = new Date(2026, 0, 1)
 		expect(
 			calculatePregnancy(lastPeriod, lastPeriod, 90).dueDate.toDateString()
-		).toBe(calculatePregnancy(lastPeriod, lastPeriod, 45).dueDate.toDateString())
+		).toBe(
+			calculatePregnancy(lastPeriod, lastPeriod, 45).dueDate.toDateString()
+		)
 	})
 
 	it('по дате зачатия даёт ПДР через 266 дней и срок +2 недели', () => {
@@ -150,8 +180,6 @@ describe('calculatePregnancy', () => {
 
 		expect(result.dueDate.toDateString()).toBe(due.toDateString())
 		expect(result.weeks).toBe(8)
-		expect(result.conceptionDate.toDateString()).toBe(
-			conception.toDateString()
-		)
+		expect(result.conceptionDate.toDateString()).toBe(conception.toDateString())
 	})
 })

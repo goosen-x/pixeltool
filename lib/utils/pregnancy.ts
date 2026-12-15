@@ -7,7 +7,7 @@
  * поправкой на длину цикла, если он отличается от 28 дней.
  *
  * Это арифметика по дате, а не медицинская оценка: реальный срок уточняет
- * только УЗИ, и роды в интервале 37–42 недель считаются доношенными.
+ * врач с учётом УЗИ, особенно в первом триместре.
  */
 
 /** Средняя длительность беременности от ПДМ, дней. */
@@ -38,7 +38,7 @@ export interface PregnancyTerm {
 	weeks: number
 	/** Дней сверх полных недель. */
 	days: number
-	/** Всего дней от ПДМ — отрицательное, если дата раньше ПДМ. */
+	/** Всего дней срока с поправкой на цикл; может быть отрицательным. */
 	totalDays: number
 	/** 1, 2 или 3; null, если срок вне беременности. */
 	trimester: 1 | 2 | 3 | null
@@ -86,7 +86,13 @@ export function calculatePregnancy(
 	const days = totalDays - weeks * 7
 
 	const trimester: 1 | 2 | 3 | null =
-		totalDays < 0 || weeks > 42 ? null : weeks < 14 ? 1 : weeks < 28 ? 2 : 3
+		totalDays < 0 || totalDays > 42 * 7
+			? null
+			: weeks < 14
+				? 1
+				: weeks < 28
+					? 2
+					: 3
 
 	const leaveWeeks = multiple
 		? MATERNITY_LEAVE_WEEKS_MULTIPLE
