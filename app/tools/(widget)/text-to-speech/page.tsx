@@ -80,6 +80,7 @@ export default function TextToSpeechPage() {
 	const [supported, setSupported] = useState(true)
 	const [voicesChecked, setVoicesChecked] = useState(false)
 	const [error, setError] = useState<string | null>(null)
+	const [copyStatus, setCopyStatus] = useState<string | null>(null)
 	// Какой фрагмент из скольких сейчас читается.
 	const [progress, setProgress] = useState<{
 		index: number
@@ -241,7 +242,7 @@ export default function TextToSpeechPage() {
 	}, [])
 
 	const speak = useCallback(() => {
-		if (!text.trim() || !supported) {
+		if (!text.trim() || !supported || voices.length === 0) {
 			return
 		}
 
@@ -253,6 +254,8 @@ export default function TextToSpeechPage() {
 
 		const session = ++sessionRef.current
 		speechSynthesis.cancel()
+		// cancel() сохраняет паузу; новый запуск должен её снять.
+		if (speechSynthesis.paused) speechSynthesis.resume()
 		setError(null)
 
 		const selectedVoiceObj = voices.find(v => v.name === selectedVoice)
@@ -282,7 +285,6 @@ export default function TextToSpeechPage() {
 			utterance.onerror = event => {
 				if (session !== sessionRef.current) return
 				const message = speechErrorMessage(event.error)
-				if (!message) return
 				sessionRef.current += 1
 				setError(message)
 				finish()
@@ -328,9 +330,20 @@ export default function TextToSpeechPage() {
 
 	const stop = useCallback(() => {
 		sessionRef.current += 1
-		speechSynthesis.cancel()
+		if ('speechSynthesis' in window) speechSynthesis.cancel()
 		finish()
 	}, [finish])
+
+	// Любая замена текста останавливает старую очередь, в том числе на паузе.
+	const replaceText = useCallback(
+		(value: string) => {
+			if (supported) stop()
+			setText(value)
+			setError(null)
+			setCopyStatus(null)
+		},
+		[stop, supported]
+	)
 
 	const exportText = useCallback(() => {
 		const blob = new Blob([text], { type: 'text/plain' })
@@ -342,8 +355,15 @@ export default function TextToSpeechPage() {
 		URL.revokeObjectURL(url)
 	}, [text])
 
-	const copyToClipboard = useCallback(() => {
-		navigator.clipboard.writeText(text).then(() => {})
+	const copyToClipboard = useCallback(async () => {
+		try {
+			await navigator.clipboard.writeText(text)
+			setCopyStatus('Текст скопирован.')
+		} catch {
+			setCopyStatus(
+				'Не удалось скопировать. Выделите текст и скопируйте вручную.'
+			)
+		}
 	}, [text])
 
 	// До монтирования список голосов недоступен, но возвращать null нельзя:
@@ -382,7 +402,7 @@ export default function TextToSpeechPage() {
 							<Button
 								size='sm'
 								onClick={speak}
-								disabled={!text.trim() || !supported}
+								disabled={!text.trim() || !supported || voices.length === 0}
 								className='cursor-pointer gap-1.5'
 							>
 								<Play className='h-4 w-4' />
@@ -422,7 +442,10 @@ export default function TextToSpeechPage() {
 						)}
 					</div>
 
-					<span className='text-sm text-muted-foreground tabular-nums'>
+					<span
+						className='text-sm text-muted-foreground tabular-nums'
+						aria-live='polite'
+					>
 						{progress && progress.total > 1
 							? `фрагмент ${progress.index + 1} из ${progress.total}`
 							: `${text.length} / 5000`}
@@ -435,12 +458,13 @@ export default function TextToSpeechPage() {
 							onClick={copyToClipboard}
 							disabled={!text.trim()}
 							title='Скопировать текст'
+							aria-label='Скопировать текст'
 							className={toolIconButton}
 						>
 							<Copy className='h-4 w-4' />
 						</Button>
 						<Button
-							size='icon'
+							size='sm'
 							variant='ghost'
 							onClick={exportText}
 							disabled={!text.trim()}
@@ -448,16 +472,19 @@ export default function TextToSpeechPage() {
 							   «скачать аудио», а кнопка сохраняет .txt —
 							   говорим об этом прямо в подсказке */
 							title='Сохранить текст в файл .txt'
-							className={toolIconButton}
+							aria-label='Сохранить текст в файл .txt'
+							className='cursor-pointer gap-1 px-2'
 						>
-							<FileDown className='h-4 w-4' />
+							<FileDown className='hidden h-4 w-4 sm:block' />
+							TXT
 						</Button>
 						<Button
 							size='icon'
 							variant='ghost'
-							onClick={() => setText('')}
+							onClick={() => replaceText('')}
 							disabled={!text}
 							title='Очистить'
+							aria-label='Очистить'
 							className={toolIconButton}
 						>
 							<Trash2 className='h-4 w-4' />
@@ -465,11 +492,21 @@ export default function TextToSpeechPage() {
 					</div>
 				</div>
 
+				<p className='border-b px-5 py-3 text-sm text-muted-foreground sm:px-6'>
+					Речь звучит в браузере. Скачать MP3 здесь нельзя. Голоса зависят от
+					устройства.
+				</p>
+				{copyStatus && (
+					<p role='status' className='px-5 py-2 text-sm sm:px-6'>
+						{copyStatus}
+					</p>
+				)}
+
 				<Textarea
 					id='text-input'
 					ref={textareaRef}
 					value={text}
-					onChange={e => setText(e.target.value)}
+					onChange={e => replaceText(e.target.value)}
 					placeholder='Вставьте текст и нажмите «Слушать». Или выберите пример внизу.'
 					maxLength={5000}
 					aria-label='Текст для озвучивания'
@@ -495,7 +532,10 @@ export default function TextToSpeechPage() {
 						<span>Голос</span>
 						<ToolSelect
 							value={selectedVoice}
-							onChange={event => setSelectedVoice(event.target.value)}
+							onChange={event => {
+								stop()
+								setSelectedVoice(event.target.value)
+							}}
 							disabled={voices.length === 0}
 							className='max-w-[16rem]'
 						>
@@ -553,7 +593,10 @@ export default function TextToSpeechPage() {
 							<span>{control.label}</span>
 							<Slider
 								value={control.value}
-								onValueChange={control.onChange}
+								onValueChange={value => {
+									stop()
+									control.onChange(value)
+								}}
 								min={control.min}
 								max={control.max}
 								step={control.step}
@@ -575,7 +618,7 @@ export default function TextToSpeechPage() {
 						<button
 							key={example.label}
 							type='button'
-							onClick={() => setText(example.text)}
+							onClick={() => replaceText(example.text)}
 							title={example.text}
 							className={toolPill(false)}
 						>
@@ -597,6 +640,7 @@ export default function TextToSpeechPage() {
 							variant='ghost'
 							onClick={clearHistory}
 							title='Очистить историю'
+							aria-label='Очистить историю'
 							className={toolIconButton}
 						>
 							<Trash2 className='h-4 w-4' />
@@ -610,7 +654,7 @@ export default function TextToSpeechPage() {
 							>
 								<button
 									type='button'
-									onClick={() => setText(item.text)}
+									onClick={() => replaceText(item.text)}
 									title='Вернуть текст в поле'
 									className='min-w-0 flex-1 cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 								>
@@ -625,9 +669,10 @@ export default function TextToSpeechPage() {
 									variant='ghost'
 									onClick={() => deleteHistoryItem(item.id)}
 									title='Удалить из истории'
+									aria-label='Удалить из истории'
 									className={cn(
 										toolIconButton,
-										'h-7 w-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+										'h-7 w-7 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100'
 									)}
 								>
 									<Trash2 className='h-3.5 w-3.5' />

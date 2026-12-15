@@ -13,6 +13,15 @@ describe('splitForSpeech', () => {
 		expect(splitForSpeech('Привет! Как дела?')).toEqual(['Привет! Как дела?'])
 	})
 
+	it.each([
+		'Цена 3.14 рубля. Версия 2.0 готова.',
+		'Откройте https://example.com и напишите на test@example.com.',
+		'... Привет?!',
+		'«Привет!» Ответ: «Добрый день».'
+	])('сохраняет числа, адреса и пунктуацию: %s', text => {
+		expect(splitForSpeech(text)).toEqual([text])
+	})
+
 	it('пустой текст и одни пробелы дают пустой список', () => {
 		expect(splitForSpeech('')).toEqual([])
 		expect(splitForSpeech('   \n\n  ')).toEqual([])

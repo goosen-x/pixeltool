@@ -57,9 +57,10 @@ export function splitForSpeech(
 	const chunks: string[] = []
 
 	for (const paragraph of text.split(/\n+/)) {
+		// Точка внутри числа, URL или почты не завершает предложение.
 		const sentences =
 			paragraph
-				.match(/[^.!?…]+(?:[.!?…]+["»”)]*|$)/g)
+				.match(/[\s\S]+?(?:[.!?…]+["»”)]*(?=\s|$)|$)/g)
 				?.map(s => s.trim())
 				.filter(Boolean) ?? []
 
