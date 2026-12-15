@@ -2,18 +2,15 @@
 
 import { useMemo, useState } from 'react'
 import { Card } from '@/components/ui/card'
-import {
-	toolBar,
-	toolFooterBar,
-	toolToggleOption,
-	toolToggleTrack
-} from '@/lib/ui/tool-pill'
+import { toolBar, toolToggleOption, toolToggleTrack } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
-import { NDFL_BRACKETS, RATES_VALID_FROM } from '@/lib/utils/tax'
+import { RATES_VALID_FROM } from '@/lib/utils/tax'
 import {
 	computeNdfl,
 	firstHigherRateMonth,
+	monthlySchedule,
+	MAX_AMOUNT,
 	NONRESIDENT_RATE,
 	parseAmount,
 	type Direction,
@@ -38,6 +35,21 @@ const RESIDENCIES: [Residency, string][] = [
 	['nonresident', `Нерезидент, ${NONRESIDENT_RATE}%`]
 ]
 
+const MONTHS = [
+	'Январь',
+	'Февраль',
+	'Март',
+	'Апрель',
+	'Май',
+	'Июнь',
+	'Июль',
+	'Август',
+	'Сентябрь',
+	'Октябрь',
+	'Ноябрь',
+	'Декабрь'
+]
+
 const MONTHS_IN = [
 	'январе',
 	'феврале',
@@ -54,11 +66,7 @@ const MONTHS_IN = [
 ]
 
 function money(value: number): string {
-	return Math.round(value).toLocaleString('ru-RU')
-}
-
-function shortMillions(value: number): string {
-	return `${(value / 1_000_000).toLocaleString('ru-RU')} млн`
+	return value.toLocaleString('ru-RU', { maximumFractionDigits: 2 })
 }
 
 function Toggle<T extends string>({
@@ -78,7 +86,7 @@ function Toggle<T extends string>({
 					type='button'
 					onClick={() => onChange(option)}
 					aria-pressed={value === option}
-					className={toolToggleOption(value === option)}
+					className={toolToggleOption(value === option, 'min-h-10')}
 				>
 					{label}
 				</button>
@@ -96,7 +104,8 @@ export default function NdflCalculatorPage() {
 	const [input, setInput] = useState('100 000')
 
 	const value = parseAmount(input)
-	const invalid = value !== null && !Number.isFinite(value)
+	const tooLarge = value !== null && value > MAX_AMOUNT
+	const invalid = value !== null && (!Number.isFinite(value) || tooLarge)
 
 	const result = useMemo(
 		() =>
@@ -106,7 +115,11 @@ export default function NdflCalculatorPage() {
 		[value, invalid, direction, period, residency]
 	)
 
-	const perPeriod = period === 'month' ? 'в месяц' : 'за год'
+	const perPeriod = period === 'month' ? 'в среднем за месяц' : 'за год'
+	const schedule =
+		result && period === 'month'
+			? monthlySchedule(result.income, residency)
+			: []
 	const higherMonth =
 		result && period === 'month' && residency === 'resident'
 			? firstHigherRateMonth(result.income / 12)
@@ -124,12 +137,24 @@ export default function NdflCalculatorPage() {
 					<Toggle options={PERIODS} value={period} onChange={setPeriod} />
 				</div>
 
+				<div className='flex flex-wrap items-center gap-3 border-b px-5 py-3 sm:px-6'>
+					<Toggle
+						options={RESIDENCIES}
+						value={residency}
+						onChange={setResidency}
+					/>
+					<span className='text-sm text-muted-foreground'>
+						{residency === 'resident'
+							? `Шкала на ${RATES_VALID_FROM}: от 13% до 22%. Пороги годовые.`
+							: 'Нерезидент: 30% со всего дохода. Зарплату по патенту, ВКС и гражданам ЕАЭС облагают по обычной шкале'}
+					</span>
+				</div>
 				<div className='px-5 py-6 sm:px-6'>
 					<label className='block'>
 						<span className='mb-1.5 block text-sm text-muted-foreground'>
 							{direction === 'fromGross'
-								? `Зарплата или доход до вычета налога ${perPeriod}, ₽`
-								: `Сумма на руки ${perPeriod}, ₽`}
+								? `Доход до вычета налога ${period === 'month' ? 'в месяц' : 'за год'}, ₽`
+								: `Сумма на руки ${period === 'month' ? 'в среднем за месяц' : 'за год'}, ₽`}
 						</span>
 						<input
 							type='text'
@@ -143,12 +168,30 @@ export default function NdflCalculatorPage() {
 									: 'Сумма на руки'
 							}
 							aria-invalid={invalid}
+							aria-describedby='ndfl-input-hint'
 							className='w-full rounded-md border bg-background px-3 py-2 font-mono text-lg text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:border-destructive'
 						/>
 					</label>
 					{invalid && (
-						<p className='mt-2 text-sm text-destructive'>
-							Нужна сумма цифрами, например 85 000 или 85000,50
+						<p
+							id='ndfl-input-hint'
+							role='alert'
+							className='mt-2 text-sm text-destructive'
+						>
+							{tooLarge
+								? 'Введите сумму не больше 1 трлн ₽'
+								: 'Нужна сумма цифрами, например 85 000 или 85000,50'}
+						</p>
+					)}
+					{!invalid && (
+						<p
+							id='ndfl-input-hint'
+							className='mt-2 text-sm text-muted-foreground'
+						>
+							{period === 'month'
+								? 'Одинаковый доход каждый месяц с января. Результат показывает среднее за год; удержания по месяцам смотрите ниже.'
+								: 'Общий доход за календарный год.'}{' '}
+							Вычеты не учтены.
 						</p>
 					)}
 				</div>
@@ -157,7 +200,7 @@ export default function NdflCalculatorPage() {
 					<>
 						<div className='grid gap-3 border-t px-5 py-6 text-center sm:grid-cols-3 sm:px-6'>
 							<div className='rounded-xl border p-4'>
-								<span className='block font-mono text-xl font-bold whitespace-nowrap tabular-nums sm:text-2xl'>
+								<span className='block font-mono text-xl font-bold break-words tabular-nums sm:text-2xl'>
 									{money(result.income / result.divisor)}
 									<span className='ml-1 text-base text-muted-foreground'>
 										₽
@@ -168,19 +211,19 @@ export default function NdflCalculatorPage() {
 								</span>
 							</div>
 							<div className='rounded-xl border p-4'>
-								<span className='block font-mono text-xl font-bold whitespace-nowrap text-primary tabular-nums sm:text-2xl'>
+								<span className='block font-mono text-xl font-bold break-words text-primary tabular-nums sm:text-2xl'>
 									{money(result.tax / result.divisor)}
 									<span className='ml-1 text-base text-muted-foreground'>
 										₽
 									</span>
 								</span>
 								<span className='mt-1 block text-sm text-muted-foreground'>
-									НДФЛ {perPeriod}, ставка{' '}
+									НДФЛ {perPeriod}, средняя ставка{' '}
 									{result.effectiveRatePercent.toFixed(2).replace('.', ',')}%
 								</span>
 							</div>
 							<div className='rounded-xl border p-4'>
-								<span className='block font-mono text-xl font-bold whitespace-nowrap text-green-600 tabular-nums sm:text-2xl dark:text-green-400'>
+								<span className='block font-mono text-xl font-bold break-words text-green-600 tabular-nums sm:text-2xl dark:text-green-400'>
 									{money(result.net / result.divisor)}
 									<span className='ml-1 text-base text-muted-foreground'>
 										₽
@@ -197,8 +240,55 @@ export default function NdflCalculatorPage() {
 								За год: начислено {money(result.income)} ₽, налог{' '}
 								{money(result.tax)} ₽, на руки {money(result.net)} ₽.
 								{higherMonth !== null &&
-									` Шкала считается по доходу с начала года: в ${MONTHS_IN[higherMonth - 1]} он перевалит за 2,4 млн, с превышения налог станет 15%, и на руки в конце года придёт меньше. Выше показано среднее за месяц.`}
+									` В ${MONTHS_IN[higherMonth - 1]} доход превысит 2,4 млн ₽. Налог с превышения рассчитывается по повышенным ставкам.`}
 							</p>
+						)}
+
+						{period === 'month' && (
+							<details className='border-t px-5 py-5 sm:px-6'>
+								<summary className='cursor-pointer font-medium'>
+									НДФЛ и сумма на руки по месяцам
+								</summary>
+								<p className='mt-3 text-sm text-muted-foreground'>
+									Постоянный доход с января, без вычетов и премий. НДФЛ округлён
+									до рубля с начала года. При обратном расчёте введённая сумма
+									на руки достигается в среднем за год.
+								</p>
+								<div className='mt-3 overflow-x-auto'>
+									<table className='w-full text-right text-sm tabular-nums'>
+										<caption className='sr-only'>
+											Удержания НДФЛ по месяцам, в рублях
+										</caption>
+										<thead>
+											<tr className='border-b'>
+												<th scope='col' className='py-2 text-left'>
+													Месяц
+												</th>
+												<th scope='col' className='px-2 py-2'>
+													НДФЛ, ₽
+												</th>
+												<th scope='col' className='py-2'>
+													На руки, ₽
+												</th>
+											</tr>
+										</thead>
+										<tbody>
+											{schedule.map(row => (
+												<tr key={row.month} className='border-b'>
+													<th
+														scope='row'
+														className='py-2 text-left font-normal'
+													>
+														{MONTHS[row.month - 1]}
+													</th>
+													<td className='px-2 py-2'>{money(row.tax)}</td>
+													<td className='py-2'>{money(row.net)}</td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								</div>
+							</details>
 						)}
 
 						{/* Разбивка по ступеням — ради неё половина смысла: она
@@ -227,6 +317,10 @@ export default function NdflCalculatorPage() {
 										</li>
 									))}
 								</ul>
+								<p className='mt-3 text-xs text-muted-foreground'>
+									Итоговый НДФЛ округлён до рубля. Налог по ступеням показан до
+									округления.
+								</p>
 							</div>
 						)}
 					</>
@@ -237,24 +331,6 @@ export default function NdflCalculatorPage() {
 							: 'Введите сумму, и здесь появятся налог и сумма на руки'}
 					</p>
 				)}
-
-				<div className={toolFooterBar}>
-					<Toggle
-						options={RESIDENCIES}
-						value={residency}
-						onChange={setResidency}
-					/>
-					<span className='text-sm text-muted-foreground'>
-						{residency === 'resident'
-							? `Шкала с ${RATES_VALID_FROM}: ${NDFL_BRACKETS.map(
-									(b, i) =>
-										i === 0
-											? `${b.ratePercent}% до ${shortMillions(NDFL_BRACKETS[1].from)}`
-											: `${b.ratePercent}% свыше ${shortMillions(b.from)}`
-								).join(', ')} ₽ в год`
-							: 'Нерезидент: 30% со всего дохода. Зарплату по патенту, ВКС и гражданам ЕАЭС облагают по обычной шкале'}
-					</span>
-				</div>
 			</Card>
 
 			<ToolScreenshot slug='ndfl-calculator' />

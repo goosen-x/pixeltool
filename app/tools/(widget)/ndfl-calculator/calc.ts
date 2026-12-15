@@ -12,6 +12,7 @@ export type Residency = 'resident' | 'nonresident'
 
 /** Ставка для нерезидентов по большинству доходов (п. 3 ст. 224 НК). */
 export const NONRESIDENT_RATE = 30
+export const MAX_AMOUNT = 1_000_000_000_000
 
 /**
  * Разбор суммы из поля: пробелы-разделители тысяч (в том числе неразрывные
@@ -48,22 +49,47 @@ export function computeNdfl(params: {
 	residency: Residency
 }): NdflCalculation | null {
 	const { value, direction, period, residency } = params
-	if (!Number.isFinite(value) || value < 0) return null
+	if (!Number.isFinite(value) || value < 0 || value > MAX_AMOUNT) return null
 
 	const divisor = period === 'month' ? 12 : 1
 	const annual = value * divisor
 
 	if (residency === 'nonresident') {
-		const income =
+		let income =
 			direction === 'fromGross' ? annual : annual / (1 - NONRESIDENT_RATE / 100)
+		// Начисление восстанавливаем с учётом округления годового налога.
+		if (direction === 'fromNet') {
+			income = annual + Math.round((income * NONRESIDENT_RATE) / 100)
+		}
 		const r = calculateFlatNdfl(income, NONRESIDENT_RATE)
-		return r ? { ...r, income, divisor } : null
+		if (!r) return null
+		const tax = Math.round(r.tax)
+		return {
+			...r,
+			tax,
+			net: income - tax,
+			effectiveRatePercent: income > 0 ? (tax / income) * 100 : 0,
+			income,
+			divisor
+		}
 	}
 
-	const income = direction === 'fromGross' ? annual : grossFromNet(annual)
+	let income = direction === 'fromGross' ? annual : grossFromNet(annual)
 	if (income === null) return null
+	if (direction === 'fromNet') {
+		income = annual + Math.round(calculateNdfl(income)!.tax)
+	}
 	const r = calculateNdfl(income)
-	return r ? { ...r, income, divisor } : null
+	if (!r) return null
+	const tax = Math.round(r.tax)
+	return {
+		...r,
+		tax,
+		net: income - tax,
+		effectiveRatePercent: income > 0 ? (tax / income) * 100 : 0,
+		income,
+		divisor
+	}
 }
 
 /**
@@ -74,4 +100,27 @@ export function firstHigherRateMonth(monthlyIncome: number): number | null {
 	const threshold = NDFL_BRACKETS[1].from
 	if (!(monthlyIncome > 0) || monthlyIncome * 12 <= threshold) return null
 	return Math.floor(threshold / monthlyIncome) + 1
+}
+
+/** Удержание за месяц: разница округлённого налога с начала года. */
+export function monthlySchedule(income: number, residency: Residency) {
+	if (
+		!Number.isFinite(income) ||
+		income < 0 ||
+		income > (MAX_AMOUNT * 12) / 0.7
+	)
+		return []
+	const monthly = income / 12
+	let previousTax = 0
+	return Array.from({ length: 12 }, (_, index) => {
+		const cumulative = monthly * (index + 1)
+		const result =
+			residency === 'resident'
+				? calculateNdfl(cumulative)!
+				: calculateFlatNdfl(cumulative, NONRESIDENT_RATE)!
+		const cumulativeTax = Math.round(result.tax)
+		const tax = cumulativeTax - previousTax
+		previousTax = cumulativeTax
+		return { month: index + 1, income: monthly, tax, net: monthly - tax }
+	})
 }
