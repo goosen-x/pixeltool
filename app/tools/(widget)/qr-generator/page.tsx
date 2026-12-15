@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import type { ChangeEvent } from 'react'
 import QRCode from 'qrcode'
 import { Label } from '@/components/ui/label'
 import { Card } from '@/components/ui/card'
@@ -15,7 +16,7 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Download, Copy, Smartphone } from 'lucide-react'
+import { Download, Copy, ImagePlus, Smartphone, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
 	toolBar,
@@ -27,6 +28,11 @@ import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { QrGeneratorSeo } from './QrGeneratorSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+
+const QR_SIZE = 256
+const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']
+const MAX_LOGO_BYTES = 5 * 1024 * 1024
+
 type QRType = 'url' | 'appstore' | 'wifi'
 
 interface WifiConfig {
@@ -42,19 +48,87 @@ interface AppStoreConfig {
 	androidId?: string
 }
 
+function getQRData(
+	qrType: QRType,
+	url: string,
+	wifiConfig: WifiConfig,
+	appStoreConfig: AppStoreConfig
+): string {
+	switch (qrType) {
+		case 'url':
+			return url
+		case 'wifi': {
+			const { ssid, password, security, hidden } = wifiConfig
+			return `WIFI:T:${security};S:${ssid};P:${password};H:${hidden};`
+		}
+		case 'appstore': {
+			const { platform, appId, androidId } = appStoreConfig
+			if (platform === 'ios') return `https://apps.apple.com/app/id${appId}`
+			if (platform === 'android') {
+				return `https://play.google.com/store/apps/details?id=${androidId || appId}`
+			}
+
+			const appData = []
+			if (appId) appData.push(`ios:${appId}`)
+			if (androidId) appData.push(`android:${androidId}`)
+			return `${window.location.origin}/api/app-redirect/${appData.join(',')}`
+		}
+	}
+}
+
+function drawLogo(
+	canvas: HTMLCanvasElement,
+	image: HTMLImageElement,
+	lightColor: string
+) {
+	const context = canvas.getContext('2d')!
+	// Keep the background and logo together within one fifth of the QR width.
+	const backgroundSize = Math.floor(canvas.width * 0.2)
+	const backgroundOffset = Math.round((canvas.width - backgroundSize) / 2)
+	const logoSize = backgroundSize * 0.8
+	const scale = logoSize / Math.max(image.naturalWidth, image.naturalHeight)
+	const width = image.naturalWidth * scale
+	const height = image.naturalHeight * scale
+
+	context.clearRect(
+		backgroundOffset,
+		backgroundOffset,
+		backgroundSize,
+		backgroundSize
+	)
+	context.fillStyle = `#${lightColor.replace(/^#/, '') || 'FFFFFF'}`
+	context.fillRect(
+		backgroundOffset,
+		backgroundOffset,
+		backgroundSize,
+		backgroundSize
+	)
+	context.drawImage(
+		image,
+		(canvas.width - width) / 2,
+		(canvas.height - height) / 2,
+		width,
+		height
+	)
+}
+
 export default function QRGeneratorPage() {
 	const widget = getWidgetById('qr-generator')!
 	const canvasRef = useRef<HTMLCanvasElement>(null)
-	const [mounted, setMounted] = useState(false)
-	const [hasGeneratedOnce, setHasGeneratedOnce] = useState(false)
+	const logoInputRef = useRef<HTMLInputElement>(null)
 	const [qrType, setQrType] = useState<QRType>('url')
 	const [url, setUrl] = useState('https://example.com')
-	const [qrSize, setQrSize] = useState(256)
 	const [darkColor, setDarkColor] = useState('#000000')
 	const [lightColor, setLightColor] = useState('#FFFFFF')
 	const [errorCorrection, setErrorCorrection] = useState<'L' | 'M' | 'Q' | 'H'>(
 		'M'
 	)
+	const [logo, setLogo] = useState<{
+		image: HTMLImageElement
+		name: string
+	} | null>(null)
+	const [isLoadingLogo, setIsLoadingLogo] = useState(false)
+	const effectiveCorrection = logo ? 'H' : errorCorrection
 
 	// WiFi settings
 	const [wifiConfig, setWifiConfig] = useState<WifiConfig>({
@@ -71,65 +145,67 @@ export default function QRGeneratorPage() {
 		androidId: ''
 	})
 
-	const generateQRData = (): string => {
-		switch (qrType) {
-			case 'url':
-				return url
-			case 'wifi':
-				const { ssid, password, security, hidden } = wifiConfig
-				return `WIFI:T:${security};S:${ssid};P:${password};H:${hidden};`
-			case 'appstore':
-				const { platform, appId, androidId } = appStoreConfig
-				if (platform === 'ios') {
-					return `https://apps.apple.com/app/id${appId}`
-				} else if (platform === 'android') {
-					return `https://play.google.com/store/apps/details?id=${androidId || appId}`
-				} else {
-					// Universal link using our own redirect API
-					const baseUrl = window.location.origin
-					const appData = []
-					if (appId) appData.push(`ios:${appId}`)
-					if (androidId) appData.push(`android:${androidId}`)
-					return `${baseUrl}/api/app-redirect/${appData.join(',')}`
-				}
-			default:
-				return ''
+	const qrOptions = useMemo(
+		() => ({
+			qrType,
+			url,
+			wifiConfig,
+			appStoreConfig,
+			darkColor,
+			lightColor,
+			effectiveCorrection,
+			logo
+		}),
+		[
+			qrType,
+			url,
+			wifiConfig,
+			appStoreConfig,
+			darkColor,
+			lightColor,
+			effectiveCorrection,
+			logo
+		]
+	)
+	const [renderedOptions, setRenderedOptions] = useState<
+		typeof qrOptions | null
+	>(null)
+	const isQrReady = renderedOptions === qrOptions
+
+	const selectLogo = async (event: ChangeEvent<HTMLInputElement>) => {
+		const file = event.target.files?.[0]
+		event.target.value = ''
+		if (!file) return
+		if (!LOGO_TYPES.includes(file.type)) {
+			toast.error('Выберите логотип в формате PNG, JPG, WebP или SVG')
+			return
 		}
-	}
-
-	const generateQR = async () => {
-		if (!mounted) return
-
-		const canvas = canvasRef.current
-		if (!canvas) return
-
-		const data = generateQRData()
-		if (!data) {
-			toast.error('Введите данные для генерации QR-кода')
+		if (file.size > MAX_LOGO_BYTES) {
+			toast.error('Размер логотипа должен быть не больше 5 МБ')
 			return
 		}
 
+		setIsLoadingLogo(true)
+		const objectUrl = URL.createObjectURL(file)
 		try {
-			await QRCode.toCanvas(canvas, data, {
-				width: qrSize,
-				color: {
-					dark: darkColor,
-					light: lightColor
-				},
-				errorCorrectionLevel: errorCorrection,
-				margin: 2
-			})
-			setHasGeneratedOnce(true)
-			// Don't show success toast on every update
-		} catch (err) {
-			console.error(err)
-			toast.error('Ошибка генерации QR-кода')
+			const image = new Image()
+			image.src = objectUrl
+			await image.decode()
+			if (!image.naturalWidth || !image.naturalHeight) {
+				throw new Error('Logo has no dimensions')
+			}
+			setLogo({ image, name: file.name })
+		} catch {
+			toast.error('Не удалось открыть логотип. Выберите другой файл')
+		} finally {
+			URL.revokeObjectURL(objectUrl)
+			setIsLoadingLogo(false)
 		}
 	}
 
 	const downloadQR = () => {
 		const canvas = canvasRef.current
-		if (!canvas) return
+		if (!canvas || !isQrReady || isLoadingLogo) return
 
 		const link = document.createElement('a')
 		link.download = `qr-code-${Date.now()}.png`
@@ -140,42 +216,67 @@ export default function QRGeneratorPage() {
 
 	const copyQRAsImage = async () => {
 		const canvas = canvasRef.current
-		if (!canvas) return
+		if (!canvas || !isQrReady || isLoadingLogo) return
 
 		try {
-			const blob = await new Promise<Blob>(resolve => {
-				canvas.toBlob(blob => resolve(blob!), 'image/png')
+			const png = new Promise<Blob>((resolve, reject) => {
+				canvas.toBlob(blob => {
+					if (blob) resolve(blob)
+					else reject(new Error('Could not encode the QR code as PNG'))
+				}, 'image/png')
 			})
 
-			await navigator.clipboard.write([
-				new ClipboardItem({ 'image/png': blob })
-			])
+			await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
 			toast.success('QR-код скопирован в буфер обмена')
-		} catch (err) {
+		} catch {
 			toast.error('Ошибка копирования QR-кода')
 		}
 	}
 
-	// Set mounted state
 	useEffect(() => {
-		setMounted(true)
-	}, [])
+		const canvas = canvasRef.current
+		if (!canvas) return
 
-	useEffect(() => {
-		generateQR()
-	}, [
-		mounted,
-		qrType,
-		url,
-		qrSize,
-		darkColor,
-		lightColor,
-		errorCorrection,
-		wifiConfig,
-		appStoreConfig
-	])
+		const {
+			qrType,
+			url,
+			wifiConfig,
+			appStoreConfig,
+			darkColor,
+			lightColor,
+			effectiveCorrection,
+			logo
+		} = qrOptions
+		const data = getQRData(qrType, url, wifiConfig, appStoreConfig)
+		if (!data) return
 
-	// Keyboard shortcuts
+		let cancelled = false
+		const render = async () => {
+			try {
+				const result = await QRCode.toCanvas(data, {
+					color: { dark: darkColor, light: lightColor },
+					errorCorrectionLevel: effectiveCorrection,
+					// Use whole pixels per module so dense QR codes stay sharp in the export.
+					...(logo ? { scale: 8, margin: 4 } : { width: QR_SIZE, margin: 2 })
+				})
+				if (cancelled) return
+				if (logo) drawLogo(result, logo.image, lightColor)
+
+				canvas.width = result.width
+				canvas.height = result.height
+				canvas.getContext('2d')!.drawImage(result, 0, 0)
+				setRenderedOptions(qrOptions)
+			} catch {
+				if (!cancelled) toast.error('Ошибка генерации QR-кода')
+			}
+		}
+		void render()
+
+		return () => {
+			cancelled = true
+		}
+	}, [qrOptions])
+
 	return (
 		<WidgetSEOWrapper widget={widget}>
 			<Card className='overflow-hidden p-0'>
@@ -208,6 +309,7 @@ export default function QRGeneratorPage() {
 							size='icon'
 							variant='ghost'
 							onClick={copyQRAsImage}
+							disabled={!isQrReady || isLoadingLogo}
 							title='Скопировать картинку'
 							className={toolIconButton}
 						>
@@ -217,6 +319,7 @@ export default function QRGeneratorPage() {
 							size='icon'
 							variant='ghost'
 							onClick={downloadQR}
+							disabled={!isQrReady || isLoadingLogo}
 							title='Скачать PNG'
 							className={toolIconButton}
 						>
@@ -434,19 +537,72 @@ export default function QRGeneratorPage() {
 								</div>
 							</div>
 						)}
+
+						<div className='space-y-2 border-t pt-4'>
+							<p id='qr-logo-label' className='text-sm font-medium'>
+								Логотип в центре
+							</p>
+							<div className='flex min-w-0 flex-wrap items-center gap-2'>
+								<input
+									ref={logoInputRef}
+									type='file'
+									aria-labelledby='qr-logo-label'
+									accept={LOGO_TYPES.join(',')}
+									onChange={selectLogo}
+									hidden
+								/>
+								<Button
+									type='button'
+									size='sm'
+									variant='outline'
+									className='cursor-pointer'
+									onClick={() => logoInputRef.current?.click()}
+									disabled={isLoadingLogo}
+									aria-describedby='qr-logo-hint'
+								>
+									<ImagePlus aria-hidden='true' />
+									{isLoadingLogo
+										? 'Загрузка…'
+										: logo
+											? 'Заменить логотип'
+											: 'Добавить логотип'}
+								</Button>
+								{logo && (
+									<div className='flex min-w-0 items-center gap-1'>
+										<span
+											className='truncate text-sm text-muted-foreground'
+											title={logo.name}
+										>
+											{logo.name}
+										</span>
+										<Button
+											type='button'
+											size='icon'
+											variant='ghost'
+											className={toolIconButton}
+											aria-label='Удалить логотип'
+											title='Удалить логотип'
+											disabled={isLoadingLogo}
+											onClick={() => setLogo(null)}
+										>
+											<X aria-hidden='true' className='h-4 w-4' />
+										</Button>
+									</div>
+								)}
+							</div>
+							<p id='qr-logo-hint' className='text-xs text-muted-foreground'>
+								{logo
+									? 'С логотипом используется максимальная коррекция ошибок (H).'
+									: 'PNG, JPG, WebP или SVG до 5 МБ.'}
+							</p>
+						</div>
 					</div>
 
 					{/* Готовый код. Белая подложка обязательна и в тёмной теме:
 					    сканеры ждут тёмный рисунок на светлом фоне. */}
 					<div className='relative flex items-center justify-center bg-white p-6 dark:bg-white'>
-						{!hasGeneratedOnce && (
-							<div
-								className='absolute grid grid-cols-8 gap-[2px] rounded bg-white p-2'
-								style={{
-									width: `${qrSize}px`,
-									height: `${qrSize}px`
-								}}
-							>
+						{!isQrReady && (
+							<div className='absolute inset-x-6 mx-auto grid aspect-square max-w-64 grid-cols-8 gap-0.5 rounded bg-white p-2'>
 								{[...Array(64)].map((_, index) => {
 									// Deterministic pattern based on index
 									const row = Math.floor(index / 8)
@@ -483,14 +639,13 @@ export default function QRGeneratorPage() {
 						)}
 						<canvas
 							ref={canvasRef}
-							width={qrSize}
-							height={qrSize}
-							className='block'
+							width={QR_SIZE}
+							height={QR_SIZE}
+							className='block h-auto w-64 max-w-full'
+							aria-label={logo ? 'QR-код с логотипом' : 'QR-код'}
 							style={{
 								imageRendering: 'pixelated',
-								width: `${qrSize}px`,
-								height: `${qrSize}px`,
-								visibility: hasGeneratedOnce ? 'visible' : 'hidden'
+								visibility: isQrReady ? 'visible' : 'hidden'
 							}}
 						/>
 					</div>
@@ -560,9 +715,13 @@ export default function QRGeneratorPage() {
 								key={item.value}
 								type='button'
 								onClick={() => setErrorCorrection(item.value)}
-								aria-pressed={errorCorrection === item.value}
-								title={`Уровень ${item.value}: код читается, даже если повреждено до ${item.label} площади`}
-								className={toolPill(errorCorrection === item.value)}
+								disabled={Boolean(logo)}
+								aria-pressed={effectiveCorrection === item.value}
+								title={`Уровень коррекции ошибок ${item.value}`}
+								className={toolPill(
+									effectiveCorrection === item.value,
+									'disabled:pointer-events-none disabled:cursor-default'
+								)}
 							>
 								{item.label}
 							</button>
