@@ -78,3 +78,44 @@ describe('px-rem-converter: ввод', () => {
 		expect(result.current.config.baseFontSize).toBe(16)
 	})
 })
+
+describe('px-rem-converter: проверка ввода и точность', () => {
+	it.each(['24abc', '24p', '1.2.3rem', '24px rem', '2 rem!', '1 6px', '16px;'])(
+		'не считает неполный или неверный ввод %s',
+		text => {
+			const { result } = renderHook(() => useConverter())
+			act(() => result.current.setInputValue(text))
+			expect(result.current.results).toBeNull()
+			expect(result.current.inputValue).toBe(text)
+		}
+	)
+
+	it('не обрезает неправильный ввод в редактируемом результате', () => {
+		const { result } = renderHook(() => useConverter())
+		act(() => result.current.setFieldValue('rem', '1.5abc'))
+		expect(result.current.results).toBeNull()
+		expect(result.current.fieldText('rem')).toBe('1.5abc')
+	})
+
+	it('сохраняет точное значение 1px в rem при базе 16', () => {
+		const { result } = renderHook(() => useConverter())
+		act(() => result.current.setInputValue('1px'))
+		expect(result.current.fieldText('rem')).toBe('0.0625')
+		expect(
+			result.current.formatValueWithUnit(result.current.results!.rem, 'rem')
+		).toBe('0.0625rem')
+	})
+
+	it('пересчитывает с нестандартной базой, нулём и отрицательным отступом', () => {
+		const { result } = renderHook(() => useConverter())
+		act(() => {
+			result.current.setBaseFont(10)
+			result.current.setInputValue('24px')
+		})
+		expect(result.current.results?.rem).toBe(2.4)
+		act(() => result.current.setInputValue('0rem'))
+		expect(result.current.results?.px).toBe(0)
+		act(() => result.current.setInputValue('-0,5rem'))
+		expect(result.current.results?.px).toBe(-5)
+	})
+})

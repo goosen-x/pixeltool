@@ -97,13 +97,11 @@ export function useConverter(): UseConverterReturn {
 		return parseInput(inputValue)
 	}, [editing, inputValue])
 
-	const results = useMemo(
-		() =>
-			Number.isFinite(source.value)
-				? convertToAllUnits(source.value, source.unit, config)
-				: null,
-		[source, config]
-	)
+	const results = useMemo(() => {
+		if (!Number.isFinite(source.value)) return null
+		const converted = convertToAllUnits(source.value, source.unit, config)
+		return Object.values(converted).every(Number.isFinite) ? converted : null
+	}, [source, config])
 
 	const setInputValue = useCallback((value: string) => {
 		setInputValueState(value)
@@ -120,7 +118,7 @@ export function useConverter(): UseConverterReturn {
 	const fieldText = useCallback(
 		(field: EditableField) => {
 			if (editing?.field === field) return editing.text
-			return results ? formatNumber(results[field], 3) : ''
+			return results ? formatNumber(results[field], 4) : ''
 		},
 		[editing, results]
 	)
@@ -152,12 +150,12 @@ export function useConverter(): UseConverterReturn {
 		setRawConfig(DEFAULT_CONFIG)
 	}, [])
 
-	const formatValue = useCallback((value: number, decimals: number = 3) => {
+	const formatValue = useCallback((value: number, decimals: number = 4) => {
 		return formatNumber(value, decimals)
 	}, [])
 
 	const formatValueWithUnit = useCallback(
-		(value: number, unit: Unit, decimals: number = 3) => {
+		(value: number, unit: Unit, decimals: number = 4) => {
 			return formatWithUnit(value, unit, decimals)
 		},
 		[]

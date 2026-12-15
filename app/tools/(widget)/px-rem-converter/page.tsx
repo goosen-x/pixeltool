@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Check, Copy, RotateCcw } from 'lucide-react'
@@ -12,6 +12,7 @@ import {
 	toolPill
 } from '@/lib/ui/tool-pill'
 import { useConverter } from '@/lib/hooks/widgets/useConverter'
+import { SettingInput } from './SettingInput'
 import { hasExplicitUnit, type Unit } from '@/lib/utils/unit-converter'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
@@ -24,55 +25,10 @@ const PRESETS = [12, 14, 16, 18, 24, 32, 48]
 /** Строки таблицы соответствий под инструментом. */
 const TABLE_ROWS = [8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 56, 64]
 
-/** Число из поля настроек: запятая как разделитель, пусто или ноль — не число. */
-function parseSetting(text: string): number {
-	const value = parseFloat(text.replace(',', '.'))
-	return Number.isFinite(value) && value > 0 ? value : NaN
-}
-
-/**
- * Поле настройки держит свой текст: раньше type='number' со значением из
- * состояния превращал стёртое поле в 0 (деление на ноль, Infinity в
- * результатах) и не принимал запятую.
- */
-function SettingInput({
-	value,
-	onChange,
-	label
-}: {
-	value: number
-	onChange: (value: number) => void
-	label: string
-}) {
-	const [text, setText] = useState(String(value))
-
-	// Сброс снаружи (кнопка «Сбросить») — подтягиваем новое значение.
-	useEffect(() => {
-		setText(prev => (parseSetting(prev) === value ? prev : String(value)))
-	}, [value])
-
-	return (
-		<input
-			type='text'
-			inputMode='decimal'
-			value={text}
-			aria-label={label}
-			onChange={event => {
-				setText(event.target.value)
-				const parsed = parseSetting(event.target.value)
-				if (!Number.isNaN(parsed)) onChange(parsed)
-			}}
-			onBlur={() => {
-				if (Number.isNaN(parseSetting(text))) setText(String(value))
-			}}
-			className='w-20 rounded-md border bg-background px-2 py-1 text-center font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-		/>
-	)
-}
-
 export default function PxRemConverterPage() {
 	const widget = getWidgetById('px-rem-converter')!
 	const converter = useConverter()
+	const [resetKey, setResetKey] = useState(0)
 	const [copied, setCopied] = useState<string | null>(null)
 
 	const copy = (value: number, unit: Unit) => {
@@ -86,6 +42,7 @@ export default function PxRemConverterPage() {
 	}
 
 	const results = converter.results
+	const invalidInput = converter.inputValue.trim() !== '' && !results
 
 	// Три главные единицы — редактируемые: правка любой пересчитывает остальные,
 	// поэтому это не «результат», а равноправные поля одного значения.
@@ -107,7 +64,7 @@ export default function PxRemConverterPage() {
 		{
 			unit: 'em',
 			label: 'em',
-			hint: `родитель ${converter.config.parentFontSize}px`,
+			hint: `шрифт ${converter.config.parentFontSize}px`,
 			value: results?.em ?? null
 		}
 	]
@@ -144,10 +101,11 @@ export default function PxRemConverterPage() {
 			title: 'font-size у html, от него считается rem'
 		},
 		{
-			label: 'Родительский',
+			label: 'Шрифт для em',
 			value: converter.config.parentFontSize,
 			onChange: converter.setParentFont,
-			title: 'font-size родительского элемента, от него считается em'
+			title:
+				'Для font-size берите шрифт родителя, для отступов и размеров берите шрифт самого элемента'
 		},
 		{
 			label: 'Ширина экрана',
@@ -178,10 +136,7 @@ export default function PxRemConverterPage() {
 								type='button'
 								onClick={() => converter.loadPreset(px)}
 								aria-pressed={isPresetActive(px)}
-								className={toolPill(
-									isPresetActive(px),
-									'font-mono'
-								)}
+								className={toolPill(isPresetActive(px), 'font-mono')}
 							>
 								{px}
 							</button>
@@ -192,8 +147,12 @@ export default function PxRemConverterPage() {
 						<Button
 							size='icon'
 							variant='ghost'
-							onClick={converter.reset}
+							onClick={() => {
+								converter.reset()
+								setResetKey(key => key + 1)
+							}}
 							title='Сбросить значение и настройки'
+							aria-label='Сбросить значение и настройки'
 							className={toolIconButton}
 						>
 							<RotateCcw className='h-4 w-4' />
@@ -212,15 +171,23 @@ export default function PxRemConverterPage() {
 						autoComplete='off'
 						placeholder='24px, 1.5rem, 2em…'
 						aria-label='Значение для конвертации'
+						aria-invalid={invalidInput}
+						aria-describedby='conversion-hint'
 						className='w-full bg-transparent text-center font-mono text-3xl placeholder:font-sans placeholder:text-xl placeholder:text-muted-foreground/60 focus:outline-none sm:text-4xl'
 					/>
 
-					<p className='mt-2 min-h-5 text-center text-sm text-muted-foreground'>
-						{showUnitHint
-							? 'Число без единицы считаю в px. Допишите rem или em, чтобы перевести в пиксели'
-							: results
-								? ''
-								: 'Введите число с единицей, например 24px или 1.5rem'}
+					<p
+						id='conversion-hint'
+						aria-live='polite'
+						className='mt-2 min-h-5 text-center text-sm text-muted-foreground'
+					>
+						{invalidInput
+							? 'Не удалось перевести. Введите одно число и единицу: px, rem, em, %, pt, vw или vh'
+							: showUnitHint
+								? 'Число без единицы считаю в px. Допишите rem или em, чтобы перевести в пиксели'
+								: results
+									? 'Результаты ниже можно редактировать. Кнопка рядом копирует число с единицей'
+									: 'Введите число с единицей, например 24px или 1.5rem'}
 					</p>
 
 					<div className='mt-6 grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3'>
@@ -247,10 +214,7 @@ export default function PxRemConverterPage() {
 										}
 										title='Скопировать'
 										aria-label={`Скопировать значение в ${item.label}`}
-										className={cn(
-											toolIconButton,
-											'h-7 w-7 transition-opacity sm:opacity-0 sm:group-hover/unit:opacity-100 sm:focus-visible:opacity-100'
-										)}
+										className={cn(toolIconButton, 'h-9 w-9')}
 									>
 										{copied === item.unit ? (
 											<Check className='h-3.5 w-3.5 text-green-600 dark:text-green-400' />
@@ -269,6 +233,9 @@ export default function PxRemConverterPage() {
 									spellCheck={false}
 									placeholder='—'
 									aria-label={`Значение в ${item.label}`}
+									aria-invalid={
+										invalidInput && converter.lastEditedField === item.unit
+									}
 									className='w-full bg-transparent font-mono text-2xl placeholder:text-muted-foreground/50 focus:outline-none'
 								/>
 							</div>
@@ -302,7 +269,7 @@ export default function PxRemConverterPage() {
 				<div className={toolFooterBar}>
 					{settings.map(setting => (
 						<label
-							key={setting.label}
+							key={`${setting.label}-${resetKey}`}
 							title={setting.title}
 							className='flex items-center gap-2 text-sm text-muted-foreground'
 						>
@@ -315,6 +282,11 @@ export default function PxRemConverterPage() {
 						</label>
 					))}
 				</div>
+				<p className='px-5 pb-4 text-xs text-muted-foreground'>
+					Все настройки в px. Для font-size единицы em и % считаются от шрифта
+					родителя. Для отступов em считается от шрифта самого элемента, а
+					проценты зависят от CSS-свойства. vw и vh зависят от размеров окна.
+				</p>
 			</Card>
 
 			{/* Таблица соответствий — тихий список под инструментом, а не вторая

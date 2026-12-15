@@ -42,14 +42,14 @@ export function detectUnit(input: string): Unit {
 }
 
 /**
- * Extract numeric value from input string
- * @example "24px" → 24, "1.5rem" → 1.5
+ * Parse a complete numeric string without a unit
+ * @example "24" → 24, "1,5" → 1.5, "24abc" → NaN
  */
 export function extractNumericValue(input: string): number {
-	// Запятая — привычный десятичный разделитель в русской раскладке: «1,5rem».
-	const normalized = input.trim().replace(',', '.').replace(/\s+/g, '')
-	const match = normalized.match(/^-?(\d+\.?\d*|\.\d+)/)
-	return match ? parseFloat(match[0]) : NaN
+	const normalized = input.trim().replace(',', '.')
+	if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(normalized)) return NaN
+	const value = Number(normalized)
+	return Number.isFinite(value) ? value : NaN
 }
 
 /** Есть ли во вводе явная единица (24px, 1.5rem) или только число. */
@@ -139,7 +139,7 @@ export function convertToAllUnits(
 /**
  * Format number with specified decimal places, removing trailing zeros
  */
-export function formatNumber(value: number, decimals: number = 3): string {
+export function formatNumber(value: number, decimals: number = 4): string {
 	const rounded =
 		Math.round(value * Math.pow(10, decimals)) / Math.pow(10, decimals)
 	return parseFloat(rounded.toFixed(decimals)).toString()
@@ -151,7 +151,7 @@ export function formatNumber(value: number, decimals: number = 3): string {
 export function formatWithUnit(
 	value: number,
 	unit: Unit,
-	decimals: number = 3
+	decimals: number = 4
 ): string {
 	return `${formatNumber(value, decimals)}${unit}`
 }
@@ -161,7 +161,10 @@ export function formatWithUnit(
  */
 export function parseInput(input: string): { value: number; unit: Unit } {
 	const unit = detectUnit(input)
-	const value = extractNumericValue(input)
+	const match = input
+		.trim()
+		.match(/^([+-]?(?:\d+[.,]?\d*|[.,]\d+))\s*(px|rem|em|%|pt|vw|vh)?$/i)
+	const value = match ? extractNumericValue(match[1]) : NaN
 	return { value, unit }
 }
 
