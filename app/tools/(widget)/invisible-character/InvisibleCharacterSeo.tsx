@@ -1,3 +1,5 @@
+import Link from 'next/link'
+
 export function InvisibleCharacterSeo() {
 	return (
 		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
@@ -20,6 +22,20 @@ export function InvisibleCharacterSeo() {
 				<p className='mt-3 text-muted-foreground'>
 					Единого «того самого» символа не существует, их несколько, и подходят
 					они в разных местах по-разному, об этом ниже.
+				</p>
+				{/* Статья держит запрос «как сделать невидимый ник в тг» (позиция 2–3),
+				    тул — «невидимый символ скопировать». Ссылка разводит их: инструкция
+				    там, сам символ здесь. */}
+				<p className='mt-3 text-muted-foreground'>
+					Для Telegram есть пошаговая инструкция:{' '}
+					<Link
+						href='/blog/kak-sdelat-nevidimyy-nik-v-telegram'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						как сделать невидимый ник в Telegram
+					</Link>
+					. В ней разобрано, куда вставить символ, что делать, если имя не
+					сохраняется, и почему в @username это не работает.
 				</p>
 			</section>
 

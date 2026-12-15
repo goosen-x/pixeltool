@@ -13,6 +13,7 @@ author:
 related:
   - kak-poschitat-protsent
   - odno-chislo-raznye-zapisi
+  - kak-poschitat-sredniy-ball
 ---
 
 Пропорция звучит как задача из школьного учебника, но на деле это одна из самых

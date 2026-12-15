@@ -231,13 +231,13 @@ export function DestinyMatrixCalculatorSeo({
 			</section>
 
 			<p className='text-muted-foreground'>
-				Разбор методики на числовом примере и значение каждой позиции есть в
-				статье{' '}
+				Как считается матрица вручную, с формулами всех точек и расчётом на
+				другой дате по шагам, разобрано в статье{' '}
 				<Link
 					href='/blog/kak-rasschitat-matritsu-sudby'
 					className='cursor-pointer font-medium text-primary hover:underline'
 				>
-					Как рассчитать матрицу судьбы по дате рождения
+					Как рассчитать матрицу судьбы вручную: формула и пример
 				</Link>
 				.
 			</p>

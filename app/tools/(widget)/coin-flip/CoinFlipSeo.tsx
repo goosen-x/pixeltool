@@ -153,6 +153,20 @@ export function CoinFlipSeo() {
 			</section>
 
 			<p className='text-muted-foreground'>
+				Монетка помогает и тогда, когда подчиняться ей вы не собираетесь.
+				Назначьте сторонам варианты, подбросьте и поймайте первую реакцию на
+				результат: облегчение или досаду. Как работает этот приём и где
+				случайный выбор неуместен, разобрано в статье{' '}
+				<Link
+					href='/blog/kak-vybrat-kogda-vse-ravno'
+					className='cursor-pointer font-medium text-primary hover:underline'
+				>
+					как выбрать, когда варианты равны
+				</Link>
+				.
+			</p>
+
+			<p className='text-muted-foreground'>
 				Если выбрать нужно не из двух вариантов, а из нескольких, монетка не
 				поможет. Для числа от 1 до 6 подойдёт{' '}
 				<Link

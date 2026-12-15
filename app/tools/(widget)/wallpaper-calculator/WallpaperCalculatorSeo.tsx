@@ -106,6 +106,15 @@ export function WallpaperCalculatorSeo() {
 					участка стены.
 				</p>
 			</section>
+
+			<p className='text-muted-foreground'>
+				Весь расчёт по шагам, с длинными рулонами по 25 м, раппортом со
+				смещением и окном на одном примере, разобран в статье{' '}
+				<Link href='/blog/skolko-nuzhno-oboev-na-komnatu' className={linkClass}>
+					Сколько нужно обоев на комнату: расчёт рулонов по полосам
+				</Link>
+				.
+			</p>
 		</div>
 	)
 }

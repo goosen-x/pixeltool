@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react'
 import type { Metadata } from 'next'
 import { getApplicationCategory } from '@/lib/seo/widget-schemas'
 import { getWidgetByPath } from '@/lib/constants/widgets'
@@ -11,11 +12,18 @@ import { AreaCalculator } from '../AreaCalculator'
 import { FaqAccordion } from '@/components/tools/FaqAccordion'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { buildToolBreadcrumbs } from '@/lib/seo/tool-breadcrumbs'
+import { WallsAreaSeo } from '../WallsAreaSeo'
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://pixeltool.pro'
 const KIND = 'area' as const
 const HUB_PATH = 'area-calculator'
 const HUB_TITLE = 'Калькулятор площади'
+
+// Справочные блоки под вступлением: формула, пример, таблица. Есть не у
+// всех фигур, а там, где страница уже собирает показы и ей мало абзацев.
+const SHAPE_SEO: Partial<Record<string, ComponentType>> = {
+	sten: WallsAreaSeo
+}
 
 type Params = {
 	params: Promise<{ shape: string }>
@@ -86,6 +94,7 @@ export default async function GeometryShapePage(props: Params) {
 	const siblings = geometryPagesByKind(KIND).filter(
 		item => item.slug !== page.slug
 	)
+	const ShapeSeo = SHAPE_SEO[page.slug]
 
 	const structuredData = {
 		'@context': 'https://schema.org',
@@ -135,6 +144,8 @@ export default async function GeometryShapePage(props: Params) {
 						<p key={index}>{paragraph}</p>
 					))}
 				</div>
+
+				{ShapeSeo && <ShapeSeo />}
 
 				{siblings.length > 0 && (
 					<div>

@@ -11,6 +11,7 @@ author:
   name: Дмитрий Борисенко
   picture: '/images/avatar.jpeg'
 related:
+  - kak-poschitat-kalorii-i-kbju
   - tehnika-pomodoro
 ---
 

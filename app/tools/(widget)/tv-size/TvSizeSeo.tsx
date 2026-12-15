@@ -3,7 +3,9 @@ import Link from 'next/link'
 import {
 	commonDiagonalsIn,
 	diagonalRangeForDistance,
-	inchesWord
+	getRatio,
+	inchesWord,
+	screenSize
 } from '@/lib/utils/screen-size'
 import {
 	TV_IMAGE_DIAGONALS,
@@ -17,6 +19,20 @@ import {
 
 /** Строки таблицы «какой размер по расстоянию», метры. */
 const TABLE_DISTANCES_M = [1.5, 2, 2.5, 3, 3.5, 4]
+
+/**
+ * Строки таблицы размеров: диагонали телевизоров от 24 до 100 дюймов,
+ * включая редкие. Не COMMON_DIAGONALS: по тому списку калькулятор
+ * подсказывает «ходовой» размер под нишу и диван, и редкие 37 или 83 дюйма
+ * в подсказке только мешали бы. В таблице они нужны: человек ищет размер
+ * своего телевизора, а не ходовой.
+ */
+const SIZE_TABLE_DIAGONALS = [
+	24, 26, 28, 32, 37, 39, 40, 42, 43, 46, 47, 48, 49, 50, 55, 58, 60, 65, 70,
+	75, 77, 80, 82, 83, 85, 86, 90, 98, 100
+]
+
+const WIDE = getRatio('16-9')!
 
 const SIZE_IMAGES = TV_IMAGE_DIAGONALS.map(tvSizeImage)
 
@@ -61,6 +77,70 @@ export function TvSizeSeo({ diagonal, onPickDiagonal }: TvSizeSeoProps) {
 		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
 			<section>
 				<h2 className='text-2xl font-bold tracking-tight'>
+					Таблица диагоналей телевизоров в сантиметрах
+				</h2>
+				<p className='mt-3 text-muted-foreground'>
+					Диагональ в сантиметрах равна дюймам, умноженным на 2,54. Ширина и
+					высота даны для экрана 16:9, в такой пропорции выпускают современные
+					телевизоры. Нажмите на размер, и калькулятор выше покажет его на
+					схеме. Если нужной диагонали в таблице нет, введите её в поле
+					«Диагональ».
+				</p>
+				<div className='mt-6 overflow-x-auto'>
+					<table className='w-full border-collapse text-sm'>
+						<caption className='sr-only'>
+							Размеры телевизоров в дюймах и сантиметрах, экран 16:9
+						</caption>
+						<thead>
+							<tr className='border-b text-left text-muted-foreground'>
+								<th scope='col' className='py-2 pr-4 font-medium'>
+									Дюймы
+								</th>
+								<th scope='col' className='py-2 pr-4 font-medium'>
+									Диагональ, см
+								</th>
+								<th scope='col' className='py-2 pr-4 font-medium'>
+									Ширина, см
+								</th>
+								<th scope='col' className='py-2 font-medium'>
+									Высота, см
+								</th>
+							</tr>
+						</thead>
+						<tbody className='font-mono tabular-nums'>
+							{SIZE_TABLE_DIAGONALS.map(d => {
+								const s = screenSize(d, WIDE)!
+								return (
+									<tr
+										key={d}
+										className={`border-b last:border-0 ${d === diagonal ? 'bg-primary/5' : ''}`}
+									>
+										<th
+											scope='row'
+											className='py-1.5 pr-4 text-left font-normal'
+										>
+											<button
+												type='button'
+												onClick={() => onPickDiagonal(d)}
+												aria-label={`Показать ${d} ${inchesWord(d)} в калькуляторе`}
+												className='cursor-pointer hover:underline'
+											>
+												{d}″
+											</button>
+										</th>
+										<td className='py-1.5 pr-4'>{decimal(s.diagonalCm)}</td>
+										<td className='py-1.5 pr-4'>{decimal(s.widthCm)}</td>
+										<td className='py-1.5'>{decimal(s.heightCm)}</td>
+									</tr>
+								)
+							})}
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
 					Перевести дюймы в сантиметры мало
 				</h2>
 				<p className='mt-3 text-muted-foreground'>
@@ -86,6 +166,31 @@ export function TvSizeSeo({ diagonal, onPickDiagonal }: TvSizeSeoProps) {
 					4:3, у ультрашироких мониторов 21:9. Стороны считаются по теореме
 					Пифагора: диагональ делится между ними в том же отношении, что и сами
 					стороны.
+				</p>
+				<p className='mt-3 text-muted-foreground'>
+					Для 16:9 теорему можно свернуть в два множителя. Ширина экрана в
+					сантиметрах равна дюймам × 2,214, высота равна дюймам × 1,245. У
+					телевизора 55 дюймов это 121,8 и 68,5 см. Для любой диагонали до 100
+					дюймов множители ошибаются меньше чем на миллиметр.
+				</p>
+			</section>
+
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Как измерить диагональ телевизора
+				</h2>
+				<p className='mt-3 text-muted-foreground'>
+					Рулеткой от нижнего левого угла экрана до верхнего правого. Мерьте по
+					самой картинке, без рамки: в характеристиках диагональ указывают для
+					видимой части. Сантиметры переводятся в дюймы делением на 2,54. Если
+					вышло 102 см, это 40,2 дюйма, то есть телевизор 40 дюймов.
+				</p>
+				<p className='mt-3 text-muted-foreground'>
+					Когда по диагонали рулетка не ложится, например телевизор висит на
+					стене или стоит в нише, хватит одной ширины экрана. Для 16:9 диагональ
+					в дюймах равна ширине в сантиметрах × 0,4517: экран шириной 121,8 см
+					это 55 дюймов. Для другой пропорции измерьте ширину и высоту и
+					посчитайте диагональ по теореме Пифагора.
 				</p>
 			</section>
 

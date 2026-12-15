@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { Formula } from '@/components/seo/Formula'
 
 export function VolumeCalculatorSeo() {
 	return (
@@ -91,10 +90,17 @@ export function VolumeCalculatorSeo() {
 					обозначать наружный диаметр или условный проход, поэтому внутренний
 					диаметр лучше проверить по замеру или паспорту изделия.
 				</p>
-				<Formula
-					latex='V = \dfrac{\pi d^2 h}{4}'
-					caption='d: диаметр основания, h: высота цилиндра'
-				/>
+				<p className='mt-3 text-muted-foreground'>
+					Цилиндр считают чаще остальных фигур, поэтому у него своя страница:{' '}
+					<Link
+						href='/tools/volume-calculator/cilindra'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						объём цилиндра
+					</Link>{' '}
+					с формулой через радиус и диаметр, разобранным примером и таблицей
+					литров на метр высоты для бочек и колодцев.
+				</p>
 			</section>
 
 			<section>

@@ -100,6 +100,29 @@ describe('размеры телевизора с иллюстрациями', ()
 		).toHaveValue('75')
 	})
 
+	it('таблица размеров считает 16:9 и открывает размер в калькуляторе', () => {
+		render(<TvSizePage />)
+		const row = screen
+			.getByRole('button', { name: 'Показать 55 дюймов в калькуляторе' })
+			.closest('tr')!
+		expect(
+			within(row)
+				.getAllByRole('cell')
+				.map(cell => cell.textContent)
+		).toEqual(['139,7', '121,8', '68,5'])
+		fireEvent.click(screen.getByRole('button', { name: '4:3' }))
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Показать 47 дюймов в калькуляторе' })
+		)
+		expect(
+			screen.getByRole('textbox', { name: 'Диагональ в дюймах' })
+		).toHaveValue('47')
+		expect(screen.getByRole('button', { name: '16:9' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		)
+	})
+
 	it('для ниши 120 см предлагает 50 дюймов с запасом на рамку', () => {
 		render(<TvSizePage />)
 		fireEvent.change(

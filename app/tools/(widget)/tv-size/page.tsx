@@ -333,59 +333,9 @@ export default function TvSizePage() {
 							)}
 						</div>
 
-						{/* Справочная таблица ходовых диагоналей — половина спроса
-						    именно «32 дюйма в сантиметрах», а не свой размер. */}
-						<div className='overflow-x-auto border-t px-5 py-5 sm:px-6'>
-							<table className='w-full border-collapse text-sm'>
-								<caption className='sr-only'>
-									Размеры телевизоров по диагонали
-								</caption>
-								<thead>
-									<tr className='border-b text-left text-muted-foreground'>
-										<th scope='col' className='py-2 pr-4 font-medium'>
-											Дюймы
-										</th>
-										<th scope='col' className='py-2 pr-4 font-medium'>
-											Ширина, см
-										</th>
-										<th scope='col' className='py-2 pr-4 font-medium'>
-											Высота, см
-										</th>
-										<th scope='col' className='py-2 font-medium'>
-											Диагональ, см
-										</th>
-									</tr>
-								</thead>
-								<tbody className='font-mono tabular-nums'>
-									{COMMON_DIAGONALS.map(d => {
-										const s = screenSize(d, ratio)!
-										const active = Math.abs(d - size.diagonalInches) < 0.01
-										return (
-											<tr
-												key={d}
-												className={`border-b last:border-0 ${active ? 'bg-primary/5' : ''}`}
-											>
-												<th
-													scope='row'
-													className='py-1.5 pr-4 text-left font-normal'
-												>
-													<button
-														type='button'
-														onClick={() => setDiagonal(String(d))}
-														className='cursor-pointer hover:underline'
-													>
-														{d}"
-													</button>
-												</th>
-												<td className='py-1.5 pr-4'>{cm(s.widthCm)}</td>
-												<td className='py-1.5 pr-4'>{cm(s.heightCm)}</td>
-												<td className='py-1.5'>{cm(s.diagonalCm)}</td>
-											</tr>
-										)
-									})}
-								</tbody>
-							</table>
-						</div>
+						{/* Справочная таблица размеров живёт в TvSizeSeo, сразу под
+						    карточкой: там она полная, от 24 до 100 дюймов, и всегда для
+						    16:9, а не для пропорции, выбранной в калькуляторе. */}
 					</>
 				) : (
 					<p

@@ -28,6 +28,19 @@ export function TextCaseConverterSeo() {
 					</Link>
 					.
 				</p>
+				<p className='mt-4 text-muted-foreground'>
+					Если текст уже открыт в редакторе, регистр можно сменить и там: в Word
+					для этого есть кнопка и горячая клавиша, в Google Docs пункт меню, в
+					Excel формулы. Где всё это искать и как набирать капсом на телефоне,
+					разобрано в статье{' '}
+					<Link
+						href='/blog/tekst-zaglavnymi-bukvami'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						как сменить регистр в Word, Google Docs и на телефоне
+					</Link>
+					.
+				</p>
 			</section>
 
 			<section>
@@ -98,9 +111,9 @@ export function TextCaseConverterSeo() {
 						</tbody>
 					</table>
 					<p className='mt-2 text-xs text-muted-foreground'>
-						Пример на латинице не случаен: camelCase и snake_case придуманы
-						для имён в коде и рассчитаны на латинские буквы, русские слова так
-						не записывают.
+						Пример на латинице не случаен: camelCase и snake_case придуманы для
+						имён в коде и рассчитаны на латинские буквы, русские слова так не
+						записывают.
 					</p>
 				</div>
 			</section>

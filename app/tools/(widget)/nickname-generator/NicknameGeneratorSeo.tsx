@@ -65,9 +65,8 @@ export function NicknameGeneratorSeo() {
 				<p className='mt-3 text-muted-foreground'>
 					РП-ники устроены иначе. На ролевых серверах персонажа принято звать
 					как человека, поэтому генератор выдаёт имя и фамилию через
-					подчёркивание: John_Walker, Ivan_Sokolov, Elena_Lebedeva. Если
-					вписать своё имя, фамилия встанет в его роде: Masha_Sokolova, но
-					Dima_Sokolov.
+					подчёркивание: John_Walker, Ivan_Sokolov, Elena_Lebedeva. Если вписать
+					своё имя, фамилия встанет в его роде: Masha_Sokolova, но Dima_Sokolov.
 					Имя с фамилией через пробел («Маша Петрова») попадут в ник целиком:
 					Masha_Petrova.
 				</p>
@@ -115,7 +114,9 @@ export function NicknameGeneratorSeo() {
 							</tr>
 							<tr>
 								<td className='py-2 pr-4'>RP-сервер</td>
-								<td className='py-2 pr-4 whitespace-nowrap'>по правилам сервера</td>
+								<td className='py-2 pr-4 whitespace-nowrap'>
+									по правилам сервера
+								</td>
 								<td className='py-2 pr-4'>Имя_Фамилия латиницей</td>
 								<td className='py-2'>Ivan_Sokolov</td>
 							</tr>
@@ -124,8 +125,8 @@ export function NicknameGeneratorSeo() {
 				</div>
 				<p className='mt-4 text-muted-foreground'>
 					Для Telegram генератор дополнительно следит, чтобы ник начинался с
-					буквы и не заканчивался подчёркиванием: так его точно примут.
-					Хотите пустой ник без букв? Для этого есть{' '}
+					буквы и не заканчивался подчёркиванием: так его точно примут. Хотите
+					пустой ник без букв? Для этого есть{' '}
 					<Link href='/tools/invisible-character' className={linkClass}>
 						невидимый символ
 					</Link>
@@ -156,12 +157,19 @@ export function NicknameGeneratorSeo() {
 					</li>
 				</ul>
 				<p className='mt-4 text-muted-foreground'>
+					Если хочется придумать ник самому, без генератора, приёмы с примерами
+					и переводом и способы проверить, не занят ли он, собраны в статье{' '}
+					<Link href='/blog/kak-pridumat-nik' className={linkClass}>
+						как придумать ник
+					</Link>
+					.
+				</p>
+				<p className='mt-4 text-muted-foreground'>
 					Готовый ник можно украсить: написать{' '}
 					<Link href='/tools/fancy-text-generator' className={linkClass}>
 						красивым шрифтом
 					</Link>{' '}
-					для отображаемого имени или перевести русский вариант в латиницу
-					через{' '}
+					для отображаемого имени или перевести русский вариант в латиницу через{' '}
 					<Link href='/tools/translit' className={linkClass}>
 						транслит
 					</Link>
