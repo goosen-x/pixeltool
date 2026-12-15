@@ -186,7 +186,7 @@ export const securityWidgets: Widget[] = [
 			'caesar-cipher'
 		],
 		difficulty: 'beginner',
-		updatedAt: '2026-11-29',
+		updatedAt: '2026-12-16',
 		tags: ['base64', 'encode', 'decode', 'converter', 'encryption'],
 		useCase:
 			'Перевести картинку или файл в data URL для CSS/HTML и достать файл обратно из строки Base64',

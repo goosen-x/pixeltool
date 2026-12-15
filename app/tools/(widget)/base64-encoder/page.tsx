@@ -122,7 +122,13 @@ export default function Base64EncoderPage() {
 				setError(result.error)
 				return
 			}
-			const text = result.mime ? null : bytesToText(result.bytes)
+			const isText =
+				!result.mime ||
+				result.mime.startsWith('text/') ||
+				/^application\/(?:json|xml|javascript|[^;]+\+(?:json|xml))$/.test(
+					result.mime
+				)
+			const text = isText ? bytesToText(result.bytes) : null
 			if (text !== null) {
 				setPlainText(text)
 				setFile(null)
@@ -275,6 +281,10 @@ export default function Base64EncoderPage() {
 	return (
 		<WidgetSEOWrapper widget={widget}>
 			<Card className='overflow-hidden p-0'>
+				<p className='px-5 pt-4 text-sm text-muted-foreground sm:px-6'>
+					Введите текст или Base64 в нужное поле. Результат появится в другом
+					поле автоматически.
+				</p>
 				{/* Верхняя полоса: примеры и два переключателя формата. Раньше это
 				    была отдельная карточка со своим заголовком «Быстрые примеры» —
 				    полстраницы уходило на подпись к четырём кнопкам. */}
@@ -454,7 +464,7 @@ export default function Base64EncoderPage() {
 								</div>
 
 								{showFile && file ? (
-									<div className='flex min-h-[16rem] flex-1 flex-col items-center justify-center gap-3 px-5 py-4 text-center sm:px-6'>
+									<div className='flex min-h-[10rem] md:min-h-[16rem] flex-1 flex-col items-center justify-center gap-3 px-5 py-4 text-center sm:px-6'>
 										{previewUrl ? (
 											// eslint-disable-next-line @next/next/no-img-element
 											<img
@@ -503,10 +513,13 @@ export default function Base64EncoderPage() {
 											else setBase64Text(event.target.value)
 											setLastEdited(pane.field)
 										}}
+										aria-label={pane.title}
+										aria-invalid={hasError || undefined}
+										aria-describedby={hasError ? 'base64-error' : undefined}
 										spellCheck={false}
 										placeholder={pane.hint}
 										className={cn(
-											'min-h-[16rem] w-full flex-1 resize-none bg-transparent px-5 py-4 font-mono text-sm leading-relaxed sm:px-6',
+											'min-h-[10rem] md:min-h-[16rem] w-full flex-1 resize-none bg-transparent px-5 py-4 font-mono text-sm leading-relaxed sm:px-6',
 											'placeholder:font-sans placeholder:text-muted-foreground/60',
 											'focus:outline-none'
 										)}
@@ -515,7 +528,11 @@ export default function Base64EncoderPage() {
 
 								<div className='flex min-h-[2.75rem] items-center gap-2 px-5 pb-4 text-xs text-muted-foreground sm:px-6'>
 									{hasError ? (
-										<span className='flex items-center gap-1.5 text-destructive'>
+										<span
+											id='base64-error'
+											role='alert'
+											className='flex items-center gap-1.5 text-destructive'
+										>
 											<AlertCircle className='h-3.5 w-3.5 shrink-0' />
 											{error}
 										</span>
@@ -586,6 +603,7 @@ export default function Base64EncoderPage() {
 								key={item.id}
 								type='button'
 								onClick={() => {
+									setFile(null)
 									setPlainText(item.plainText)
 									setBase64Text(item.base64Text)
 									setLastEdited('plain')
