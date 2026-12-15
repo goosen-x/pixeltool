@@ -17,23 +17,12 @@ import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { ConversionRateCalculatorSeo } from './ConversionRateCalculatorSeo'
 import {
 	calculateConversion,
+	formatConversionNumber as fmt,
 	type ConversionMode as Mode
 } from '@/lib/conversion-rate-calculator'
 
-function fmt(value: number, digits = 2): string {
-	return value.toLocaleString('ru-RU', { maximumFractionDigits: digits })
-}
-
-function pluralVisits(n: number): string {
-	const mod10 = n % 10
-	const mod100 = n % 100
-	if (mod10 === 1 && mod100 !== 11) return 'визит'
-	if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'визита'
-	return 'визитов'
-}
-
 const inputClass =
-	'w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+	'w-full rounded-md border bg-background px-3 py-2 text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 export default function ConversionRateCalculatorPage() {
 	const widget = getWidgetById('conversion-rate-calculator')!
@@ -99,6 +88,7 @@ export default function ConversionRateCalculatorPage() {
 				onChange={e => onChange(e.target.value)}
 				placeholder={placeholder}
 				aria-label={label}
+				aria-describedby='conversion-input-help'
 				className={inputClass}
 			/>
 		</label>
@@ -141,6 +131,9 @@ export default function ConversionRateCalculatorPage() {
 							onClick={copy}
 							disabled={!summary}
 							title='Скопировать результат'
+							aria-label={
+								copied ? 'Результат скопирован' : 'Скопировать результат'
+							}
 							className={toolIconButton}
 						>
 							{copied ? (
@@ -151,6 +144,17 @@ export default function ConversionRateCalculatorPage() {
 						</Button>
 					</div>
 				</div>
+
+				<p
+					id='conversion-input-help'
+					className='px-5 pt-5 text-sm text-muted-foreground sm:px-6'
+				>
+					{mode === 'cr'
+						? 'Возьмите визиты и целевые действия за один период из одного отчёта. Результат обновляется при вводе.'
+						: mode === 'leads'
+							? 'Укажите число визитов и ожидаемую конверсию. Получится прогноз среднего числа заявок.'
+							: 'Укажите план по заявкам и ожидаемую конверсию. Получится оценка нужного трафика.'}
+				</p>
 
 				<div className='grid gap-4 border-b px-5 py-6 sm:grid-cols-2 sm:px-6'>
 					{mode === 'cr' && (
@@ -185,7 +189,7 @@ export default function ConversionRateCalculatorPage() {
 
 				{result ? (
 					<div className='px-5 py-8 text-center sm:px-6' aria-live='polite'>
-						<span className='block font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
+						<span className='block break-words font-mono text-4xl font-bold tracking-tight text-foreground sm:text-6xl'>
 							{mainValue}
 						</span>
 						<span className='mt-1 block text-sm text-muted-foreground'>
@@ -193,17 +197,20 @@ export default function ConversionRateCalculatorPage() {
 						</span>
 						{result.visitsPerConversion !== null && (
 							<span className='mt-3 block text-sm text-muted-foreground'>
-								{mode === 'cr'
-									? 'Одно действие'
-									: 'При такой конверсии одно действие'}{' '}
-								приходится на {fmt(result.visitsPerConversion, 1)}{' '}
-								{pluralVisits(Math.round(result.visitsPerConversion))}
+								Визитов на одно действие в среднем:{' '}
+								{fmt(result.visitsPerConversion, 1)}
 							</span>
 						)}
 						{result.roundedUp && (
 							<span className='mt-1 block text-sm text-muted-foreground'>
-								Округлено вверх, чтобы план выполнялся целиком
+								Число визитов округлено вверх
 							</span>
+						)}
+						{mode !== 'cr' && (
+							<p className='mt-3 text-sm text-muted-foreground'>
+								Прогноз при неизменной конверсии. Фактическое число заявок может
+								отличаться.
+							</p>
 						)}
 						{result.warning && (
 							<p className='mt-4 text-sm text-amber-600 dark:text-amber-400'>
@@ -226,8 +233,8 @@ export default function ConversionRateCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						CR = действия ÷ визиты × 100%. База должна быть одна на весь отчёт:
-						от визитов конверсия ниже, от уникальных посетителей выше
+						CR = действия ÷ визиты × 100%. Для сравнения периодов используйте
+						одну базу и одну цель.
 					</span>
 				</div>
 			</Card>

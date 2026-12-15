@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
 	calculateConversion,
+	formatConversionNumber,
 	parseNumber,
 	type ConversionInput
 } from '@/lib/conversion-rate-calculator'
@@ -70,9 +71,18 @@ describe('режим «заявки»', () => {
 			200
 		)
 	})
-	it('CR вне 0–100% — ошибка', () => {
-		expect(err({ mode: 'leads', cr: '0' })).toMatch(/больше нуля/)
-		expect(err({ mode: 'leads', cr: '150' })).toMatch(/100%/)
+	it('при нулевой конверсии прогнозирует ноль действий', () => {
+		const r = ok({ mode: 'leads', cr: '0' })
+		expect(r.conversions).toBe(0)
+		expect(r.visitsPerConversion).toBeNull()
+	})
+	it('при нескольких действиях за визит допускает CR выше 100%', () => {
+		const r = ok({ mode: 'leads', visits: '100', cr: '150' })
+		expect(r.conversions).toBe(150)
+		expect(r.warning).toMatch(/несколько/)
+	})
+	it('отрицательная конверсия недопустима', () => {
+		expect(err({ mode: 'leads', cr: '-1' })).toMatch(/меньше нуля/)
 	})
 })
 
@@ -93,5 +103,41 @@ describe('режим «трафик»', () => {
 	})
 	it('план ноль — ошибка', () => {
 		expect(err({ mode: 'traffic', target: '0' })).toMatch(/больше нуля/)
+	})
+})
+
+describe('граничные значения', () => {
+	it('не превращает маленькую конверсию и прогноз в ноль', () => {
+		expect(
+			formatConversionNumber(ok({ visits: '100000', conversions: '1' }).cr)
+		).toBe('0,001')
+		expect(formatConversionNumber(0.00001, 1)).toBe('0,00001')
+		expect(formatConversionNumber(0)).toBe('0')
+	})
+	it('объясняет, почему при CR 0% нельзя рассчитать трафик', () => {
+		expect(err({ mode: 'traffic', cr: '0' })).toMatch(
+			/нельзя рассчитать трафик/
+		)
+	})
+	it('считает трафик при нескольких действиях за визит', () => {
+		expect(ok({ mode: 'traffic', cr: '150', target: '150' }).visits).toBe(100)
+	})
+	it('округляет вверх даже при малой дробной части', () => {
+		expect(ok({ mode: 'traffic', target: '1', cr: '99,99999' }).visits).toBe(2)
+	})
+	it('для положительного плана нужен хотя бы один визит', () => {
+		expect(
+			ok({ mode: 'traffic', target: '1', cr: '100000000000000000000' }).visits
+		).toBe(1)
+	})
+	it('не выводит бесконечность при переполнении', () => {
+		expect(
+			err({
+				visits: '1' + '0'.repeat(308),
+				conversions: '1',
+				mode: 'leads',
+				cr: '100'
+			})
+		).toMatch(/Слишком большие/)
 	})
 })

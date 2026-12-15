@@ -43,9 +43,13 @@ export function parseNumber(value: string): number | null {
 	return Number.isFinite(parsed) ? parsed : null
 }
 
-/** Округление вверх без ловушки плавающей точки (10000,000000002 → 10000). */
+/** Округление вверх без ловушки плавающей точки (10000,000000000002 → 10000). */
 function ceilClean(value: number): number {
-	return Math.ceil(Math.round(value * 1e6) / 1e6)
+	const nearest = Math.round(value)
+	return nearest > 0 &&
+		Math.abs(value - nearest) <= Number.EPSILON * Math.max(1, value) * 8
+		? nearest
+		: Math.ceil(value)
 }
 
 function readVisits(raw: string): number | string {
@@ -55,11 +59,12 @@ function readVisits(raw: string): number | string {
 	return v
 }
 
-function readCr(raw: string): number | string {
+function readCr(raw: string, allowZero = false): number | string {
 	const p = parseNumber(raw)
 	if (p === null) return 'Конверсия: введите число'
-	if (p <= 0) return 'Конверсия должна быть больше нуля'
-	if (p > 100) return 'Конверсия не может быть больше 100%'
+	if (p < 0) return 'Конверсия не может быть меньше нуля'
+	if (p === 0 && !allowZero)
+		return 'При конверсии 0% нельзя рассчитать трафик для плана'
 	return p
 }
 
@@ -91,11 +96,11 @@ export function calculateConversion(input: ConversionInput): ConversionOutcome {
 		cr = (c / v) * 100
 		if (c > v)
 			warning =
-				'Действий больше, чем визитов. Проверьте, не перепутаны ли поля местами'
+				'Действий больше, чем визитов. Это допустимо при нескольких действиях за визит. Если считаете долю визитов с конверсией, проверьте, не перепутаны ли поля местами'
 	} else if (input.mode === 'leads') {
 		const v = readVisits(input.visits)
 		if (typeof v === 'string') return { ok: false, error: v }
-		const p = readCr(input.cr)
+		const p = readCr(input.cr, true)
 		if (typeof p === 'string') return { ok: false, error: p }
 		visits = v
 		cr = p
@@ -110,8 +115,18 @@ export function calculateConversion(input: ConversionInput): ConversionOutcome {
 		cr = p
 		const exact = (t * 100) / p
 		visits = ceilClean(exact)
-		roundedUp = Math.abs(visits - exact) > 1e-6
+		roundedUp =
+			visits > exact && visits - exact > Number.EPSILON * Math.max(1, exact) * 8
 	}
+
+	if (![cr, visits, conversions].every(Number.isFinite))
+		return {
+			ok: false,
+			error: 'Слишком большие числа для расчёта. Уменьшите значения'
+		}
+	if (cr > 100 && !warning)
+		warning =
+			'Конверсия выше 100% допустима, если за один визит учитывается несколько целевых действий'
 
 	if (!warning && !Number.isInteger(visits))
 		warning = 'Визиты обычно целое число, проверьте ввод'
@@ -129,4 +144,14 @@ export function calculateConversion(input: ConversionInput): ConversionOutcome {
 			warning
 		}
 	}
+}
+
+/** Сохраняет ненулевые значения, которые обычное округление превращает в 0. */
+export function formatConversionNumber(value: number, digits = 2): string {
+	return value.toLocaleString(
+		'ru-RU',
+		value !== 0 && Math.abs(value) < 10 ** -digits
+			? { maximumSignificantDigits: 3 }
+			: { maximumFractionDigits: digits }
+	)
 }
