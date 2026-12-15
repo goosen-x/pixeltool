@@ -70,7 +70,9 @@ function parseIso(value: string): Date | null {
  *  разделитель запятая. */
 function parseAmount(raw: string): number | null {
 	const value = Number(raw.trim().replace(',', '.'))
-	return raw.trim() !== '' && Number.isFinite(value) && value >= 0
+	return /^\d+(?:[.,]\d+)?$/.test(raw.trim()) &&
+		Number.isFinite(value) &&
+		value >= 0
 		? value
 		: null
 }
@@ -87,7 +89,8 @@ function normalizePeriod(
 	if (unit === 'years' && Number.isInteger(amount * 12)) {
 		return { amount: amount * 12, unit: 'months' }
 	}
-	if (unit === 'years') return { error: 'Годы: целым числом или по полгода' }
+	if (unit === 'years')
+		return { error: 'Укажите целое число лет или переведите срок в месяцы' }
 	if (unit === 'months') {
 		return { error: 'Месяцы: только целым числом, 1,5 месяца переведите в дни' }
 	}
@@ -134,7 +137,12 @@ export default function ExpiryDateCalculatorPage() {
 	const result = useMemo(() => {
 		const day = parseIso(productionDate)
 		const parsed = parseAmount(amount)
-		if (!day || parsed === null) return null
+		if (!day) return { error: 'Укажите дату производства' }
+		if (amount.trim() === '')
+			return { error: 'Введите срок годности с упаковки' }
+		if (parsed === null || parsed <= 0) {
+			return { error: 'Укажите срок годности числом больше нуля' }
+		}
 
 		const period = normalizePeriod(parsed, unit)
 		if ('error' in period) return period
@@ -142,12 +150,24 @@ export default function ExpiryDateCalculatorPage() {
 		let producedAt = day
 		let expiresAt: Date
 		if (period.unit === 'hours') {
+			if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(productionTime)) {
+				return { error: 'Укажите время изготовления с упаковки' }
+			}
 			const [h, m] = productionTime.split(':').map(Number)
 			producedAt = new Date(day)
-			producedAt.setHours(h || 0, m || 0, 0, 0)
+			producedAt.setHours(h, m, 0, 0)
 			expiresAt = new Date(producedAt.getTime() + period.amount * HOUR_MS)
 		} else {
 			expiresAt = addPeriod(day, period.amount, period.unit)
+		}
+		if (
+			!Number.isFinite(expiresAt.getTime()) ||
+			expiresAt.getFullYear() > 9999
+		) {
+			return {
+				error:
+					'Слишком большой срок. Дата истечения должна быть не позже 31.12.9999'
+			}
 		}
 		return { producedAt, expiresAt }
 	}, [productionDate, productionTime, amount, unit])
@@ -171,7 +191,7 @@ export default function ExpiryDateCalculatorPage() {
 			<Card className='overflow-hidden p-0'>
 				<div className={toolBar}>
 					<span className='text-sm text-muted-foreground'>
-						Дата производства и срок хранения
+						Дата производства и срок годности
 					</span>
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
@@ -180,6 +200,7 @@ export default function ExpiryDateCalculatorPage() {
 							variant='ghost'
 							onClick={reset}
 							title='Сбросить'
+							aria-label='Сбросить'
 							className={toolIconButton}
 						>
 							<RotateCcw className='h-4 w-4' />
@@ -193,12 +214,14 @@ export default function ExpiryDateCalculatorPage() {
 							{isHours ? 'Дата и время изготовления' : 'Дата производства'}
 						</span>
 						<div className='flex gap-2'>
-							<DatePicker
-								value={productionDate}
-								onChange={setProductionDate}
-								ariaLabel='Дата производства'
-								className={cn(inputClass, 'cursor-pointer')}
-							/>
+							<div className='min-w-0 flex-1'>
+								<DatePicker
+									value={productionDate}
+									onChange={setProductionDate}
+									ariaLabel='Дата производства'
+									className={cn(inputClass, 'cursor-pointer')}
+								/>
+							</div>
 							{isHours && (
 								<input
 									type='time'
@@ -213,23 +236,28 @@ export default function ExpiryDateCalculatorPage() {
 
 					<label className='block'>
 						<span className='mb-1.5 block text-sm text-muted-foreground'>
-							Срок хранения
+							Срок годности
 						</span>
 						<div className='flex gap-2'>
 							<input
 								type='text'
 								inputMode='decimal'
 								value={amount}
-								onChange={event =>
-									setAmount(event.target.value.replace(/[^\d.,]/g, ''))
+								onChange={event => setAmount(event.target.value)}
+								aria-invalid={
+									amount.trim() !== '' &&
+									(parsedAmount === null ||
+										parsedAmount <= 0 ||
+										'error' in normalizePeriod(parsedAmount, unit))
 								}
-								aria-label='Срок хранения, число'
+								aria-describedby='expiry-result'
+								aria-label='Срок годности, число'
 								className={inputClass}
 							/>
 							<ToolSelect
 								value={unit}
 								onChange={event => setUnit(event.target.value as Unit)}
-								aria-label='Единица срока хранения'
+								aria-label='Единица срока годности'
 								className='w-32 flex-shrink-0 py-2'
 							>
 								{UNITS.map(item => (
@@ -260,28 +288,33 @@ export default function ExpiryDateCalculatorPage() {
 					))}
 				</div>
 
-				{result && 'error' in result ? (
-					<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-						{result.error}
-					</p>
-				) : result ? (
-					<ExpiryResult
-						producedAt={result.producedAt}
-						expiresAt={result.expiresAt}
-						now={now}
-						withTime={isHours}
-					/>
-				) : (
-					<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-						Укажите дату производства и срок хранения
-					</p>
-				)}
+				<div id='expiry-result' aria-live='polite' aria-atomic='true'>
+					{result && 'error' in result ? (
+						<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
+							{result.error}
+						</p>
+					) : result ? (
+						<ExpiryResult
+							producedAt={result.producedAt}
+							expiresAt={result.expiresAt}
+							now={now}
+							withTime={isHours}
+						/>
+					) : (
+						<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
+							Укажите дату производства и срок годности
+						</p>
+					)}
+				</div>
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
 						Месяцы и годы прибавляются календарно: 31 января плюс месяц даёт 28
 						или 29 февраля, а не переезжает в март. Часы считаются от времени
-						изготовления на упаковке.
+						изготовления на упаковке, по местному времени вашего устройства.
+						Итоговая дата для дней, месяцев и лет включается в срок целиком.
+						Расчёт не учитывает условия хранения и срок после вскрытия. Если на
+						упаковке есть готовая дата «годен до», ориентируйтесь на неё.
 					</span>
 				</div>
 			</Card>
@@ -322,13 +355,21 @@ function ExpiryResult({
 		<div className='px-5 py-8 text-center sm:px-6'>
 			<TextRoll
 				key={dateLabel}
-				className='inline-block font-mono text-3xl font-bold tracking-tight text-foreground sm:text-4xl'
+				className='inline-block font-mono text-2xl font-bold tracking-tight text-foreground sm:text-4xl'
 				duration={0.4}
 				getEnterDelay={i => i * 0.02}
 				getExitDelay={i => i * 0.02}
 			>
-				{dateLabel}
+				{formatDate(expiresAt, false)}
 			</TextRoll>
+			{withTime && (
+				<span className='mt-1 block font-mono text-2xl font-bold'>
+					{expiresAt.toLocaleTimeString('ru-RU', {
+						hour: '2-digit',
+						minute: '2-digit'
+					})}
+				</span>
+			)}
 			<span className='mt-1 block text-sm text-muted-foreground'>
 				дата истечения срока годности
 			</span>
@@ -360,7 +401,17 @@ function ExpiryStatus({
 	now: Date
 	withTime: boolean
 }) {
-	const totalMs = expiresAt.getTime() - producedAt.getTime()
+	if (producedAt.getTime() > (withTime ? now : startOfDay(now)).getTime()) {
+		return (
+			<p className='text-sm text-muted-foreground'>
+				Дата изготовления ещё не наступила
+			</p>
+		)
+	}
+
+	const end = new Date(expiresAt)
+	if (!withTime) end.setDate(end.getDate() + 1)
+	const totalMs = end.getTime() - producedAt.getTime()
 
 	// Для сроков в днях/месяцах/годах продукт годен весь последний день,
 	// поэтому сравниваем календарные даты, а не миллисекунды.
@@ -370,24 +421,29 @@ function ExpiryStatus({
 	const daysLeft = Math.round(leftMs / DAY_MS)
 	const hoursLeft = Math.floor(leftMs / HOUR_MS)
 
-	const status =
-		leftMs < 0
-			? ('expired' as const)
-			: withTime
-				? hoursLeft < 24
-					? ('soon' as const)
-					: ('valid' as const)
-				: daysLeft <= 7
-					? ('soon' as const)
-					: ('valid' as const)
+	const status = (withTime ? leftMs <= 0 : leftMs < 0)
+		? ('expired' as const)
+		: withTime
+			? hoursLeft < 24
+				? ('soon' as const)
+				: ('valid' as const)
+			: daysLeft <= 7
+				? ('soon' as const)
+				: ('valid' as const)
 
 	let label: string
 	if (status === 'expired') {
-		const ago = Math.abs(withTime ? Math.ceil(leftMs / HOUR_MS) : daysLeft)
-		label =
-			withTime && ago < 48
-				? `Просрочен ${plural(ago, HOURS)} назад`
-				: `Просрочен ${plural(withTime ? Math.ceil(ago / 24) : ago, DAYS)} назад`
+		if (withTime && leftMs === 0) {
+			label = 'Срок истёк'
+		} else if (withTime && leftMs > -HOUR_MS) {
+			label = 'Просрочен менее часа назад'
+		} else {
+			const ago = Math.abs(withTime ? Math.ceil(leftMs / HOUR_MS) : daysLeft)
+			label =
+				withTime && ago < 48
+					? `Просрочен ${plural(ago, HOURS)} назад`
+					: `Просрочен ${plural(withTime ? Math.ceil(ago / 24) : ago, DAYS)} назад`
+		}
 	} else if (withTime && hoursLeft < 48) {
 		label =
 			hoursLeft === 0
