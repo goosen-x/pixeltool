@@ -353,9 +353,9 @@ export const ARCANA: Arcana[] = [
 	},
 	{
 		number: 8,
-		name: 'Сила',
+		name: 'Справедливость',
 		meaning:
-			'Мягкое управление через терпение и внутреннюю уверенность, а не через давление.'
+			'Чувство меры и баланса, потребность в честности и в том, чтобы последствия соответствовали поступкам.'
 	},
 	{
 		number: 9,
@@ -371,9 +371,9 @@ export const ARCANA: Arcana[] = [
 	},
 	{
 		number: 11,
-		name: 'Справедливость',
+		name: 'Сила',
 		meaning:
-			'Чувство меры и баланса, потребность в честности и в том, чтобы последствия соответствовали поступкам.'
+			'Мягкое управление через терпение и внутреннюю уверенность, а не через давление.'
 	},
 	{
 		number: 12,
@@ -445,7 +445,11 @@ export const ARCANA: Arcana[] = [
 
 export function getArcana(number: number): Arcana {
 	const base = ARCANA[Math.min(Math.max(number, 1), 22) - 1]
-	const card = getTarotCardByMajorNumber(base.number)
+	// Общая колода использует порядок Уэйта (8 = Сила, 11 = Справедливость).
+	// В матрице судьбы эти два аркана стоят в обратном порядке.
+	const tarotNumber =
+		base.number === 8 ? 11 : base.number === 11 ? 8 : base.number
+	const card = getTarotCardByMajorNumber(tarotNumber)
 	return card ? { ...base, image: card.image } : base
 }
 

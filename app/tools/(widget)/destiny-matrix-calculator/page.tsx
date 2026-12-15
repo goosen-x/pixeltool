@@ -246,6 +246,10 @@ export default function DestinyMatrixCalculatorPage() {
 
 				{result ? (
 					<div className='@container px-5 py-8 sm:px-6'>
+						<p className='mb-4 text-sm text-muted-foreground'>
+							Нажмите на число в схеме, чтобы прочитать его значение. Любовь,
+							деньги и другие линии можно выбрать под схемой.
+						</p>
 						<div className='grid gap-6 @[700px]:grid-cols-[minmax(320px,32rem)_minmax(300px,34rem)] @[700px]:justify-center'>
 							<div>
 								<DestinyMatrixFullDiagram

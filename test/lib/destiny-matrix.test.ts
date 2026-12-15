@@ -250,3 +250,50 @@ describe('getBirthDateInputError', () => {
 		expect(getBirthDateInputError('31.12.1899', today)).toMatch(/1900/)
 	})
 })
+
+describe('матрица судьбы: числа и значения арканов', () => {
+	// Формулы A–E: gadalkindom.ru/matritsa-sudby/metodika-raschyota.html.
+	// 23.01.1987: А. Матрикс, «Матрица Судьбы от А до Я», с. 16–21.
+	// 25.11.1990: fate-matrix.ru/stati/kak-rasschitat-matricu-sudby.
+	it.each([
+		[23, 1, 1987, [5, 1, 7, 13, 8]],
+		[25, 11, 1990, [7, 11, 19, 10, 11]],
+		[17, 3, 1994, [17, 3, 5, 7, 5]],
+		[29, 2, 2000, [11, 2, 2, 15, 3]],
+		[31, 12, 1999, [4, 12, 10, 8, 7]]
+	] as const)(
+		'считает пять опор для %s.%s.%s',
+		(day, month, year, expected) => {
+			const result = calculateDestinyMatrix(day, month, year)
+			expect([
+				result.day,
+				result.month,
+				result.year,
+				result.fourth,
+				result.center
+			]).toEqual(expected)
+		}
+	)
+
+	it('8 означает Справедливость, 11 означает Силу, изображения совпадают с названиями', () => {
+		expect(getArcana(8)).toMatchObject({
+			number: 8,
+			name: 'Справедливость',
+			image: expect.stringContaining('/justice.')
+		})
+		expect(getArcana(11)).toMatchObject({
+			number: 11,
+			name: 'Сила',
+			image: expect.stringContaining('/strength.')
+		})
+	})
+
+	it('карточная и полная расшифровки соответствуют арканам 8 и 11', () => {
+		expect(getPositionalMeaning('day', 8)).toContain('нечестно')
+		expect(getPositionalMeaning('day', 11)).toContain('Выдержка')
+		expect(getNarrativeMeaning('day', 8)).toContain('чувство правды')
+		expect(getNarrativeMeaning('day', 11)).toContain('спокойствие')
+		expect(getPositionalMeaning('center', 8)).toContain('равновесие')
+		expect(getNarrativeMeaning('center', 11)).toContain('сила')
+	})
+})
