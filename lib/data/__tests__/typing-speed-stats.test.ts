@@ -117,3 +117,38 @@ describe('typing-speed-stats: раскладка', () => {
 		expect(looksLikeWrongLayout(',', '.')).toBe(false)
 	})
 })
+
+describe('typing-speed-stats: правки в середине', () => {
+	it.each([
+		['коь спит', 'кот спит', 1, 0],
+		['кот спит', 'коь спит', 1, 1],
+		['кот спит', 'кт спит', 0, 0],
+		['кт спит', 'кот спит', 1, 0]
+	])(
+		'%s → %s: учитывает только введённый фрагмент',
+		(prev, next, keystrokes, mistakes) => {
+			expect(diffKeystrokes(prev, next, 'кот спит')).toEqual({
+				keystrokes,
+				mistakes
+			})
+		}
+	)
+})
+
+describe('typing-speed-stats: примеры TypingClub и Typing.com', () => {
+	it.each([
+		[68, 20000, 204, 41],
+		[60, 20000, 180, 36],
+		[68, 23500, 174, 35],
+		[300, 120000, 150, 30]
+	])('%i верных знаков за %i мс', (correctChars, elapsedMs, cpm, wpm) => {
+		expect(
+			computeTypingStats({
+				correctChars,
+				elapsedMs,
+				keystrokes: 76,
+				mistakes: 8
+			})
+		).toMatchObject({ cpm, wpm })
+	})
+})

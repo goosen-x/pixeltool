@@ -44,9 +44,29 @@ export default function TypingSpeedTestPage() {
 	const [keystrokes, setKeystrokes] = useState(0)
 	const [mistakes, setMistakes] = useState(0)
 	const textareaRef = useRef<HTMLTextAreaElement>(null)
+	const focusAfterResetRef = useRef(false)
+	const textRef = useRef<HTMLDivElement>(null)
+	const activeCharRef = useRef<HTMLSpanElement>(null)
 
-	const finished = typed.length >= target.length
+	useEffect(() => {
+		const box = textRef.current
+		const active = activeCharRef.current
+		if (!box || !active) return
+		box.scrollTop +=
+			active.getBoundingClientRect().top -
+			box.getBoundingClientRect().top -
+			box.clientHeight / 2
+	}, [typed.length, target])
+
+	const finished = finishedAtMs !== null
 	const started = typed.length > 0 || keystrokes > 0
+
+	useEffect(() => {
+		if (focusAfterResetRef.current && !finished) {
+			focusAfterResetRef.current = false
+			textareaRef.current?.focus()
+		}
+	}, [finished, typed, target])
 
 	// Живой таймер, пока идёт набор: раз в полсекунды обновляем время и
 	// скорость, чтобы было видно темп, а не только итог в конце.
@@ -59,6 +79,7 @@ export default function TypingSpeedTestPage() {
 	const handleChange = (value: string) => {
 		if (finished) return
 		const next = value.replace(/\n/g, '').slice(0, target.length)
+		setNowMs(performance.now())
 		if (startedAtRef.current === null && next.length > 0) {
 			startedAtRef.current = performance.now()
 			setNowMs(startedAtRef.current)
@@ -67,12 +88,22 @@ export default function TypingSpeedTestPage() {
 		setKeystrokes(k => k + delta.keystrokes)
 		setMistakes(m => m + delta.mistakes)
 		setTyped(next)
-		if (next.length === target.length && startedAtRef.current !== null) {
+		if (
+			countCorrectChars(next, target) === target.length &&
+			startedAtRef.current !== null
+		) {
+			setFinishedAtMs(performance.now() - startedAtRef.current)
+		}
+	}
+
+	const finishWithErrors = () => {
+		if (startedAtRef.current !== null) {
 			setFinishedAtMs(performance.now() - startedAtRef.current)
 		}
 	}
 
 	const restart = () => {
+		focusAfterResetRef.current = true
 		setTarget(randomTypingText(target))
 		setTyped('')
 		startedAtRef.current = null
@@ -80,7 +111,6 @@ export default function TypingSpeedTestPage() {
 		setNowMs(0)
 		setKeystrokes(0)
 		setMistakes(0)
-		textareaRef.current?.focus()
 	}
 
 	const elapsedMs =
@@ -132,39 +162,51 @@ export default function TypingSpeedTestPage() {
 					</div>
 				</div>
 
-				<p
-					className='px-5 py-8 font-mono text-lg leading-relaxed sm:px-6'
-					aria-hidden
-				>
-					{target.split('').map((char, index) => {
-						const typedChar = typed[index]
-						const state =
-							typedChar === undefined
-								? 'pending'
-								: charsMatch(typedChar, char)
-									? 'correct'
-									: 'incorrect'
-						return (
-							<span
-								key={index}
-								className={cn(
-									state === 'pending' && 'text-muted-foreground',
-									state === 'correct' && 'text-foreground',
-									state === 'incorrect' &&
-										'bg-red-500/20 text-red-600 dark:text-red-400',
-									index === typed.length &&
-										!finished &&
-										'shadow-[inset_2px_0_0_hsl(var(--primary))]'
-								)}
-							>
-								{char}
-							</span>
-						)
-					})}
-				</p>
+				<div ref={textRef} className='max-h-40 overflow-y-auto sm:max-h-64'>
+					<p
+						id='typing-target'
+						aria-label='Текст для набора'
+						className='px-5 py-4 font-mono text-lg leading-relaxed sm:px-6 sm:py-6'
+					>
+						{target.split('').map((char, index) => {
+							const typedChar = typed[index]
+							const state =
+								typedChar === undefined
+									? 'pending'
+									: charsMatch(typedChar, char)
+										? 'correct'
+										: 'incorrect'
+							return (
+								<span
+									key={index}
+									ref={index === typed.length ? activeCharRef : undefined}
+									className={cn(
+										state === 'pending' && 'text-muted-foreground',
+										state === 'correct' && 'text-foreground',
+										state === 'incorrect' &&
+											'bg-red-500/20 text-red-600 dark:text-red-400',
+										index === typed.length &&
+											!finished &&
+											'shadow-[inset_2px_0_0_hsl(var(--primary))]'
+									)}
+								>
+									{char}
+								</span>
+							)
+						})}
+					</p>
+				</div>
 
 				<div className='border-t px-5 py-4 sm:px-6'>
+					<label
+						htmlFor='typing-input'
+						className='mb-2 block text-sm font-medium'
+					>
+						Наберите текст сверху до конца
+					</label>
 					<textarea
+						id='typing-input'
+						aria-describedby='typing-help'
 						ref={textareaRef}
 						value={typed}
 						onChange={event => handleChange(event.target.value)}
@@ -178,12 +220,24 @@ export default function TypingSpeedTestPage() {
 						autoCapitalize='off'
 						spellCheck={false}
 						disabled={finished}
-						autoFocus
 						rows={3}
 						placeholder='Печатайте здесь текст сверху'
 						aria-label='Поле для набора текста'
 						className='w-full resize-none rounded-md border bg-background px-3 py-2 font-mono text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60'
 					/>
+					<p id='typing-help' className='mt-2 text-sm text-muted-foreground'>
+						Таймер начнётся с первой буквы. Ошибки можно исправлять.
+					</p>
+					{!finished && typed.length === target.length && (
+						<div className='mt-3 space-y-2' role='status'>
+							<p className='text-sm text-muted-foreground'>
+								Осталось исправить символов:{' '}
+								{target.length - countCorrectChars(typed, target)}. Таймер идёт.
+								Исправьте подсвеченные ошибки или сохраните результат.
+							</p>
+							<Button onClick={finishWithErrors}>Завершить с ошибками</Button>
+						</div>
+					)}
 					{wrongLayout && (
 						<p className='mt-2 text-sm text-red-600 dark:text-red-400'>
 							Похоже, включена английская раскладка. Переключите её на русскую и
@@ -193,7 +247,11 @@ export default function TypingSpeedTestPage() {
 				</div>
 
 				{finished && (
-					<div className='border-t px-5 py-6 sm:px-6'>
+					<div
+						role='status'
+						aria-label='Результат теста'
+						className='border-t px-5 py-6 sm:px-6'
+					>
 						<div className='grid grid-cols-3 gap-4 text-center'>
 							<div>
 								<span className='block font-mono text-2xl font-semibold text-foreground'>

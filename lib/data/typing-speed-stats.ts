@@ -42,9 +42,18 @@ export function diffKeystrokes(
 	) {
 		common++
 	}
+	// Неизменившийся хвост при правке в середине не вводился заново.
+	let suffix = 0
+	while (
+		suffix < prev.length - common &&
+		suffix < next.length - common &&
+		prev[prev.length - 1 - suffix] === next[next.length - 1 - suffix]
+	) {
+		suffix++
+	}
 	let keystrokes = 0
 	let mistakes = 0
-	for (let i = common; i < next.length; i++) {
+	for (let i = common; i < next.length - suffix; i++) {
 		keystrokes++
 		if (i >= target.length || !charsMatch(next[i], target[i])) mistakes++
 	}

@@ -14,8 +14,14 @@ export function TypingSpeedTestSeo() {
 					печатаете, сверху видно время, текущую скорость и число ошибок. Знаки
 					в минуту (зн/мин) равны количеству верно набранных символов, делённому
 					на время в минутах. Слова в минуту считаются по стандартной формуле:
-					каждые пять знаков засчитываются как одно условное слово, независимо
-					от реальной длины слов в тексте.
+					каждые пять знаков, включая пробелы и пунктуацию, засчитываются как
+					одно условное слово, независимо от реальной длины слов в тексте.
+				</p>
+				<p className='mt-3 text-muted-foreground'>
+					Тест заканчивается, когда весь текст набран верно. Если остались
+					опечатки, исправьте их или нажмите «Завершить с ошибками». Скорость
+					учитывает только верные символы. На сервисах, которые считают все
+					нажатия, результат может быть выше.
 				</p>
 				<Formula
 					latex='\text{зн/мин} = \dfrac{N}{t}'
@@ -58,8 +64,10 @@ export function TypingSpeedTestSeo() {
 					Что считается нормальной скоростью печати
 				</h2>
 				<p className='mt-3 text-muted-foreground'>
-					Диапазоны ориентировочные. Скорость сильно зависит от языка текста и
-					от того, печатаете вы вслепую или смотрите на клавиатуру.
+					Это условные уровни для этого теста, а не профессиональный норматив.
+					Сравнивайте несколько попыток на одной клавиатуре. На телефоне и
+					компьютере результаты будут различаться. Высокая скорость сама по себе
+					не говорит о владении слепой печатью.
 				</p>
 				<div className='mt-4 overflow-x-auto'>
 					<table className='w-full border-collapse text-sm'>
@@ -73,17 +81,17 @@ export function TypingSpeedTestSeo() {
 							<tr className='border-b last:border-0'>
 								<td className='py-2 pr-4 align-top'>Новичок</td>
 								<td className='py-2 align-top text-muted-foreground'>
-									~100 зн/мин
+									Менее 150 зн/мин
 								</td>
 							</tr>
 							<tr className='border-b last:border-0'>
 								<td className='py-2 pr-4 align-top'>Средний уровень</td>
 								<td className='py-2 align-top text-muted-foreground'>
-									~200 зн/мин
+									150–299 зн/мин
 								</td>
 							</tr>
 							<tr className='border-b last:border-0'>
-								<td className='py-2 pr-4 align-top'>Профи, слепая печать</td>
+								<td className='py-2 pr-4 align-top'>Уровень профи</td>
 								<td className='py-2 align-top text-muted-foreground'>
 									300+ зн/мин
 								</td>
