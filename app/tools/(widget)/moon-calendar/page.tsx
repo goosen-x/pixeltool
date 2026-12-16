@@ -42,7 +42,11 @@ const MONTHS = [
 const WEEKDAYS = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']
 
 function formatDate(date: Date): string {
-	return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
+	return date.toLocaleDateString('ru-RU', {
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric'
+	})
 }
 
 function formatTime(date: Date): string {
@@ -102,12 +106,23 @@ export default function MoonCalendarPage() {
 	const phase = dayPhase?.phase
 	const event = dayPhase?.event
 
-	const shift = (delta: number) =>
-		setCursor(current => {
-			if (!current) return current
-			const date = new Date(current.year, current.month - 1 + delta, 1)
-			return { year: date.getFullYear(), month: date.getMonth() + 1 }
-		})
+	const chooseDate = (date: Date) => {
+		setSelected(date)
+		setCursor({ year: date.getFullYear(), month: date.getMonth() + 1 })
+	}
+
+	const shift = (delta: number) => {
+		if (!cursor || !selected) return
+		const lastDay = new Date(cursor.year, cursor.month + delta, 0).getDate()
+		chooseDate(
+			new Date(
+				cursor.year,
+				cursor.month - 1 + delta,
+				Math.min(selected.getDate(), lastDay),
+				12
+			)
+		)
+	}
 
 	const goToday = () => {
 		const current = new Date()
@@ -137,6 +152,7 @@ export default function MoonCalendarPage() {
 							onClick={() => shift(-1)}
 							title='Предыдущий месяц'
 							aria-label='Предыдущий месяц'
+							disabled={!cursor || (cursor.year === 1900 && cursor.month === 1)}
 							className={toolIconButton}
 						>
 							<ChevronLeft className='h-4 w-4' />
@@ -150,6 +166,9 @@ export default function MoonCalendarPage() {
 							onClick={() => shift(1)}
 							title='Следующий месяц'
 							aria-label='Следующий месяц'
+							disabled={
+								!cursor || (cursor.year === 2100 && cursor.month === 12)
+							}
 							className={toolIconButton}
 						>
 							<ChevronRight className='h-4 w-4' />
@@ -164,8 +183,34 @@ export default function MoonCalendarPage() {
 					</button>
 				</div>
 
+				<div className='flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3'>
+					<label className='flex items-center gap-2 text-sm'>
+						Дата
+						<input
+							type='date'
+							min='1900-01-01'
+							max='2100-12-31'
+							value={
+								selected
+									? `${selected.getFullYear()}-${String(selected.getMonth() + 1).padStart(2, '0')}-${String(selected.getDate()).padStart(2, '0')}`
+									: ''
+							}
+							onChange={e => {
+								if (!e.target.validity.valid || !e.target.value) return
+								const [year, month, day] = e.target.value.split('-').map(Number)
+								if (year >= 1900 && year <= 2100)
+									chooseDate(new Date(year, month - 1, day, 12))
+							}}
+							className='min-w-0 rounded-md border bg-background px-2 py-1 text-foreground'
+						/>
+					</label>
+					<span className='text-xs text-muted-foreground'>
+						Восходы в Москве
+					</span>
+				</div>
+
 				{state && selected && phase && (
-					<div className='flex flex-col items-center gap-3 border-b px-5 py-8 text-center sm:px-6'>
+					<div className='flex flex-col items-center gap-2 border-b px-5 py-5 text-center sm:px-6'>
 						<span className='text-sm text-muted-foreground'>
 							{isTodaySelected
 								? `Сегодня, ${formatDate(selected)}`
@@ -179,7 +224,7 @@ export default function MoonCalendarPage() {
 						<MoonDisc
 							illumination={state.illumination}
 							waxing={state.fraction < 0.5}
-							size={140}
+							size={96}
 						/>
 						<span className='text-2xl font-bold tracking-tight'>
 							{phase.name}
@@ -191,7 +236,8 @@ export default function MoonCalendarPage() {
 							)}
 						</span>
 						<span className='text-sm text-muted-foreground'>
-							{state.fraction < 0.5 ? 'Растущая' : 'Убывающая'} · освещено{' '}
+							{isTodaySelected ? `На ${now ? formatTime(now) : ''}` : 'В 12:00'}{' '}
+							· {state.fraction < 0.5 ? 'растущая' : 'убывающая'} · освещено{' '}
 							{Math.round(state.illumination * 100)}%
 							{sign && (
 								<>
@@ -219,23 +265,6 @@ export default function MoonCalendarPage() {
 											`${day.number}-й начинается в ${formatTime(day.start)}`
 									)
 									.join(' · ')}
-							</div>
-						)}
-
-						{from && (
-							<div className='mt-2 flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm text-muted-foreground'>
-								<span>
-									Следующее новолуние{' '}
-									<span className='text-foreground'>
-										{formatDateTime(nextNewMoon(from))}
-									</span>
-								</span>
-								<span>
-									полнолуние{' '}
-									<span className='text-foreground'>
-										{formatDateTime(nextFullMoon(from))}
-									</span>
-								</span>
 							</div>
 						)}
 					</div>
@@ -290,25 +319,49 @@ export default function MoonCalendarPage() {
 									<span
 										className={`text-[0.65rem] ${major ? 'font-semibold text-amber-600 dark:text-amber-300' : 'text-muted-foreground'}`}
 									>
-										{event
-											? event.phase.id === 'new'
+										{dayState.lunarDay}
+									</span>
+									{event && (
+										<span className='text-[0.6rem] text-muted-foreground'>
+											{event.phase.id === 'new'
 												? 'новол.'
 												: event.phase.id === 'full'
 													? 'полн.'
-													: `${dayState.lunarDay} · ¼`
-											: dayState.lunarDay}
-									</span>
+													: '¼'}
+										</span>
+									)}
 								</button>
 							)
 						})}
 					</div>
 				</div>
 
+				{from && (
+					<div className='flex flex-wrap justify-center gap-x-6 gap-y-1 border-t px-4 py-4 text-center text-sm text-muted-foreground'>
+						<span>
+							Следующее новолуние{' '}
+							<span className='text-foreground'>
+								{formatDateTime(nextNewMoon(from))}
+							</span>
+						</span>
+						<span>
+							полнолуние{' '}
+							<span className='text-foreground'>
+								{formatDateTime(nextFullMoon(from))}
+							</span>
+						</span>
+					</div>
+				)}
+
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Фазы считаются по положению Луны и Солнца, точность до пары минут.
-						Лунный день начинается с восходом Луны в Москве. Время показано по
-						часовому поясу вашего устройства
+						Время показано в часовом поясе{' '}
+						{now
+							? Intl.DateTimeFormat().resolvedOptions().timeZone
+							: 'устройства'}
+						. Фазы рассчитаны приближённо по положению Луны и Солнца. Первый
+						лунный день начинается в новолуние, остальные с восходом Луны в
+						Москве
 					</span>
 				</div>
 			</Card>

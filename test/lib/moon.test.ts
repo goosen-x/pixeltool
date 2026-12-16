@@ -265,3 +265,26 @@ describe('фаза дня в сетке', () => {
 		expect(phaseOfDay(full).event).toBeDefined()
 	})
 })
+
+// Независимый источник: https://aa.usno.navy.mil/calculated/moon/phases?year=2026
+// В таблице USNO время дано по UTC, с округлением до минуты.
+describe('сверка фаз с USNO за ноябрь и декабрь 2026 года', () => {
+	const cases = [
+		['new', '2026-11-09T07:02:00Z'],
+		['first-quarter', '2026-11-17T11:48:00Z'],
+		['full', '2026-11-24T14:53:00Z'],
+		['last-quarter', '2026-12-01T06:08:00Z'],
+		['new', '2026-12-09T00:52:00Z']
+	]
+	it.each(cases)(
+		'%s %s отличается от справочника меньше чем на три минуты',
+		(id, iso) => {
+			const time = Date.parse(iso)
+			const event = moonEvents(time - DAY_MS, time + DAY_MS).find(
+				e => e.phase.id === id
+			)
+			expect(event).toBeDefined()
+			expect(Math.abs(event!.date.getTime() - time)).toBeLessThan(3 * MIN_MS)
+		}
+	)
+})
