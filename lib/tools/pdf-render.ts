@@ -38,11 +38,11 @@ export function loadPdfjs(): Promise<PdfjsModule> {
 			const workerUrl = new URL(
 				'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
 				import.meta.url
-			)
+			).toString()
 			// Старый URL на год закеширован с типом application/octet-stream.
-			// Хеш файла после исправления MIME-типа в Nginx остался прежним.
-			workerUrl.searchParams.set('v', '2')
-			pdfjs.GlobalWorkerOptions.workerSrc = workerUrl.toString()
+			// Добавляем параметр к строке: у относительного URL в Turbopack
+			// метод toString() не учитывает изменения searchParams.
+			pdfjs.GlobalWorkerOptions.workerSrc = `${workerUrl}?v=2`
 			return pdfjs
 		})
 	}
