@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type ClipboardEvent } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Check, Copy, Lightbulb, Trash2 } from 'lucide-react'
@@ -17,7 +17,6 @@ import {
 	declineFullName,
 	expandFullName,
 	formatName,
-	splitFullName,
 	type FullName,
 	type Gender,
 	type NameFormat
@@ -62,7 +61,13 @@ export default function NameDeclensionPage() {
 	const [genderMode, setGenderMode] = useState<GenderMode>('auto')
 	const [format, setFormat] = useState<NameFormat>('fio')
 	const [copied, setCopied] = useState<number | 'all' | null>(null)
+	const [copyError, setCopyError] = useState(false)
 	const [exampleIndex, setExampleIndex] = useState(0)
+
+	useEffect(() => {
+		setCopied(null)
+		setCopyError(false)
+	}, [name, genderMode, format])
 
 	const isEmpty = !name.last.trim() && !name.first.trim() && !name.middle.trim()
 
@@ -75,6 +80,11 @@ export default function NameDeclensionPage() {
 		[parts, genderMode]
 	)
 
+	const invalidFields = FIELDS.filter(field =>
+		/[^а-яё\s-]/i.test(name[field.key])
+	)
+	const hasErrors = invalidFields.length > 0
+
 	const rows = CASES.map((c, i) => ({
 		...c,
 		value: formatName(declined, i, format)
@@ -83,21 +93,16 @@ export default function NameDeclensionPage() {
 	const setField = (key: keyof FullName, value: string) =>
 		setName(prev => ({ ...prev, [key]: value }))
 
-	// ФИО целиком, вставленное в поле фамилии или имени, раскладываем по полям
-	const pasteField = (
-		key: keyof FullName,
-		event: ClipboardEvent<HTMLInputElement>
-	) => {
-		const text = event.clipboardData.getData('text').trim()
-		if (key === 'middle' || !/\s/.test(text)) return
-		event.preventDefault()
-		setName(splitFullName(text))
-	}
-
-	const copy = (text: string, marker: number | 'all') => {
-		navigator.clipboard.writeText(text)
-		setCopied(marker)
-		setTimeout(() => setCopied(null), 2000)
+	const copy = async (text: string, marker: number | 'all') => {
+		setCopyError(false)
+		try {
+			await navigator.clipboard.writeText(text)
+			setCopied(marker)
+			setTimeout(() => setCopied(null), 2000)
+		} catch {
+			setCopied(null)
+			setCopyError(true)
+		}
 	}
 
 	const copyAll = () =>
@@ -117,7 +122,7 @@ export default function NameDeclensionPage() {
 			? null
 			: declined.detected
 				? `Пол определён автоматически: ${declined.gender === 'male' ? 'мужской' : 'женский'}`
-				: 'Пол не понять по введённому, склоняю как мужской. Выберите пол вручную, если нужно'
+				: 'Пол не определён. Сейчас показаны мужские формы. Выберите пол выше.'
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
@@ -153,7 +158,7 @@ export default function NameDeclensionPage() {
 							size='icon'
 							variant='ghost'
 							onClick={copyAll}
-							disabled={isEmpty}
+							disabled={isEmpty || hasErrors}
 							title='Скопировать все падежи'
 							className={toolIconButton}
 						>
@@ -177,7 +182,7 @@ export default function NameDeclensionPage() {
 				</div>
 
 				<div className='grid gap-4 border-b px-5 py-6 sm:grid-cols-3 sm:px-6'>
-					{FIELDS.map((field, i) => (
+					{FIELDS.map(field => (
 						<label key={field.key} className='block'>
 							<span className='mb-1.5 block text-sm text-muted-foreground'>
 								{field.label}
@@ -186,29 +191,57 @@ export default function NameDeclensionPage() {
 								type='text'
 								value={name[field.key]}
 								onChange={event => setField(field.key, event.target.value)}
-								onPaste={event => pasteField(field.key, event)}
 								onBlur={() => setName(expandFullName)}
 								placeholder={field.placeholder}
-								autoFocus={i === 0}
 								autoComplete='off'
 								spellCheck={false}
 								aria-label={field.label}
+								aria-invalid={invalidFields.includes(field)}
+								aria-describedby={hasErrors ? 'name-input-error' : undefined}
 								className={inputClass}
 							/>
 						</label>
 					))}
 					<p className='text-xs text-muted-foreground sm:col-span-3'>
-						ФИО можно написать или вставить целиком в первое поле, оно само
-						разложится по полям. Любое поле можно оставить пустым.
+						Введите данные в именительном падеже: Иванова Мария Сергеевна. ФИО
+						целиком можно вставить в пустое поле фамилии, если остальные поля
+						пусты. Результат появится сразу. Любое поле можно пропустить.
 					</p>
 				</div>
 
-				{isEmpty ? (
+				{hasErrors && (
+					<p
+						id='name-input-error'
+						role='alert'
+						className='px-5 py-4 text-sm text-destructive sm:px-6'
+					>
+						Используйте русские буквы, пробелы и дефис. Цифры, инициалы и
+						латиница не поддерживаются.
+					</p>
+				)}
+				{genderHint && !isEmpty && !hasErrors && (
+					<p
+						role='status'
+						className='border-b px-5 py-3 text-sm text-muted-foreground sm:px-6'
+					>
+						{genderHint}
+					</p>
+				)}
+				{copyError && (
+					<p
+						role='alert'
+						className='px-5 py-3 text-sm text-destructive sm:px-6'
+					>
+						Не удалось скопировать. Выделите нужную строку и скопируйте вручную.
+					</p>
+				)}
+
+				{hasErrors ? null : isEmpty ? (
 					<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
 						Введите фамилию, имя или отчество
 					</p>
 				) : (
-					<div className='divide-y'>
+					<div className='divide-y' aria-label='Результат склонения'>
 						{rows.map((row, i) => (
 							<button
 								key={row.id}
@@ -221,15 +254,17 @@ export default function NameDeclensionPage() {
 									{row.label}{' '}
 									<span className='text-xs opacity-70'>{row.question}</span>
 								</span>
-								<span className='flex-1 text-lg font-semibold break-words text-foreground'>
-									{row.value}
-								</span>
-								<span className='hidden shrink-0 text-muted-foreground sm:block'>
-									{copied === i ? (
-										<Check className='h-4 w-4 text-green-600 dark:text-green-400' />
-									) : (
-										<Copy className='h-4 w-4 opacity-0 transition-opacity group-hover:opacity-100' />
-									)}
+								<span className='flex w-full min-w-0 flex-1 items-center gap-3'>
+									<span className='min-w-0 flex-1 text-lg font-semibold break-words text-foreground'>
+										{row.value}
+									</span>
+									<span className='shrink-0 text-muted-foreground'>
+										{copied === i ? (
+											<Check className='h-4 w-4 text-green-600 dark:text-green-400' />
+										) : (
+											<Copy className='h-4 w-4 opacity-50 transition-opacity group-hover:opacity-100' />
+										)}
+									</span>
 								</span>
 							</button>
 						))}
@@ -250,11 +285,6 @@ export default function NameDeclensionPage() {
 							</button>
 						))}
 					</div>
-					{genderHint && !isEmpty && (
-						<span className='text-sm text-muted-foreground sm:ml-auto'>
-							{genderHint}
-						</span>
-					)}
 				</div>
 			</Card>
 

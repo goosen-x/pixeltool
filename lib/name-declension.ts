@@ -177,6 +177,9 @@ function declineFirstNamePart(word: string, gender: Gender): Forms {
 	if (tail === 'я') return firstDeclensionYa(word)
 
 	if (gender === 'female') {
+		// Французские женские имена, в отличие от Любови и Нинели,
+		// не склоняются (Грамота.ру, Письмовник, раздел 13.2).
+		if (word === 'мишель' || word === 'николь') return same(word)
 		if (tail === 'ь') return apply(word, 1, ['и', 'и', 'ь', 'ью', 'и'])
 		return same(word)
 	}
