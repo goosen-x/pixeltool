@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { calculateCtr, parseNumber, type CtrInput } from '@/lib/ctr-calculator'
+import {
+	calculateCtr,
+	formatCtrNumber,
+	parseNumber,
+	type CtrInput
+} from '@/lib/ctr-calculator'
 
 const base: CtrInput = {
 	mode: 'ctr',
@@ -51,7 +56,9 @@ describe('calculateCtr: прямой расчёт', () => {
 		expect(ok({}).impressionsPerClick).toBeCloseTo(66.67, 1)
 	})
 	it('кликов больше показов — ошибка, а не 150%', () => {
-		expect(err({ impressions: '50', clicks: '75' })).toMatch(/больше, чем показов/)
+		expect(err({ impressions: '50', clicks: '75' })).toMatch(
+			/больше, чем показов/
+		)
 	})
 	it('отрицательные и нулевые значения — ошибка', () => {
 		expect(err({ clicks: '-5' })).toMatch(/меньше нуля/)
@@ -70,7 +77,9 @@ describe('calculateCtr: прямой расчёт', () => {
 
 describe('calculateCtr: обратный расчёт', () => {
 	it('20 000 показов при CTR 1% = 200 кликов', () => {
-		expect(ok({ mode: 'clicks', impressions: '20000', ctr: '1' }).clicks).toBe(200)
+		expect(ok({ mode: 'clicks', impressions: '20000', ctr: '1' }).clicks).toBe(
+			200
+		)
 	})
 	it('CTR больше 100% — ошибка', () => {
 		expect(err({ mode: 'clicks', ctr: '120' })).toMatch(/больше 100/)
@@ -92,5 +101,22 @@ describe('calculateCtr: CPC и CPM', () => {
 		const r = ok({ clicks: '0', spend: '500' })
 		expect(r.cpc).toBeNull()
 		expect(r.cpm).toBeCloseTo(100)
+	})
+})
+
+describe('вывод малых результатов', () => {
+	it('один клик на миллион показов сохраняется в процентах', () => {
+		const r = ok({ impressions: '1000000', clicks: '1' })
+		expect(r.ctr).toBeCloseTo(0.0001, 8)
+		expect(formatCtrNumber(r.ctr)).toBe('0,0001')
+	})
+	it('дробный прогноз не превращается в ноль', () => {
+		const r = ok({ mode: 'clicks', impressions: '10', ctr: '0,001' })
+		expect(formatCtrNumber(r.clicks)).toBe('0,0001')
+	})
+	it('нулевые и обычные значения сохраняют привычный вид', () => {
+		expect(formatCtrNumber(0)).toBe('0')
+		expect(formatCtrNumber(1.5)).toBe('1,5')
+		expect(formatCtrNumber(12.3456)).toBe('12,35')
 	})
 })

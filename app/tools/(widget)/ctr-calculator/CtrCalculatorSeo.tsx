@@ -22,50 +22,61 @@ export function CtrCalculatorSeo() {
 
 			<section>
 				<h2 className='text-2xl font-bold tracking-tight'>
-					Какой CTR считать нормальным
+					Примеры расчёта CTR
 				</h2>
-				<p className='mt-3 text-muted-foreground'>
-					Единой планки нет, всё зависит от канала. Диапазоны ниже примерные,
-					в среднем по рынку:
-				</p>
 				<div className='mt-4 overflow-x-auto'>
 					<table className='w-full text-left text-sm'>
 						<thead>
 							<tr className='border-b text-muted-foreground'>
-								<th className='py-2 pr-4 font-medium'>Канал</th>
+								<th className='py-2 pr-4 font-medium'>Показы</th>
+								<th className='py-2 pr-4 font-medium'>Клики</th>
 								<th className='py-2 font-medium'>CTR</th>
 							</tr>
 						</thead>
 						<tbody className='text-foreground'>
-							<tr className='border-b'>
-								<td className='py-2 pr-4'>Поиск, горячие запросы</td>
-								<td className='py-2 font-mono'>3–5% и выше</td>
-							</tr>
-							<tr className='border-b'>
-								<td className='py-2 pr-4'>
-									Органическая выдача, среднее по сайту в Вебмастере или Search
-									Console
-								</td>
-								<td className='py-2 font-mono'>2–5%</td>
-							</tr>
-							<tr className='border-b'>
-								<td className='py-2 pr-4'>КМС, медийная реклама, баннеры</td>
-								<td className='py-2 font-mono'>0,1–1%</td>
-							</tr>
-							<tr className='border-b'>
-								<td className='py-2 pr-4'>Соцсети, лента</td>
-								<td className='py-2 font-mono'>0,3–1%</td>
-							</tr>
-							<tr>
-								<td className='py-2 pr-4'>Email-рассылки</td>
-								<td className='py-2 font-mono'>2–5%</td>
-							</tr>
+							{[
+								['100', '5', '5%'],
+								['5 000', '75', '1,5%'],
+								['12 800', '320', '2,5%'],
+								['1 000 000', '1', '0,0001%'],
+								['5 000', '0', '0%']
+							].map(([impressions, clicks, ctr]) => (
+								<tr key={impressions + clicks} className='border-b'>
+									<td className='py-2 pr-4'>{impressions}</td>
+									<td className='py-2 pr-4'>{clicks}</td>
+									<td className='py-2 font-mono'>{ctr}</td>
+								</tr>
+							))}
 						</tbody>
 					</table>
 				</div>
 				<p className='mt-3 text-muted-foreground'>
-					Сравнивать чужие бенчмарки с вашими цифрами почти бесполезно:
-					ориентируйтесь на свою историю в том же канале и на тех же аудиториях.
+					Формула и пример с пятью кликами на сто показов приведены в{' '}
+					<a
+						href='https://support.google.com/google-ads/answer/2615875?hl=ru'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						справке Google Рекламы
+					</a>
+					.
+				</p>
+			</section>
+
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Какой CTR считать нормальным
+				</h2>
+				<p className='mt-3 text-muted-foreground'>
+					Общей нормы нет. CTR зависит от площадки, формата объявления, запроса
+					и аудитории. Сравнивайте кампании в одном канале за сопоставимые
+					периоды. У органической выдачи учитывайте ещё и позицию ссылки.
+				</p>
+				<p className='mt-3 text-muted-foreground'>
+					Для рассылок в поле «Показы» укажите доставленные письма, а в поле
+					«Клики» число писем, по которым был хотя бы один переход. Если делить
+					клики на открытия, получится CTOR, другой показатель. Общий CTR
+					нескольких кампаний считайте по сумме кликов и сумме показов, а не как
+					среднее их процентов.
 				</p>
 			</section>
 

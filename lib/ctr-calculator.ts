@@ -105,3 +105,13 @@ export function calculateCtr(input: CtrInput): CtrOutcome {
 		}
 	}
 }
+
+/** Сохраняет ненулевые малые значения при выводе и копировании результата. */
+export function formatCtrNumber(value: number, digits = 2): string {
+	return value.toLocaleString(
+		'ru-RU',
+		value !== 0 && Math.abs(value) < 10 ** -digits
+			? { maximumSignificantDigits: 3 }
+			: { maximumFractionDigits: digits }
+	)
+}

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { Card } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
 	toolBar,
@@ -16,11 +17,11 @@ import { getWidgetById } from '@/lib/constants/widgets'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { CtrCalculatorSeo } from './CtrCalculatorSeo'
 
-import { calculateCtr, type CtrMode as Mode } from '@/lib/ctr-calculator'
-
-function fmt(value: number, digits = 2): string {
-	return value.toLocaleString('ru-RU', { maximumFractionDigits: digits })
-}
+import {
+	calculateCtr,
+	formatCtrNumber as fmt,
+	type CtrMode as Mode
+} from '@/lib/ctr-calculator'
 
 function plural(n: number): string {
 	const mod10 = n % 10
@@ -31,7 +32,7 @@ function plural(n: number): string {
 }
 
 const inputClass =
-	'w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+	'w-full rounded-md border bg-background px-3 py-2 text-base text-foreground sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 export default function CtrCalculatorPage() {
 	const widget = getWidgetById('ctr-calculator')!
@@ -50,7 +51,7 @@ export default function CtrCalculatorPage() {
 	const result = outcome.ok ? outcome.result : null
 	const error = outcome.ok ? null : outcome.error
 
-	const clicksDigits = result && result.clicks < 10 ? 1 : 0
+	const clicksDigits = 2
 	const mainValue = result
 		? mode === 'ctr'
 			? `${fmt(result.ctr)}%`
@@ -79,7 +80,7 @@ export default function CtrCalculatorPage() {
 	return (
 		<WidgetSEOWrapper widget={widget}>
 			<Card className='overflow-hidden p-0'>
-				<div className={toolBar}>
+				<div className={cn(toolBar, 'gap-x-2 sm:gap-x-6')}>
 					<div className={toolToggleTrack}>
 						{(
 							[
@@ -92,7 +93,7 @@ export default function CtrCalculatorPage() {
 								type='button'
 								onClick={() => setMode(value)}
 								aria-pressed={mode === value}
-								className={toolToggleOption(mode === value)}
+								className={toolToggleOption(mode === value, 'px-2 sm:px-3')}
 							>
 								{label}
 							</button>
@@ -104,6 +105,7 @@ export default function CtrCalculatorPage() {
 							variant='ghost'
 							onClick={copy}
 							disabled={!summary}
+							aria-label='Скопировать результат'
 							title='Скопировать результат'
 							className={toolIconButton}
 						>
@@ -116,6 +118,10 @@ export default function CtrCalculatorPage() {
 					</div>
 				</div>
 
+				<p className='px-5 pt-4 text-sm text-muted-foreground sm:px-6'>
+					Замените числа из примера своими. Берите показы и клики за один период
+					и из одного отчёта. Результат обновляется сразу.
+				</p>
 				<div className='grid gap-4 border-b px-5 py-6 sm:grid-cols-3 sm:px-6'>
 					<label className='block'>
 						<span className='mb-1.5 block text-sm text-muted-foreground'>
@@ -178,7 +184,7 @@ export default function CtrCalculatorPage() {
 
 				{result ? (
 					<div className='px-5 py-8 text-center sm:px-6' aria-live='polite'>
-						<span className='block font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
+						<span className='block break-words font-mono text-4xl font-bold tracking-tight text-foreground sm:text-6xl'>
 							{mainValue}
 						</span>
 						<span className='mt-1 block text-sm text-muted-foreground'>
@@ -234,8 +240,10 @@ export default function CtrCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						CTR = клики ÷ показы × 100%. Высокий CTR ещё не значит продажи,
-						смотрите его вместе с конверсией
+						{mode === 'ctr'
+							? 'CTR = клики ÷ показы × 100%.'
+							: 'Ожидаемые клики = показы × CTR ÷ 100. Это прогноз, поэтому число может быть дробным.'}{' '}
+						Высокий CTR ещё не значит продажи, смотрите его вместе с конверсией.
 					</span>
 				</div>
 			</Card>
