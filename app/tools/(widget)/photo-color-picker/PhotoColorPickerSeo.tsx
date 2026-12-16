@@ -10,9 +10,10 @@ export function PhotoColorPickerSeo() {
 				<p className='mt-3 text-muted-foreground'>
 					Фото рисуется на canvas, встроенном в браузер холсте для работы с
 					пикселями. По клику инструмент читает цвет пикселя под курсором или
-					пальцем и переводит его в HEX, RGB и HSL. Вся обработка идёт локально,
-					в браузере. На сервер файл не уходит. Подобранные цвета можно сразу
-					использовать в{' '}
+					пальцем и переводит его в HEX, RGB и HSL. Даже если фото уменьшено на
+					экране, цвет берётся из исходного изображения. Вся обработка идёт
+					локально, в браузере. На сервер файл не уходит. Подобранные цвета
+					можно сразу использовать в{' '}
 					<Link
 						href='/tools/pixel-art-editor'
 						className='cursor-pointer font-medium text-primary hover:underline'
@@ -44,7 +45,7 @@ export function PhotoColorPickerSeo() {
 							<tr className='border-b'>
 								<td className='py-2 pr-4'>RGB</td>
 								<td className='py-2 pr-4 font-mono'>rgb(59, 130, 246)</td>
-								<td className='py-2'>CSS с прозрачностью, canvas, код</td>
+								<td className='py-2'>CSS, canvas, код</td>
 							</tr>
 							<tr>
 								<td className='py-2 pr-4'>HSL</td>

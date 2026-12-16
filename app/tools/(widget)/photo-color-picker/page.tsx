@@ -19,6 +19,7 @@ import {
 } from '@/lib/utils/color-converter'
 import { PhotoColorPickerSeo } from './PhotoColorPickerSeo'
 import { decodeTiff, TiffTooLargeError } from './decode-tiff'
+import { sourcePoint } from './sampling'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
 const MAX_CANVAS_DIMENSION = 1600
@@ -64,10 +65,11 @@ async function decodeViaImgElement(file: File, canvas: HTMLCanvasElement) {
 			1,
 			MAX_CANVAS_DIMENSION / Math.max(img.naturalWidth, img.naturalHeight)
 		)
-		canvas.width = Math.round(img.naturalWidth * scale)
-		canvas.height = Math.round(img.naturalHeight * scale)
+		canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
+		canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
 		const ctx = canvas.getContext('2d')!
 		ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+		return img
 	} finally {
 		URL.revokeObjectURL(objectUrl)
 	}
@@ -82,11 +84,11 @@ function drawBitmapToCanvas(bitmap: ImageBitmap, canvas: HTMLCanvasElement) {
 		1,
 		MAX_CANVAS_DIMENSION / Math.max(bitmap.width, bitmap.height)
 	)
-	canvas.width = Math.round(bitmap.width * scale)
-	canvas.height = Math.round(bitmap.height * scale)
+	canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+	canvas.height = Math.max(1, Math.round(bitmap.height * scale))
 	const ctx = canvas.getContext('2d')!
 	ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-	bitmap.close()
+	return bitmap
 }
 
 // На телефонах декод больших фото через <img> иногда «успевает» отдать
@@ -111,16 +113,14 @@ async function decodeNative(file: File, canvas: HTMLCanvasElement) {
 		const bitmap = await createImageBitmap(file, {
 			imageOrientation: 'from-image'
 		})
-		drawBitmapToCanvas(bitmap, canvas)
-		return
+		return drawBitmapToCanvas(bitmap, canvas)
 	} catch {
 		// падаем дальше на попытку без опции ориентации
 	}
 
 	try {
 		const bitmap = await createImageBitmap(file)
-		drawBitmapToCanvas(bitmap, canvas)
-		return
+		return drawBitmapToCanvas(bitmap, canvas)
 	} catch {
 		// падаем дальше на путь через <img>
 	}
@@ -187,12 +187,12 @@ async function drawTiffToCanvas(file: File, canvas: HTMLCanvasElement) {
 		1,
 		MAX_CANVAS_DIMENSION / Math.max(decoded.width, decoded.height)
 	)
-	canvas.width = Math.round(decoded.width * scale)
-	canvas.height = Math.round(decoded.height * scale)
+	canvas.width = Math.max(1, Math.round(decoded.width * scale))
+	canvas.height = Math.max(1, Math.round(decoded.height * scale))
 	const ctx = canvas.getContext('2d')!
 	ctx.imageSmoothingQuality = 'high'
 	ctx.drawImage(source, 0, 0, canvas.width, canvas.height)
-	source.width = source.height = 0
+	return source
 }
 
 // Сначала то, что умеет сам браузер: так быстрее и без лишней загрузки.
@@ -209,16 +209,13 @@ async function decodeToCanvas(file: File, canvas: HTMLCanvasElement) {
 	}
 
 	try {
-		await decodeNative(file, canvas)
-		return
+		return await decodeNative(file, canvas)
 	} catch (nativeError) {
 		if (format === 'heic') {
-			drawBitmapToCanvas(await decodeHeic(file), canvas)
-			return
+			return drawBitmapToCanvas(await decodeHeic(file), canvas)
 		}
 		if (format === 'tiff') {
-			await drawTiffToCanvas(file, canvas)
-			return
+			return await drawTiffToCanvas(file, canvas)
 		}
 		throw nativeError
 	}
@@ -227,10 +224,26 @@ async function decodeToCanvas(file: File, canvas: HTMLCanvasElement) {
 export default function PhotoColorPickerPage() {
 	const widget = getWidgetById('photo-color-picker')!
 
+	const sourceRef = useRef<
+		ImageBitmap | HTMLImageElement | HTMLCanvasElement | null
+	>(null)
+	const loadIdRef = useRef(0)
+	const [isLoading, setIsLoading] = useState(false)
+	const [pixelMessage, setPixelMessage] = useState<string | null>(null)
+	const [copyError, setCopyError] = useState<string | null>(null)
 	const canvasRef = useRef<HTMLCanvasElement>(null)
 	const magnifierRef = useRef<HTMLCanvasElement>(null)
 	const magnifierFloatRef = useRef<HTMLCanvasElement>(null)
 	const fileInputRef = useRef<HTMLInputElement>(null)
+
+	useEffect(
+		() => () => {
+			loadIdRef.current++
+			const source = sourceRef.current
+			if (source && 'close' in source) source.close()
+		},
+		[]
+	)
 
 	const [hasImage, setHasImage] = useState(false)
 	const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -251,10 +264,25 @@ export default function PhotoColorPickerPage() {
 
 	const readPixel = (x: number, y: number): RGB | null => {
 		const canvas = canvasRef.current
-		const ctx = canvas?.getContext('2d')
-		if (!canvas || !ctx) return null
-		if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return null
-		const data = ctx.getImageData(x, y, 1, 1).data
+		const source = sourceRef.current
+		if (!canvas || !source || isLoading) return null
+		const point = sourcePoint(source, canvas, x, y)
+		if (!point) return null
+		const sample = document.createElement('canvas')
+		sample.width = sample.height = 1
+		const ctx = sample.getContext('2d')!
+		ctx.drawImage(source, point.x, point.y, 1, 1, 0, 0, 1, 1)
+		const data = ctx.getImageData(0, 0, 1, 1).data
+		if (data[3] === 0) {
+			setPicked(null)
+			setPixelMessage('Это прозрачный участок. Выберите видимую точку на фото.')
+			return null
+		}
+		setPixelMessage(
+			data[3] < 255
+				? `Непрозрачность ${Math.round((data[3] / 255) * 100)}%. Код цвета указан без учёта фона.`
+				: null
+		)
 		return { r: data[0], g: data[1], b: data[2] }
 	}
 
@@ -265,14 +293,17 @@ export default function PhotoColorPickerPage() {
 	) => {
 		const canvas = canvasRef.current
 		const ctx = magnifier?.getContext('2d')
-		if (!canvas || !magnifier || !ctx) return
+		const source = sourceRef.current
+		if (!canvas || !source || !magnifier || !ctx) return
+		const point = sourcePoint(source, canvas, x, y)
+		if (!point) return
 		const half = MAGNIFIER_SIZE / MAGNIFIER_ZOOM / 2
 		ctx.imageSmoothingEnabled = false
 		ctx.clearRect(0, 0, MAGNIFIER_SIZE, MAGNIFIER_SIZE)
 		ctx.drawImage(
-			canvas,
-			x - half,
-			y - half,
+			source,
+			point.x - half,
+			point.y - half,
 			half * 2,
 			half * 2,
 			0,
@@ -340,6 +371,8 @@ export default function PhotoColorPickerPage() {
 		const rgb = readPixel(point.x, point.y)
 		if (!rgb) return
 		setPicked(rgb)
+		setCopiedFormat(null)
+		setCopyError(null)
 		setHistory(prev => [rgb, ...prev].slice(0, HISTORY_LIMIT))
 	}
 
@@ -431,7 +464,9 @@ export default function PhotoColorPickerPage() {
 					: 0
 			// Цвет берём и по удержанию, и по короткому тапу — тап остаётся самым
 			// быстрым способом ткнуть в очевидную точку.
-			if (touch && (armed || moved <= HOLD_SLOP)) {
+			if (touch && start && (armed || moved <= HOLD_SLOP)) {
+				// Не даём браузеру повторить выбор синтетическим click после тапа.
+				event.preventDefault()
 				touchApiRef.current.handlePick(touch.clientX, touch.clientY)
 			}
 			armed = false
@@ -448,7 +483,7 @@ export default function PhotoColorPickerPage() {
 
 		canvas.addEventListener('touchstart', onStart, { passive: true })
 		canvas.addEventListener('touchmove', onMove, { passive: false })
-		canvas.addEventListener('touchend', onEnd)
+		canvas.addEventListener('touchend', onEnd, { passive: false })
 		canvas.addEventListener('touchcancel', onCancel)
 		return () => {
 			disarm()
@@ -460,7 +495,9 @@ export default function PhotoColorPickerPage() {
 	}, [hasImage])
 
 	const loadFile = async (file: File) => {
+		const loadId = ++loadIdRef.current
 		setErrorMessage(null)
+		setIsLoading(false)
 
 		// accept='image/*' на инпуте не защищает drag-and-drop — сюда может
 		// прилететь любой файл. MIME иногда пуст (некоторые ОС не знают тип
@@ -478,13 +515,30 @@ export default function PhotoColorPickerPage() {
 		const canvas = canvasRef.current
 		if (!canvas) return
 
+		setIsLoading(true)
 		try {
 			file = await copyToMemory(file)
-			await decodeToCanvas(file, canvas)
+			const preview = document.createElement('canvas')
+			const source = await decodeToCanvas(file, preview)
+			if (loadId !== loadIdRef.current) {
+				if ('close' in source) source.close()
+				return
+			}
+			const previous = sourceRef.current
+			if (previous && 'close' in previous) previous.close()
+			sourceRef.current = source
+			canvas.width = preview.width
+			canvas.height = preview.height
+			canvas.getContext('2d')!.drawImage(preview, 0, 0)
+			setPixelMessage(null)
+			setCopyError(null)
+			setCopiedFormat(null)
+			resetLoupe()
 			setHasImage(true)
 			setPicked(null)
 			setHistory([])
 		} catch (err) {
+			if (loadId !== loadIdRef.current) return
 			if (err instanceof ReadableError) {
 				// понятная причина, а не сбой: в отчёты об ошибках не шлём
 				setErrorMessage(err.message)
@@ -500,11 +554,14 @@ export default function PhotoColorPickerPage() {
 				description: `Ошибка: ${message}\nФайл: ${file.type || 'без MIME-типа'}, ${file.size} байт, ${file.name}`,
 				widget: 'photo-color-picker'
 			})
+		} finally {
+			if (loadId === loadIdRef.current) setIsLoading(false)
 		}
 	}
 
 	const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
 		const file = event.target.files?.[0]
+		event.target.value = ''
 		if (file) void loadFile(file)
 	}
 
@@ -513,6 +570,13 @@ export default function PhotoColorPickerPage() {
 	)
 
 	const reset = () => {
+		loadIdRef.current++
+		setIsLoading(false)
+		const source = sourceRef.current
+		if (source && 'close' in source) source.close()
+		sourceRef.current = null
+		setPixelMessage(null)
+		setCopyError(null)
 		setHasImage(false)
 		setPicked(null)
 		setHistory([])
@@ -521,10 +585,18 @@ export default function PhotoColorPickerPage() {
 		if (fileInputRef.current) fileInputRef.current.value = ''
 	}
 
-	const copyToClipboard = (text: string, format: string) => {
-		navigator.clipboard.writeText(text)
-		setCopiedFormat(format)
-		setTimeout(() => setCopiedFormat(null), 2000)
+	const copyToClipboard = async (text: string, format: string) => {
+		setCopiedFormat(null)
+		setCopyError(null)
+		try {
+			await navigator.clipboard.writeText(text)
+			setCopiedFormat(format)
+			setTimeout(() => setCopiedFormat(null), 2000)
+		} catch {
+			setCopyError(
+				'Браузер запретил копирование. Выделите код и скопируйте вручную.'
+			)
+		}
 	}
 
 	const hex = picked ? rgbToHex(picked) : null
@@ -556,7 +628,9 @@ export default function PhotoColorPickerPage() {
 			>
 				<div className={toolBar}>
 					<span className='text-sm text-muted-foreground'>
-						{hasImage ? (
+						{isLoading ? (
+							'Открываем фото…'
+						) : hasImage ? (
 							<>
 								{/* С мышью про палец писать незачем: там лупа видна сразу
 								    при наведении, достаточно клика. */}
@@ -579,6 +653,7 @@ export default function PhotoColorPickerPage() {
 							variant='ghost'
 							onClick={() => fileInputRef.current?.click()}
 							title={hasImage ? 'Выбрать другое фото' : 'Загрузить фото'}
+							aria-label={hasImage ? 'Выбрать другое фото' : 'Загрузить фото'}
 							className={toolIconButton}
 						>
 							<Upload className='h-4 w-4' />
@@ -612,6 +687,7 @@ export default function PhotoColorPickerPage() {
 								variant='secondary'
 								onClick={reset}
 								title='Очистить фото'
+								aria-label='Очистить фото'
 								className='absolute top-3 right-3 h-8 w-8 cursor-pointer shadow-sm'
 							>
 								<Trash2 className='h-4 w-4' />
@@ -695,10 +771,6 @@ export default function PhotoColorPickerPage() {
 								/>
 							</div>
 						)}
-
-						{errorMessage && (
-							<p className='mt-3 text-sm text-destructive'>{errorMessage}</p>
-						)}
 					</div>
 
 					{hasImage && (
@@ -739,13 +811,14 @@ export default function PhotoColorPickerPage() {
 												copyToClipboard(format.value, format.title)
 											}
 											title='Скопировать'
+											aria-label={`Скопировать ${format.title}: ${format.value}`}
 											className='group -mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-baseline justify-between gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 										>
 											<span className='flex items-baseline gap-3'>
 												<span className='w-10 shrink-0 font-mono text-xs text-muted-foreground uppercase'>
 													{format.title}
 												</span>
-												<span className='font-mono text-sm break-words'>
+												<span className='font-mono text-sm break-words select-text'>
 													{format.value}
 												</span>
 											</span>
@@ -761,6 +834,12 @@ export default function PhotoColorPickerPage() {
 						</div>
 					)}
 				</div>
+
+				{(errorMessage || copyError || pixelMessage) && (
+					<p role='status' className='px-5 py-3 text-sm text-muted-foreground'>
+						{errorMessage || copyError || pixelMessage}
+					</p>
+				)}
 
 				{hasImage && history.length > 0 && (
 					<div className={toolFooterBar}>

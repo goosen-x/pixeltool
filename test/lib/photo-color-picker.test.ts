@@ -1,3 +1,4 @@
+import { sourcePoint } from '@/app/tools/(widget)/photo-color-picker/sampling'
 import { describe, it, expect } from 'vitest'
 import * as UTIF from 'utif'
 import {
@@ -57,5 +58,49 @@ describe('пересчёт пикселя в форматы', () => {
 	])('%o', (rgb, hex, hsl) => {
 		expect(rgbToHex(rgb)).toBe(hex)
 		expect(formatHsl(rgbToHsl(rgb))).toBe(hsl)
+	})
+})
+
+// Размеры превью не должны менять код выбранного исходного пикселя.
+describe('координаты исходного изображения', () => {
+	it('переводит точку уменьшенного превью в исходник', () => {
+		expect(
+			sourcePoint(
+				{ width: 4000, height: 2000 },
+				{ width: 1600, height: 800 },
+				800,
+				400
+			)
+		).toEqual({ x: 2001, y: 1001 })
+	})
+	it('учитывает натуральный размер img в резервном декодере', () => {
+		expect(
+			sourcePoint(
+				{ width: 100, height: 50, naturalWidth: 4000, naturalHeight: 2000 },
+				{ width: 1600, height: 800 },
+				1599,
+				799
+			)
+		).toEqual({ x: 3998, y: 1998 })
+	})
+	it('сохраняет точку для изображения без уменьшения', () => {
+		expect(
+			sourcePoint(
+				{ width: 100, height: 50 },
+				{ width: 100, height: 50 },
+				99,
+				49
+			)
+		).toEqual({ x: 99, y: 49 })
+	})
+	it('отклоняет точку вне фото', () => {
+		expect(
+			sourcePoint(
+				{ width: 100, height: 50 },
+				{ width: 100, height: 50 },
+				100,
+				25
+			)
+		).toBeNull()
 	})
 })
