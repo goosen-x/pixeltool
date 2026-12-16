@@ -35,10 +35,14 @@ let pdfjsPromise: Promise<PdfjsModule> | null = null
 export function loadPdfjs(): Promise<PdfjsModule> {
 	if (!pdfjsPromise) {
 		pdfjsPromise = import('pdfjs-dist/legacy/build/pdf.mjs').then(pdfjs => {
-			pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+			const workerUrl = new URL(
 				'pdfjs-dist/legacy/build/pdf.worker.min.mjs',
 				import.meta.url
-			).toString()
+			)
+			// Старый URL на год закеширован с типом application/octet-stream.
+			// Хеш файла после исправления MIME-типа в Nginx остался прежним.
+			workerUrl.searchParams.set('v', '2')
+			pdfjs.GlobalWorkerOptions.workerSrc = workerUrl.toString()
 			return pdfjs
 		})
 	}
