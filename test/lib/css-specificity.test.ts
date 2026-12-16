@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest'
 import {
 	calculateSpecificity,
 	compareSpecificity,
-	extractSelectors
+	extractSelectors,
+	getSelectorError
 } from '@/lib/css-specificity'
 
 // Эталон сверен с @bramus/specificity (реализация Selectors Level 4)
 const cases: Array<[string, string]> = [
 	['body', '0-0-1'],
+	[String.raw`.\31 23`, '0-1-0'],
+	[String.raw`#\000031 23:hover`, '1-1-0'],
+	[String.raw`.\31  span`, '0-1-1'],
 	['*', '0-0-0'],
 	['.nav-link:not(.active)', '0-2-0'],
 	['#sidebar .widget h3', '1-1-1'],
@@ -65,5 +69,49 @@ a[href*="{"]:hover
 			'#c .d',
 			'a[href*="{"]:hover'
 		])
+	})
+})
+
+describe('getSelectorError', () => {
+	it.each([
+		'.btn[disabled',
+		':is(.a, #b',
+		'.btn)',
+		'.',
+		'#',
+		'.btn >',
+		'&:hover',
+		'color: red;'
+	])('сообщает об ошибке в %s', selector => {
+		expect(getSelectorError(selector)).not.toBeNull()
+	})
+
+	it.each([
+		'[data-value="&!}"]',
+		String.raw`.sm\:p-4`,
+		String.raw`.icon\+`,
+		':has(> .child)',
+		'li:nth-child(2n+1 of .item)',
+		String.raw`.\31 23`
+	])('принимает %s', selector => {
+		expect(getSelectorError(selector)).toBeNull()
+	})
+})
+
+describe('сохранность ввода', () => {
+	it('сохраняет пробелы в строках и после hex-экранирования', () => {
+		const selectors = extractSelectors(
+			String.raw`.\31  span, [data-label="a  b"]`
+		)
+		expect(selectors).toEqual([String.raw`.\31  span`, '[data-label="a  b"]'])
+		expect(calculateSpecificity(selectors[1]).selector).toBe(
+			'[data-label="a  b"]'
+		)
+	})
+
+	it('сохраняет текст, похожий на комментарий, внутри атрибута', () => {
+		expect(
+			extractSelectors('[data-value="/* #id */"] /* комментарий */')
+		).toEqual(['[data-value="/* #id */"]'])
 	})
 })

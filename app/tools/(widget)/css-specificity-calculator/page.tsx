@@ -20,6 +20,7 @@ import {
 	calculateSpecificity,
 	compareSpecificity,
 	extractSelectors,
+	getSelectorError,
 	type Specificity
 } from '@/lib/css-specificity'
 
@@ -27,19 +28,27 @@ export default function CSSSpecificityPage() {
 	const [input, setInput] = useState('')
 	const [sortBy, setSortBy] = useState<'order' | 'weight'>('order')
 	const [copied, setCopied] = useState(false)
+	const [copyError, setCopyError] = useState('')
+	const selectors = useMemo(() => extractSelectors(input), [input])
+	const errors = selectors.flatMap(selector => {
+		const error = getSelectorError(selector)
+		return error ? [{ selector, error }] : []
+	})
 
 	// Результат — производное от ввода, считаем на лету без кнопки
 	const results = useMemo(() => {
 		if (!input.trim()) return []
 
-		const parsed = extractSelectors(input).map(calculateSpecificity)
+		const parsed = selectors
+			.filter(selector => !getSelectorError(selector))
+			.map(calculateSpecificity)
 
 		return sortBy === 'weight'
 			? [...parsed].sort((a, b) =>
 					compareSpecificity(b.specificity, a.specificity)
 				)
 			: parsed
-	}, [input, sortBy])
+	}, [input, selectors, sortBy])
 
 	// Самый тяжёлый селектор помечаем, только если веса различаются
 	const maxSpec = results.reduce<Specificity>(
@@ -51,14 +60,21 @@ export default function CSSSpecificityPage() {
 		results.length > 1 &&
 		results.some(r => compareSpecificity(r.specificity, maxSpec) !== 0)
 
-	const copyResults = () => {
+	const copyResults = async () => {
 		const text = results
 			.map(r => `${r.selector}\t${r.specificityString}`)
 			.join('\n')
 
-		navigator.clipboard.writeText(text)
-		setCopied(true)
-		setTimeout(() => setCopied(false), 2000)
+		setCopyError('')
+		try {
+			await navigator.clipboard.writeText(text)
+			setCopied(true)
+			setTimeout(() => setCopied(false), 2000)
+		} catch {
+			setCopyError(
+				'Не удалось скопировать. Выделите и скопируйте результат вручную.'
+			)
+		}
 	}
 
 	const loadExample = () => {
@@ -89,9 +105,6 @@ div.container > p::first-line
 	return (
 		<>
 			<Card className='overflow-hidden p-0'>
-				{/* Верхняя полоса: порядок вывода и действия над списком. Заголовки
-				    «Селекторы» и «Вес селекторов» убраны — две колонки и так
-				    читаются без подписей. */}
 				<div className={toolBar}>
 					<div className='flex flex-wrap items-center gap-1.5'>
 						<div className={toolToggleTrack}>
@@ -133,6 +146,7 @@ div.container > p::first-line
 							onClick={copyResults}
 							disabled={results.length === 0}
 							title='Скопировать результаты'
+							aria-label='Скопировать результаты'
 							className={toolIconButton}
 						>
 							{copied ? (
@@ -147,6 +161,7 @@ div.container > p::first-line
 							onClick={() => setInput('')}
 							disabled={!input}
 							title='Очистить'
+							aria-label='Очистить'
 							className={toolIconButton}
 						>
 							<Trash2 className='h-4 w-4' />
@@ -154,23 +169,61 @@ div.container > p::first-line
 					</div>
 				</div>
 
+				{copyError && (
+					<p role='alert' className='px-5 py-3 text-sm text-destructive'>
+						{copyError}
+					</p>
+				)}
 				<div className='grid md:grid-cols-2'>
-					<Textarea
-						placeholder={`Например:\n.btn.btn-primary\n#sidebar .widget h3\nnav ul li a:hover\n\nМожно вставить и целый CSS с правилами`}
-						value={input}
-						onChange={e => setInput(e.target.value)}
-						rows={16}
-						spellCheck={false}
-						aria-label='Селекторы CSS'
-						className='min-h-[24rem] resize-none rounded-none border-0 px-5 py-6 font-mono text-base focus-visible:ring-0 md:border-r md:text-sm'
-					/>
-
-					<div className='min-h-[24rem] overflow-y-auto px-5 py-6 sm:px-6 md:max-h-[32rem]'>
+					<div className='min-w-0 md:border-r'>
+						<label
+							htmlFor='specificity-input'
+							className='block px-5 pt-4 text-sm font-medium'
+						>
+							Селекторы CSS
+						</label>
+						<p
+							id='specificity-hint'
+							className='px-5 pt-1 text-xs text-muted-foreground'
+						>
+							По одному на строку, через запятую или CSS с правилами. Вложенные
+							правила сначала разверните в полные селекторы.
+						</p>
+						<Textarea
+							id='specificity-input'
+							aria-describedby='specificity-hint'
+							placeholder={`Например:\n.btn.btn-primary\n#sidebar .widget h3\nnav ul li a:hover`}
+							value={input}
+							onChange={e => setInput(e.target.value)}
+							rows={5}
+							spellCheck={false}
+							aria-label='Селекторы CSS'
+							className='min-h-[9rem] resize-y rounded-none border-0 px-5 py-4 font-mono text-base focus-visible:ring-inset md:min-h-[24rem] md:text-sm'
+						/>
+					</div>
+					<div className='min-w-0 border-t px-5 py-4 md:min-h-[24rem] md:max-h-[32rem] md:overflow-y-auto md:border-t-0'>
+						<h2 className='text-sm font-medium'>Вес селекторов</h2>
+						<p className='mt-1 mb-4 text-xs text-muted-foreground'>
+							A-B-C: id · классы, атрибуты, псевдоклассы · теги, псевдоэлементы
+						</p>
+						{errors.length > 0 && (
+							<div
+								role='alert'
+								className='mb-4 space-y-2 text-sm text-destructive'
+							>
+								{errors.map(({ selector, error }) => (
+									<p key={selector}>
+										<code className='break-all'>{selector}</code>: {error}
+									</p>
+								))}
+							</div>
+						)}
 						{results.length === 0 ? (
-							<div className='flex flex-col items-center gap-3 py-16 text-center text-sm text-muted-foreground'>
+							<div className='flex flex-col items-center gap-3 py-4 text-center md:py-12 text-sm text-muted-foreground'>
 								<p>
-									Вставьте селекторы слева по одному на строку или кусок CSS
-									целиком, вес посчитается сам
+									{input.trim()
+										? 'Нет селекторов для расчёта. Проверьте ввод или загрузите пример.'
+										: 'Введите селекторы в поле ввода. Вес появится автоматически.'}
 								</p>
 								<button
 									type='button'
@@ -211,7 +264,10 @@ div.container > p::first-line
 														<span
 															key={i}
 															title={`${part.text}: ${part.specificity.join('-')}`}
-															className={cn('font-mono', zero && 'opacity-50')}
+															className={cn(
+																'min-w-0 break-all font-mono',
+																zero && 'opacity-50'
+															)}
 														>
 															{part.text}
 															{(zero || part.text.includes('(')) && (
@@ -224,8 +280,8 @@ div.container > p::first-line
 													)
 												})}
 												{isMax && (
-													<span className='ml-auto shrink-0 font-medium text-foreground'>
-														самый тяжёлый
+													<span className='font-medium text-foreground'>
+														наибольший вес
 													</span>
 												)}
 											</div>
@@ -245,15 +301,18 @@ div.container > p::first-line
 					Как считается вес селектора
 				</h2>
 				<p className='mt-3 leading-relaxed'>
-					Когда на один элемент претендуют несколько правил, побеждает не то,
-					что ниже в файле, а то, у которого больше вес. Порядок в файле
-					вступает в силу только при равном весе.
+					Специфичность помогает сравнить правила для одного элемента и
+					свойства. Сначала браузер учитывает источник стилей, !important и слои
+					каскада. Вес селектора сравнивается только внутри одного уровня
+					каскада. При равном весе учитываются близость области @scope и порядок
+					правил.
 				</p>
 				<p className='mt-3 leading-relaxed'>
 					Вес записывают тройкой A-B-C и сравнивают слева направо. Любой
 					селектор с одним id перебьёт селектор хоть с сотней классов: разряды
-					не переполняются. Инлайн-стиль в атрибуте style стоит выше любого
-					селектора, а !important выше инлайн-стиля.
+					не переполняются. Обычный инлайн-стиль в атрибуте style имеет
+					приоритет над обычными правилами автора. Объявление с !important может
+					его перекрыть, но вес самого селектора при этом не меняется.
 				</p>
 
 				<div className='mt-4 overflow-x-auto'>
@@ -267,15 +326,9 @@ div.container > p::first-line
 						<tbody>
 							{[
 								['1-0-0', 'Идентификатор (#main)'],
-								[
-									'0-1-0',
-									'Класс, атрибут, псевдокласс (.btn, [type], :hover)'
-								],
+								['0-1-0', 'Класс, атрибут, псевдокласс (.btn, [type], :hover)'],
 								['0-0-1', 'Тег и псевдоэлемент (div, ::before)'],
-								[
-									'0-0-0',
-									'Звёздочка * и :where() ничего не добавляют'
-								],
+								['0-0-0', 'Звёздочка * и :where() ничего не добавляют'],
 								[
 									'по аргументу',
 									':is(), :not(), :has(): вес самого тяжёлого селектора в скобках'
@@ -298,40 +351,28 @@ div.container > p::first-line
 					Почему не применяются стили
 				</h2>
 				<p className='mt-3 leading-relaxed'>
-					Чаще всего виновата специфичность: где-то лежит более
-					тяжёлый селектор, и он перебивает ваш, даже если ваш написан ниже.
-					Вставьте оба в калькулятор и сравните вес. Если веса равны, а стиль
-					всё равно не виден, ищите опечатку в имени класса, чужой{' '}
-					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
-						!important
-					</code>{' '}
-					или свойство, которое просто не наследуется. Та же история с
-					адаптивным размером шрифта из{' '}
+					Вставьте конфликтующие селекторы и сравните вес. Затем откройте
+					DevTools браузера и проверьте, совпадает ли селектор с элементом,
+					какое объявление перекрывает ваше и в каком слое оно находится.
+					Калькулятор считает вес, но не видит HTML, слои, инлайн-стили и
+					значения свойств. Для размеров из{' '}
 					<Link
 						href='/tools/css-clamp-calculator'
 						className='cursor-pointer font-medium text-primary hover:underline'
 					>
 						калькулятора clamp()
-					</Link>
-					: если он не откликается на ширину экрана, чаще всего дело не в
-					формуле, а в более тяжёлом селекторе.
+					</Link>{' '}
+					это тоже полезно проверить.
 				</p>
 				<p className='mt-3 leading-relaxed'>
-					Перебивать чужой стиль лучше аккуратно: добавьте класс родителя или
-					продублируйте свой класс:{' '}
+					Если код ваш, попробуйте снизить вес исходного правила или изменить
+					порядок слоёв каскада. Для локального переопределения можно добавить
+					класс родителя. Повтор класса{' '}
 					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
 						.btn.btn
 					</code>{' '}
-					вполне легальный приём, вес растёт, разметка не меняется.{' '}
-					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
-						!important
-					</code>{' '}
-					оставьте на крайний случай: перебить его потом можно будет только
-					другим{' '}
-					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
-						!important
-					</code>
-					, и так рождается война, из которой нет выхода.
+					тоже увеличит вес без изменения HTML. Добавляйте !important только
+					тогда, когда понимаете, какое объявление нужно перекрыть.
 				</p>
 				<p className='mt-3 leading-relaxed'>
 					Когда конфликт разобран и лишние переопределения убраны, готовый CSS

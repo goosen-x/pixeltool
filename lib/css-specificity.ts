@@ -81,13 +81,66 @@ export function splitTopLevel(source: string, separator = ','): string[] {
 	return out.map(s => s.trim()).filter(Boolean)
 }
 
+/** Читает CSS-экранирование, включая до шести hex-цифр и пробел после них. */
+function readEscape(s: string, start: number): number {
+	let i = start + 1
+	if (/[0-9a-f]/i.test(s[i] ?? '') && i < s.length) {
+		const end = i + 6
+		while (i < s.length && i < end && /[0-9a-f]/i.test(s[i])) i++
+		if (s[i] === '\r' && s[i + 1] === '\n') return i + 2
+		if (/[\t\n\f\r ]/.test(s[i] ?? '')) i++
+		return i
+	}
+	return Math.min(i + 1, s.length)
+}
+
+/** Проверяет частые ошибки ввода, не заменяя полноценный CSS-валидатор. */
+export function getSelectorError(selector: string): string | null {
+	const stack: string[] = []
+	let quote = ''
+	for (let i = 0; i < selector.length; i++) {
+		const ch = selector[i]
+		if (ch === '\\') {
+			i = readEscape(selector, i) - 1
+			continue
+		}
+		if (quote) {
+			if (ch === quote) quote = ''
+			continue
+		}
+		if (ch === '"' || ch === "'") {
+			quote = ch
+			continue
+		}
+		if (ch === '(' || ch === '[') stack.push(ch)
+		else if (ch === ')' || ch === ']') {
+			if (stack.pop() !== (ch === ')' ? '(' : '[')) {
+				return 'Проверьте парные скобки в селекторе.'
+			}
+		} else if (!stack.includes('[')) {
+			if (ch === '&')
+				return 'Для & нужен родительский селектор. Вставьте полный селектор без вложенности.'
+			if ('>+~'.includes(ch) && !selector.slice(i + 1).trim())
+				return 'После комбинатора нужен селектор.'
+			if ('{};!'.includes(ch))
+				return 'Введите селектор или CSS-правило целиком, например .btn { color: red; }.'
+			if ((ch === '.' || ch === '#') && readIdent(selector, i + 1) === i + 1) {
+				return 'После точки или # должно быть имя класса или id.'
+			}
+		}
+	}
+	if (quote) return 'Закройте кавычки в селекторе.'
+	if (stack.length) return 'Закройте скобки в селекторе.'
+	return null
+}
+
 /** Читает идентификатор с учётом экранирования (.sm\:p-4, .w-1\/2). */
 function readIdent(s: string, start: number): number {
 	let i = start
 	while (i < s.length) {
 		const ch = s[i]
 		if (ch === '\\') {
-			i += 2
+			i = readEscape(s, i)
 			continue
 		}
 		if (/[\w-]/.test(ch) || ch.charCodeAt(0) > 127) {
@@ -244,7 +297,7 @@ function complexSpecificity(selector: string): {
 
 /** Вес одного селектора (без запятых верхнего уровня). */
 export function calculateSpecificity(selector: string): SpecificityResult {
-	const clean = selector.replace(/\s+/g, ' ').trim()
+	const clean = selector.trim()
 	const { specificity, parts } = complexSpecificity(clean)
 	return {
 		selector: clean,
@@ -256,7 +309,8 @@ export function calculateSpecificity(selector: string): SpecificityResult {
 
 // Внутри этих at-правил лежат обычные правила, остальные (@font-face,
 // @keyframes, @page) пропускаем целиком
-const NESTING_AT_RULES = /^@(media|supports|layer|container|document|scope|-moz-document)\b/i
+const NESTING_AT_RULES =
+	/^@(media|supports|layer|container|document|scope|-moz-document)\b/i
 
 /**
  * Достаёт селекторы из ввода: либо список по одному на строку, либо
@@ -264,11 +318,32 @@ const NESTING_AT_RULES = /^@(media|supports|layer|container|document|scope|-moz-
  * у каждого из них свой вес.
  */
 export function extractSelectors(source: string): string[] {
-	const text = source.replace(/\/\*[\s\S]*?(\*\/|$)/g, ' ')
+	let text = ''
+	let quote = ''
+	for (let i = 0; i < source.length; i++) {
+		const ch = source[i]
+		if (ch === '\\') {
+			const end = readEscape(source, i)
+			text += source.slice(i, end)
+			i = end - 1
+			continue
+		}
+		if (quote) {
+			if (ch === quote) quote = ''
+		} else if (ch === '"' || ch === "'") quote = ch
+		else if (ch === '/' && source[i + 1] === '*') {
+			const end = source.indexOf('*/', i + 2)
+			if (end === -1) break
+			text += ' '
+			i = end + 1
+			continue
+		}
+		text += ch
+	}
 	const selectors: string[] = []
 	const addList = (list: string) => {
 		for (const sel of splitTopLevel(list)) {
-			if (!sel.startsWith('@')) selectors.push(sel.replace(/\s+/g, ' '))
+			if (!sel.startsWith('@')) selectors.push(sel)
 		}
 	}
 
