@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Check, Copy, RefreshCw, Star, X } from 'lucide-react'
 import {
 	toolBar,
-	toolFooterBar,
 	toolIconButton,
 	toolPill,
 	toolToggleOption,
@@ -16,6 +15,8 @@ import { cn } from '@/lib/utils'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import {
+	cleanName,
+	cleanSurname,
 	effectiveLang,
 	generateNicknames,
 	PLATFORM_RULES,
@@ -47,7 +48,9 @@ function readFavorites(): string[] {
 		const raw = localStorage.getItem(FAVORITES_KEY)
 		const parsed: unknown = raw ? JSON.parse(raw) : []
 		return Array.isArray(parsed)
-			? parsed.filter((x): x is string => typeof x === 'string').slice(0, MAX_FAVORITES)
+			? parsed
+					.filter((x): x is string => typeof x === 'string')
+					.slice(0, MAX_FAVORITES)
 			: []
 	} catch {
 		return []
@@ -74,18 +77,31 @@ export default function NicknameGeneratorPage() {
 	const [copied, setCopied] = useState<string | null>(null)
 	const [favorites, setFavorites] = useState<string[]>([])
 	const [favCopied, setFavCopied] = useState(false)
+	const [copyError, setCopyError] = useState('')
 
 	const isRp = style === 'rp'
 	const langLocked = platform !== 'any' && !isRp
 	const shownLang = effectiveLang(lang, platform, style)
+	const usedName = cleanName(name, isRp ? 'en' : shownLang)
+	const usedSurname = isRp ? cleanSurname(name) : ''
+	const invalidName = Boolean(name.trim()) && !usedName
 
 	// Случайность только на клиенте: при генерации на сервере ники
 	// разошлись бы с гидратацией.
 	const regenerate = useCallback(() => {
 		setNicks(
-			generateNicknames({ style, lang, platform, name, digits, count: COUNT })
+			invalidName
+				? []
+				: generateNicknames({
+						style,
+						lang,
+						platform,
+						name,
+						digits,
+						count: COUNT
+					})
 		)
-	}, [style, lang, platform, name, digits])
+	}, [style, lang, platform, name, digits, invalidName])
 
 	useEffect(() => {
 		regenerate()
@@ -97,11 +113,14 @@ export default function NicknameGeneratorPage() {
 
 	const copy = async (nick: string) => {
 		try {
+			setCopyError('')
 			await navigator.clipboard.writeText(nick)
 			setCopied(nick)
 			setTimeout(() => setCopied(c => (c === nick ? null : c)), 1500)
 		} catch {
-			// без доступа к буферу ник всё равно виден и выделяется руками
+			setCopyError(
+				'Не удалось скопировать. Выделите ник и скопируйте его вручную.'
+			)
 		}
 	}
 
@@ -117,11 +136,14 @@ export default function NicknameGeneratorPage() {
 
 	const copyFavorites = async () => {
 		try {
+			setCopyError('')
 			await navigator.clipboard.writeText(favorites.join('\n'))
 			setFavCopied(true)
 			setTimeout(() => setFavCopied(false), 2000)
 		} catch {
-			// см. copy()
+			setCopyError(
+				'Не удалось скопировать избранное. Попробуйте разрешить доступ к буферу обмена в браузере.'
+			)
 		}
 	}
 
@@ -145,11 +167,13 @@ export default function NicknameGeneratorPage() {
 						))}
 					</div>
 					<div
-						className={cn(toolToggleTrack, 'sm:ml-auto', langLocked && 'opacity-60')}
+						className={cn(
+							toolToggleTrack,
+							'sm:ml-auto',
+							langLocked && 'opacity-60'
+						)}
 						title={
-							langLocked
-								? `${rule.label} принимает только латиницу`
-								: undefined
+							langLocked ? `${rule.label} принимает только латиницу` : undefined
 						}
 					>
 						{(
@@ -175,6 +199,40 @@ export default function NicknameGeneratorPage() {
 					</div>
 				</div>
 
+				<div className='flex flex-wrap items-center gap-2 border-b px-5 py-3 sm:px-6'>
+					<span className='text-sm text-muted-foreground'>Платформа</span>
+					{PLATFORMS.map(p => (
+						<button
+							key={p}
+							type='button'
+							onClick={() => setPlatform(p)}
+							aria-pressed={platform === p}
+							className={toolPill(platform === p)}
+						>
+							{PLATFORM_RULES[p].label}
+						</button>
+					))}
+					<button
+						type='button'
+						onClick={() => setDigits(d => !d)}
+						aria-pressed={digits}
+						disabled={isRp}
+						className={cn(
+							toolPill(digits && style !== 'rp'),
+							isRp && 'cursor-not-allowed opacity-60'
+						)}
+					>
+						С цифрами
+					</button>
+				</div>
+				<p className='border-t bg-muted/30 px-5 py-3 text-sm text-muted-foreground sm:px-6'>
+					{isRp
+						? 'РП-ник собирается как Имя_Фамилия латиницей и без цифр: такой формат обычно требуют RP-серверы. Имя и фамилию можно вписать через пробел. '
+						: ''}
+					{platform === 'any'
+						? 'Длина от 3 до 24 символов. Занятость ника проверяйте в игре или соцсети.'
+						: `${rule.label}: от ${rule.min} до ${rule.max} символов, ${rule.chars}. Занятость ника проверяйте в приложении.`}
+				</p>
 				<div className='border-b px-5 py-4 sm:px-6'>
 					<label className='block max-w-sm'>
 						<span className='mb-1.5 block text-sm text-muted-foreground'>
@@ -186,15 +244,45 @@ export default function NicknameGeneratorPage() {
 							type='text'
 							value={name}
 							onChange={event => setName(event.target.value)}
-							placeholder={isRp ? 'Например, Дима или Маша Петрова' : 'Например, Дима или Kira'}
+							placeholder={
+								isRp
+									? 'Например, Дима или Маша Петрова'
+									: 'Например, Дима или Kira'
+							}
 							maxLength={40}
+							aria-invalid={invalidName}
+							aria-describedby='nickname-name-hint'
 							aria-label='Своё имя или слово'
 							className={inputClass}
 						/>
 					</label>
+					<p
+						id='nickname-name-hint'
+						className='mt-2 text-sm text-muted-foreground'
+						role='status'
+					>
+						{invalidName
+							? 'Введите имя или слово буквами. Для латинского ника подойдут латиница и кириллица.'
+							: usedName
+								? `В ник попадёт: ${[usedName, usedSurname].filter(Boolean).join('_')}. Берём только буквы, до 12 в каждом слове${isRp ? '.' : ', и только первое слово.'}`
+								: 'Оставьте поле пустым, чтобы получить случайные ники.'}
+					</p>
 				</div>
 
 				<div className='px-5 py-6 sm:px-6'>
+					<div className='mb-4 flex flex-wrap items-center justify-between gap-3'>
+						<Button
+							disabled={invalidName}
+							onClick={regenerate}
+							className='cursor-pointer'
+						>
+							<RefreshCw className='mr-2 h-4 w-4' />
+							Ещё варианты
+						</Button>
+						<span className='text-sm text-muted-foreground'>
+							Нажмите на ник, чтобы скопировать
+						</span>
+					</div>
 					{nicks.length > 0 ? (
 						<ul className='grid gap-2 sm:grid-cols-2'>
 							{nicks.map(nick => {
@@ -216,7 +304,7 @@ export default function NicknameGeneratorPage() {
 											{copied === nick ? (
 												<Check className='ml-auto h-4 w-4 shrink-0 text-green-600 dark:text-green-400' />
 											) : (
-												<Copy className='ml-auto h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100' />
+												<Copy className='ml-auto h-4 w-4 shrink-0 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100' />
 											)}
 										</button>
 										<button
@@ -224,6 +312,7 @@ export default function NicknameGeneratorPage() {
 											onClick={() => toggleFavorite(nick)}
 											aria-pressed={fav}
 											title={fav ? 'Убрать из избранного' : 'В избранное'}
+											aria-label={`${fav ? 'Убрать' : 'Сохранить'} ${nick} ${fav ? 'из избранного' : 'в избранное'}`}
 											className='cursor-pointer rounded-r-lg px-3 py-2.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 										>
 											<Star
@@ -239,22 +328,29 @@ export default function NicknameGeneratorPage() {
 						</ul>
 					) : (
 						<p className='py-10 text-center text-sm text-muted-foreground'>
-							{name.trim()
-								? `Под правила ${rule.label} с этим именем не подобрать вариантов: попробуйте имя короче`
-								: 'Подбираем ники…'}
+							{invalidName
+								? 'Исправьте имя в поле выше или очистите его.'
+								: name.trim()
+									? `Под правила ${rule.label} с этим именем не подобрать вариантов: попробуйте имя короче`
+									: 'Подбираем ники…'}
 						</p>
 					)}
-
-					<div className='mt-6 flex flex-wrap items-center justify-center gap-3'>
-						<Button onClick={regenerate} className='cursor-pointer'>
-							<RefreshCw className='mr-2 h-4 w-4' />
-							Ещё варианты
-						</Button>
-						<span className='text-sm text-muted-foreground'>
-							Нажмите на ник, чтобы скопировать
-						</span>
-					</div>
+					{isRp && usedName && usedSurname && nicks.length === 1 && (
+						<p className='mt-3 text-sm text-muted-foreground'>
+							Имя и фамилия заданы, поэтому получился один ник. Оставьте только
+							имя, чтобы подобрать разные фамилии.
+						</p>
+					)}
 				</div>
+
+				<p role='status' className='px-5 text-sm text-muted-foreground sm:px-6'>
+					{copyError ||
+						(copied
+							? `Скопировано: ${copied}`
+							: favCopied
+								? 'Избранное скопировано'
+								: '')}
+				</p>
 
 				{favorites.length > 0 && (
 					<div className='border-t px-5 py-4 sm:px-6'>
@@ -304,43 +400,6 @@ export default function NicknameGeneratorPage() {
 						</div>
 					</div>
 				)}
-
-				<div className={toolFooterBar}>
-					<span className='text-sm text-muted-foreground'>Платформа</span>
-					<div className='flex flex-wrap gap-1.5'>
-						{PLATFORMS.map(p => (
-							<button
-								key={p}
-								type='button'
-								onClick={() => setPlatform(p)}
-								aria-pressed={platform === p}
-								className={toolPill(platform === p)}
-							>
-								{PLATFORM_RULES[p].label}
-							</button>
-						))}
-					</div>
-					<button
-						type='button'
-						onClick={() => setDigits(d => !d)}
-						aria-pressed={digits}
-						disabled={isRp}
-						className={cn(
-							toolPill(digits && style !== 'rp'),
-							isRp && 'cursor-not-allowed opacity-60'
-						)}
-					>
-						С цифрами
-					</button>
-				</div>
-				<p className='border-t bg-muted/30 px-5 py-3 text-sm text-muted-foreground sm:px-6'>
-					{isRp
-						? 'РП-ник собирается как Имя_Фамилия латиницей и без цифр: такой формат обычно требуют RP-серверы. Впишите имя и фамилию через пробел, и они встанут в ник целиком. '
-						: ''}
-					{platform === 'any'
-						? 'Длина от 3 до 24 символов.'
-						: `${rule.label}: от ${rule.min} до ${rule.max} символов, ${rule.chars}. Все варианты уже подогнаны под эти правила.`}
-				</p>
 			</Card>
 
 			<NicknameGeneratorSeo />
