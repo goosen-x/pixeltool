@@ -41,3 +41,26 @@ export function extractVideoId(input: string): string | null {
 
 	return null
 }
+
+/** 404 означает отсутствие размера; сбой сети или сервера можно повторить. */
+export async function fetchThumbnailBlob(
+	url: string,
+	signal: AbortSignal
+): Promise<{ status: 'ok'; blob: Blob } | { status: 'missing' | 'failed' }> {
+	const controller = new AbortController()
+	const abort = () => controller.abort()
+	if (signal.aborted) controller.abort()
+	signal.addEventListener('abort', abort, { once: true })
+	const timeout = setTimeout(abort, 15000)
+	try {
+		const response = await fetch(url, { signal: controller.signal })
+		if (response.status === 404) return { status: 'missing' }
+		if (!response.ok) return { status: 'failed' }
+		return { status: 'ok', blob: await response.blob() }
+	} catch {
+		return { status: 'failed' }
+	} finally {
+		clearTimeout(timeout)
+		signal.removeEventListener('abort', abort)
+	}
+}

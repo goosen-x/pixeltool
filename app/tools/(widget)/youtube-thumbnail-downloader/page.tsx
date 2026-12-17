@@ -11,7 +11,7 @@ import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { YoutubeThumbnailSeo } from './YoutubeThumbnailSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
-import { extractVideoId } from './youtube'
+import { extractVideoId, fetchThumbnailBlob } from './youtube'
 
 /**
  * Пять размеров, которые YouTube отдаёт по фиксированным адресам, от
@@ -82,11 +82,11 @@ const buildThumbnails = (videoId: string): Thumbnail[] => [
 ]
 
 const readSize = (objectUrl: string) =>
-	new Promise<{ width: number; height: number }>(resolve => {
+	new Promise<{ width: number; height: number }>((resolve, reject) => {
 		const img = new window.Image()
 		img.onload = () =>
 			resolve({ width: img.naturalWidth, height: img.naturalHeight })
-		img.onerror = () => resolve({ width: 0, height: 0 })
+		img.onerror = () => reject(new Error('Не удалось прочитать изображение'))
 		img.src = objectUrl
 	})
 
@@ -106,6 +106,8 @@ export default function YouTubeThumbnailPage() {
 	const [url, setUrl] = useState('')
 	const [copiedUrl, setCopiedUrl] = useState<string | null>(null)
 	const [probes, setProbes] = useState<Record<string, Probe>>({})
+	const [attempt, setAttempt] = useState(0)
+	const [copyError, setCopyError] = useState('')
 
 	const videoId = extractVideoId(url) ?? ''
 	const error =
@@ -135,21 +137,19 @@ export default function YouTubeThumbnailPage() {
 		thumbnails.forEach(async thumbnail => {
 			let probe: Probe
 			try {
-				const response = await fetch(thumbnail.url, {
-					signal: controller.signal
-				})
-				if (!response.ok) {
-					probe = { status: 'missing' }
+				const result = await fetchThumbnailBlob(
+					thumbnail.url,
+					controller.signal
+				)
+				if (controller.signal.aborted) return
+				if (result.status !== 'ok') {
+					probe = result
 				} else {
-					const blob = await response.blob()
-					const objectUrl = URL.createObjectURL(blob)
+					const objectUrl = URL.createObjectURL(result.blob)
 					objectUrls.push(objectUrl)
-					probe = {
-						status: 'ok',
-						blob,
-						objectUrl,
-						...(await readSize(objectUrl))
-					}
+					const size = await readSize(objectUrl)
+					if (!size.width || !size.height) throw new Error('Пустое изображение')
+					probe = { status: 'ok', blob: result.blob, objectUrl, ...size }
 				}
 			} catch {
 				if (controller.signal.aborted) return
@@ -163,14 +163,24 @@ export default function YouTubeThumbnailPage() {
 			controller.abort()
 			objectUrls.forEach(objectUrl => URL.revokeObjectURL(objectUrl))
 		}
-	}, [thumbnails])
+	}, [thumbnails, attempt])
 
-	const handleUrlChange = (value: string) => setUrl(value)
+	const handleUrlChange = (value: string) => {
+		setUrl(value)
+		setCopyError('')
+	}
 
 	const copyToClipboard = async (text: string) => {
-		await navigator.clipboard.writeText(text)
-		setCopiedUrl(text)
-		setTimeout(() => setCopiedUrl(null), 2000)
+		try {
+			await navigator.clipboard.writeText(text)
+			setCopyError('')
+			setCopiedUrl(text)
+			setTimeout(() => setCopiedUrl(null), 2000)
+		} catch {
+			setCopyError(
+				'Не удалось скопировать. Проверьте разрешение на доступ к буферу обмена в браузере.'
+			)
+		}
 	}
 
 	const covers = thumbnails.filter(t => !t.frame)
@@ -182,9 +192,11 @@ export default function YouTubeThumbnailPage() {
 	const missingCovers = covers.filter(t => probes[t.key]?.status === 'missing')
 	const videoNotFound =
 		covers.length > 0 && missingCovers.length === covers.length
+	const failed = thumbnails.some(t => probes[t.key]?.status === 'failed')
 	const allFailed =
-		thumbnails.length > 0 &&
-		thumbnails.every(t => probes[t.key]?.status === 'failed')
+		covers.length > 0 &&
+		covers.every(t => ['failed', 'missing'].includes(probes[t.key]?.status)) &&
+		covers.some(t => probes[t.key]?.status === 'failed')
 
 	// Самая крупная обложка, которая реально есть: её и предлагаем скачать
 	// одной кнопкой, чтобы не разбираться в восьми карточках.
@@ -212,6 +224,10 @@ export default function YouTubeThumbnailPage() {
 						placeholder='Ссылка на видео или его id'
 						spellCheck={false}
 						aria-label='Ссылка на видео YouTube'
+						aria-invalid={Boolean(error)}
+						aria-describedby={error ? 'youtube-input-error' : undefined}
+						autoCapitalize='none'
+						autoCorrect='off'
 						className='min-w-0 flex-1 basis-full rounded-md border bg-background px-2 py-1 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-w-[20rem] sm:basis-auto'
 					/>
 
@@ -268,8 +284,8 @@ export default function YouTubeThumbnailPage() {
 						</p>
 						<p className='mx-auto mt-2 max-w-md text-sm text-muted-foreground'>
 							{allFailed
-								? 'Картинки не загрузились. Проверьте интернет или отключите блокировщик рекламы для этой страницы и попробуйте ещё раз.'
-								: 'Такого видео нет на YouTube: в ссылке опечатка, или ролик удалили. Скопируйте ссылку заново.'}
+								? 'Картинки не загрузились. Проверьте соединение и доступ к YouTube, затем повторите загрузку.'
+								: 'YouTube не отдал обложки по этой ссылке. Проверьте id: ролик может быть удалён или недоступен.'}
 						</p>
 					</div>
 				) : videoId ? (
@@ -286,7 +302,7 @@ export default function YouTubeThumbnailPage() {
 													src={ready.objectUrl}
 													alt={`Обложка видео: ${thumbnail.label}`}
 													fill
-													className='object-cover'
+													className='object-contain'
 													unoptimized
 												/>
 											) : (
@@ -327,7 +343,7 @@ export default function YouTubeThumbnailPage() {
 											)}
 										</div>
 
-										<p className='mt-2 flex items-center justify-between gap-2 px-1 text-sm'>
+										<p className='mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-sm'>
 											<span>{thumbnail.label}</span>
 											<span className='shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground'>
 												{sizeOf(thumbnail)}
@@ -344,13 +360,17 @@ export default function YouTubeThumbnailPage() {
 								{missingCovers
 									.map(t => `${t.label.toLowerCase()} ${sizeOf(t)}`)
 									.join(', ')}
-								. Обычно так бывает, если видео загружено в качестве ниже 720p.
+								. Доступные размеры зависят от исходной обложки и самого видео.
 							</p>
 						)}
 					</div>
 				) : (
 					<div className='px-5 py-12 text-center sm:px-6'>
-						<p className='text-sm text-muted-foreground'>
+						<p
+							id='youtube-input-error'
+							role={error ? 'alert' : undefined}
+							className='text-sm text-muted-foreground'
+						>
 							{error || 'Вставьте ссылку, и обложки появятся здесь'}
 						</p>
 						<div className='mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground'>
@@ -367,6 +387,27 @@ export default function YouTubeThumbnailPage() {
 							))}
 						</div>
 					</div>
+				)}
+				{failed && !loading && (
+					<div className='border-t px-5 py-4 sm:px-6' role='status'>
+						{!allFailed && (
+							<p className='mb-3 text-sm text-muted-foreground'>
+								Часть картинок не загрузилась. Можно повторить запрос.
+							</p>
+						)}
+						<Button
+							variant='outline'
+							onClick={() => setAttempt(value => value + 1)}
+							className='cursor-pointer'
+						>
+							Повторить загрузку
+						</Button>
+					</div>
+				)}
+				{copyError && (
+					<p role='alert' className='px-5 py-3 text-sm text-destructive'>
+						{copyError}
+					</p>
 				)}
 			</Card>
 
