@@ -4,6 +4,7 @@ import {
 	EXPANSION_GAP,
 	layoutLaminate,
 	MIN_PIECE,
+	validateLaminate,
 	type LaminateInput
 } from '@/lib/laminate'
 
@@ -106,4 +107,92 @@ describe('плинтус', () => {
 		expect(r.plinthPieces).toBeGreaterThanOrEqual(Math.ceil(13.2 / 2.5))
 		expect(r.plinthPieces).toBeLessThanOrEqual(Math.ceil(13.2 / 2.5) + 2)
 	})
+})
+
+describe('проверка ввода', () => {
+	it.each([
+		{ roomLength: NaN },
+		{ roomWidth: Infinity },
+		{ roomLength: 0.01 },
+		{ roomWidth: 51 },
+		{ boardLength: 1.38 },
+		{ boardWidth: 0.193 },
+		{ boardsPerPack: 0.2 },
+		{ boardsPerPack: 8.5 },
+		{ boardsPerPack: 0 },
+		{ doorWidth: -1 },
+		{ doorWidth: 4 },
+		{ roomLength: 50, roomWidth: 50, boardLength: 100, boardWidth: 50 }
+	])('отклоняет ошибочные значения %o до расчёта', patch => {
+		expect(validateLaminate({ ...room, ...patch })).toBeTypeOf('string')
+		expect(() => calculateLaminate({ ...room, ...patch })).toThrow(RangeError)
+	})
+
+	it('принимает нулевую ширину двери', () => {
+		expect(validateLaminate({ ...room, doorWidth: 0 })).toBeNull()
+		expect(calculateLaminate({ ...room, doorWidth: 0 }).plinthLength).toBe(14)
+	})
+})
+
+describe('ограничения раскладки и торцевые замки', () => {
+	it('не использует обрезок с замком для начала ряда в конце ряда', () => {
+		const r = calculateLaminate({
+			...room,
+			roomLength: 4.5,
+			roomWidth: 0.68,
+			boardLength: 1215,
+			boardWidth: 165,
+			doorWidth: 0
+		})
+		// Четыре ряда: по три целых доски и по одной на подрезку.
+		// Хвост 380 мм после конца первого ряда идёт в начало второго.
+		// Остаток 760 мм после конца второго тоже годится только в начало,
+		// им нельзя закрыть конец четвёртого ряда (455 мм).
+		expect(r.rows).toHaveLength(4)
+		expect(r.boards).toBe(16)
+	})
+
+	it('сообщает, если 30 см между стыками обеспечить не удалось', () => {
+		expect(() =>
+			layoutLaminate({ ...room, roomLength: 1, boardLength: 600 })
+		).toThrow('Не удалось подобрать раскладку')
+	})
+
+	it.each([
+		[4, 3, 1380, 193, 48, 6],
+		[5, 4, 1380, 193, 77, 10],
+		[3, 2, 1200, 200, 25, 4],
+		[1, 1, 1380, 193, 6, 1],
+		[4.5, 3.2, 1215, 165, 80, 10]
+	])(
+		'проверенный пример %s × %s м, доска %s × %s мм',
+		(l, w, bl, bw, boards, packs) => {
+			const r = calculateLaminate({
+				...room,
+				roomLength: l,
+				roomWidth: w,
+				boardLength: bl,
+				boardWidth: bw
+			})
+			expect(r.boards).toBe(boards)
+			expect(r.packs).toBe(packs)
+			expect(r.floorArea).toBeCloseTo(l * w)
+			expect(r.packArea).toBeCloseTo((bl * bw * 8) / 1e6)
+			expect((r.boards * bl * bw) / 1e6).toBeGreaterThanOrEqual(
+				(l - 0.02) * (w - 0.02)
+			)
+			for (let i = 0; i < r.rows.length; i++) {
+				const row = r.rows[i]
+				expect(row.pieces.reduce((sum, p) => sum + p.length, 0)).toBeCloseTo(
+					l - 0.02
+				)
+				for (const p of row.pieces)
+					expect(p.length).toBeGreaterThanOrEqual(0.3 - 1e-9)
+				if (i)
+					for (const p of row.pieces.slice(1))
+						for (const prev of r.rows[i - 1].pieces.slice(1))
+							expect(Math.abs(p.x - prev.x)).toBeGreaterThanOrEqual(0.3 - 1e-9)
+			}
+		}
+	)
 })
