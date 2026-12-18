@@ -101,8 +101,8 @@ export function GradientGuide() {
 				<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
 					conic-gradient
 				</code>{' '}
-				(по кругу). Градиенты векторные, поэтому они не грузятся отдельным
-				файлом, масштабируются без потерь и легко анимируются.
+				(по кругу). Градиент рисует браузер: отдельный файл не нужен, а при
+				изменении размера блока заливка остаётся чёткой.
 			</p>
 
 			<h2 className='mt-10 text-2xl font-bold tracking-tight'>
@@ -112,7 +112,10 @@ export function GradientGuide() {
 				<li>Выберите тип градиента: линейный, радиальный или конический.</li>
 				<li>Добавьте цветовые точки и задайте их позиции и направление.</li>
 				<li>Скопируйте готовый CSS или Tailwind-классы одной кнопкой.</li>
-				<li>Вставьте код в свойство background нужного элемента.</li>
+				<li>
+					Вставьте строку CSS в правило нужного элемента, а класс Tailwind в
+					className или class.
+				</li>
 			</ol>
 
 			<h2 className='mt-10 text-2xl font-bold tracking-tight'>
@@ -166,9 +169,8 @@ export function GradientGuide() {
 				Градиент или картинка
 			</h2>
 			<p className='mt-3 text-foreground leading-relaxed'>
-				CSS-градиент почти всегда лучше картинки-фона: меньше вес, нет лишнего
-				HTTP-запроса, масштабируется без потерь и умеет анимироваться. Подобрать
-				цвета для точек удобно в{' '}
+				Для плавной заливки достаточно CSS-градиента. Фотографию или текстуру он
+				не заменит. Подобрать цвета для точек удобно в{' '}
 				<Link
 					href='/tools/color-converter'
 					className='cursor-pointer font-medium text-primary hover:underline'

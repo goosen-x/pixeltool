@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useCopyToClipboard } from '@/lib/hooks'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { GradientGuide } from './GradientGuide'
@@ -34,8 +35,32 @@ const LINEAR_DIRECTIONS = [
 	'to bottom',
 	'to left',
 	'to top right',
-	'to bottom right'
+	'to bottom right',
+	'to top left',
+	'to bottom left'
 ] as const
+
+const TYPE_LABELS = {
+	linear: 'Линейный',
+	radial: 'Радиальный',
+	conic: 'Конический'
+}
+const DIRECTION_LABELS = {
+	'to top': 'Вверх',
+	'to right': 'Вправо',
+	'to bottom': 'Вниз',
+	'to left': 'Влево',
+	'to top right': 'Вверх вправо',
+	'to bottom right': 'Вниз вправо',
+	'to top left': 'Вверх влево',
+	'to bottom left': 'Вниз влево'
+}
+const SIZE_LABELS = {
+	'closest-side': 'До ближайшей стороны',
+	'closest-corner': 'До ближайшего угла',
+	'farthest-side': 'До дальней стороны',
+	'farthest-corner': 'До дальнего угла'
+}
 
 const RADIAL_SIZES = [
 	'closest-side',
@@ -141,22 +166,14 @@ export default function CSSGradientGeneratorPage() {
 		}
 	})
 
-	const [copiedCSS, setCopiedCSS] = useState(false)
-	const [copiedTailwind, setCopiedTailwind] = useState(false)
-
+	const { copyToClipboard, copiedItem } = useCopyToClipboard({
+		successMessage: 'Код скопирован',
+		errorMessage: 'Не удалось скопировать. Выделите код и скопируйте вручную.'
+	})
 	const tailwindClass = `bg-[${gradientCSS.replace(/\s+/g, '_')}]`
-
-	const copyCssCode = async () => {
-		await navigator.clipboard.writeText(`background: ${gradientCSS};`)
-		setCopiedCSS(true)
-		setTimeout(() => setCopiedCSS(false), 2000)
-	}
-
-	const copyTailwindCode = async () => {
-		await navigator.clipboard.writeText(tailwindClass)
-		setCopiedTailwind(true)
-		setTimeout(() => setCopiedTailwind(false), 2000)
-	}
+	const copyCssCode = () =>
+		copyToClipboard(`background: ${gradientCSS};`, 'css')
+	const copyTailwindCode = () => copyToClipboard(tailwindClass, 'tailwind')
 
 	/** Ползунок с подписью — тот же вид, что в генераторе теней. */
 	const sliderControl = (
@@ -197,7 +214,7 @@ export default function CSSGradientGeneratorPage() {
 								aria-pressed={settings.type === type}
 								className={toolPill(settings.type === type, 'font-mono')}
 							>
-								{type}
+								{TYPE_LABELS[type]}
 							</button>
 						))}
 						<button
@@ -205,9 +222,9 @@ export default function CSSGradientGeneratorPage() {
 							onClick={toggleRepeating}
 							aria-pressed={settings.repeating}
 							title='Повторять градиент до края элемента'
-							className={toolPill(settings.repeating, 'ml-3 font-mono')}
+							className={toolPill(settings.repeating, 'font-mono')}
 						>
-							repeating
+							Повторять
 						</button>
 					</div>
 
@@ -235,7 +252,18 @@ export default function CSSGradientGeneratorPage() {
 
 				{/* Сам градиент во всю ширину карточки: он и есть результат, рамка
 				    и отступы вокруг превью только уменьшали его. */}
-				<div className='h-64 w-full' style={{ background: gradientCSS }} />
+				<div className='bg-[conic-gradient(#e5e7eb_25%,#fff_0_50%,#e5e7eb_0_75%,#fff_0)] bg-size-[20px_20px]'>
+					<div
+						role='img'
+						aria-label='Предпросмотр градиента'
+						className='h-48 w-full sm:h-64'
+						style={{ background: gradientCSS }}
+					/>
+				</div>
+				<p className='border-t px-5 py-3 text-sm text-muted-foreground sm:px-6'>
+					Выберите цветовую точку, настройте цвет и позицию. Готовый код ниже.
+					Шахматный фон показывает прозрачность.
+				</p>
 
 				{/* Полоса цветовых точек. */}
 				<div className={toolFooterBar}>
@@ -299,7 +327,7 @@ export default function CSSGradientGeneratorPage() {
 				{selectedStop && (
 					<div className={toolFooterBar}>
 						<label className='flex items-center gap-2 text-sm text-muted-foreground'>
-							<span className='font-mono text-xs'>color</span>
+							<span className='font-mono text-xs'>Цвет</span>
 							<input
 								type='color'
 								value={selectedStop.color}
@@ -317,13 +345,13 @@ export default function CSSGradientGeneratorPage() {
 						</label>
 
 						{sliderControl(
-							'position',
+							'Позиция',
 							selectedStop.position,
 							value => updateSelectedStop({ position: value }),
 							{ min: 0, max: 100, suffix: '%' }
 						)}
 						{sliderControl(
-							'alpha',
+							'Непрозрачность',
 							selectedStop.opacity,
 							value => updateSelectedStop({ opacity: value }),
 							{ min: 0, max: 100, suffix: '%' }
@@ -347,11 +375,11 @@ export default function CSSGradientGeneratorPage() {
 											'font-mono text-xs'
 										)}
 									>
-										{direction}
+										{DIRECTION_LABELS[direction]}
 									</button>
 								))}
 							</div>
-							{sliderControl('angle', settings.linearAngle, updateLinearAngle, {
+							{sliderControl('Угол', settings.linearAngle, updateLinearAngle, {
 								min: 0,
 								max: 360,
 								suffix: '°',
@@ -380,12 +408,12 @@ export default function CSSGradientGeneratorPage() {
 											'font-mono'
 										)}
 									>
-										{shape}
+										{shape === 'circle' ? 'Круг' : 'Эллипс'}
 									</button>
 								))}
 							</div>
 							<label className='flex items-center gap-2 text-sm text-muted-foreground'>
-								<span className='font-mono text-xs'>size</span>
+								<span className='font-mono text-xs'>Размер</span>
 								<ToolSelect
 									value={settings.radialSize}
 									onChange={event =>
@@ -397,19 +425,19 @@ export default function CSSGradientGeneratorPage() {
 								>
 									{RADIAL_SIZES.map(size => (
 										<option key={size} value={size}>
-											{size}
+											{SIZE_LABELS[size]}
 										</option>
 									))}
 								</ToolSelect>
 							</label>
 							{sliderControl(
-								'x',
+								'Центр X',
 								settings.radialPositionX,
 								value => updateRadialPosition(value, settings.radialPositionY),
 								{ min: 0, max: 100, suffix: '%' }
 							)}
 							{sliderControl(
-								'y',
+								'Центр Y',
 								settings.radialPositionY,
 								value => updateRadialPosition(settings.radialPositionX, value),
 								{ min: 0, max: 100, suffix: '%' }
@@ -419,19 +447,19 @@ export default function CSSGradientGeneratorPage() {
 
 					{settings.type === 'conic' && (
 						<>
-							{sliderControl('angle', settings.conicAngle, updateConicAngle, {
+							{sliderControl('Угол', settings.conicAngle, updateConicAngle, {
 								min: 0,
 								max: 360,
 								suffix: '°'
 							})}
 							{sliderControl(
-								'x',
+								'Центр X',
 								settings.conicPositionX,
 								value => updateConicPosition(value, settings.conicPositionY),
 								{ min: 0, max: 100, suffix: '%' }
 							)}
 							{sliderControl(
-								'y',
+								'Центр Y',
 								settings.conicPositionY,
 								value => updateConicPosition(settings.conicPositionX, value),
 								{ min: 0, max: 100, suffix: '%' }
@@ -448,7 +476,7 @@ export default function CSSGradientGeneratorPage() {
 						100 && (
 						<p className='border-t px-5 py-3 text-sm text-muted-foreground sm:px-6'>
 							Повтор станет виден, когда последняя точка встанет раньше 100%:
-							выберите её и сдвиньте position, например, на 20%.
+							выберите её и задайте позицию, например, 20%.
 						</p>
 					)}
 
@@ -457,13 +485,13 @@ export default function CSSGradientGeneratorPage() {
 						{
 							title: 'CSS',
 							value: `background: ${gradientCSS};`,
-							copied: copiedCSS,
+							copied: copiedItem === 'css',
 							onCopy: copyCssCode
 						},
 						{
 							title: 'Tailwind',
 							value: tailwindClass,
-							copied: copiedTailwind,
+							copied: copiedItem === 'tailwind',
 							onCopy: copyTailwindCode
 						}
 					].map((pane, index) => (
@@ -481,7 +509,8 @@ export default function CSSGradientGeneratorPage() {
 									size='icon'
 									variant='ghost'
 									onClick={pane.onCopy}
-									title='Скопировать'
+									title={`Скопировать ${pane.title}`}
+									aria-label={`Скопировать ${pane.title}`}
 									className={toolIconButton}
 								>
 									{pane.copied ? (

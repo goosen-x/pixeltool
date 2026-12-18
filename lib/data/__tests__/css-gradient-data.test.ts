@@ -98,6 +98,21 @@ describe('generateGradientCSS', () => {
 })
 
 describe('suggestNewStop', () => {
+	it.each([
+		[100, 0, '#ff0000', 50],
+		[0, 100, '#0000ff', 50],
+		[25, 75, '#4000bf', 50],
+		[0, 0, '#800080', 0]
+	])('смешивает альфу %s/%s по формуле CSS', (left, right, color, opacity) => {
+		// Премультипликация: (C1 * a1 + C2 * a2) / (a1 + a2).
+		expect(
+			suggestNewStop([
+				stop('1', '#ff0000', 0, left),
+				stop('2', '#0000ff', 100, right)
+			])
+		).toEqual({ color, position: 50, opacity })
+	})
+
 	it('ставит точку в середину и смешивает соседние цвета', () => {
 		expect(
 			suggestNewStop([stop('1', '#000000', 0), stop('2', '#ffffff', 100)])
