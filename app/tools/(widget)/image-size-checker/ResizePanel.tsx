@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Download, Link2, Loader2, Unlink2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,9 +23,7 @@ const FORMAT_LABEL: Record<ResizeFormat, string> = {
 	'image/webp': 'WebP'
 }
 
-async function decode(
-	file: File
-): Promise<{
+async function decode(file: File): Promise<{
 	source: CanvasImageSource
 	width: number
 	height: number
@@ -46,7 +44,10 @@ async function decode(
 	const img = await new Promise<HTMLImageElement>((resolve, reject) => {
 		const el = new window.Image()
 		el.onload = () => resolve(el)
-		el.onerror = () => reject(new Error('decode'))
+		el.onerror = () => {
+			URL.revokeObjectURL(url)
+			reject(new Error('decode'))
+		}
 		el.src = url
 	})
 	return {
@@ -112,13 +113,90 @@ function parseSide(value: string): number {
 	return digits === '' ? NaN : Number(digits)
 }
 
+function ResizePreview({
+	src,
+	width,
+	height,
+	original
+}: {
+	src: string
+	width: number
+	height: number
+	original: { width: number; height: number }
+}) {
+	const canvas = useRef<HTMLCanvasElement>(null)
+	const [image, setImage] = useState<HTMLImageElement | null>(null)
+	const [failed, setFailed] = useState(false)
+
+	useEffect(() => {
+		const img = new Image()
+		img.onload = () => setImage(img)
+		img.onerror = () => setFailed(true)
+		img.src = src
+		return () => {
+			img.onload = img.onerror = null
+		}
+	}, [src])
+
+	// Ограничиваем только холст превью. При вводе 16000 × 16000
+	// не нужно выделять гигабайт памяти на каждое нажатие клавиши.
+	const scale = Math.min(1, 1200 / Math.max(width, height))
+	const previewWidth = Math.max(1, Math.round(width * scale))
+	const previewHeight = Math.max(1, Math.round(height * scale))
+	useEffect(() => {
+		if (!image || !canvas.current) return
+		const ctx = canvas.current.getContext('2d')
+		if (!ctx) return
+		ctx.clearRect(0, 0, previewWidth, previewHeight)
+		ctx.imageSmoothingQuality = 'high'
+		ctx.drawImage(image, 0, 0, previewWidth, previewHeight)
+	}, [image, previewWidth, previewHeight])
+
+	// При 50% превью занимает половину исходной ширины и высоты.
+	// Увеличенную картинку вписываем целиком, даже если пропорции сняты.
+	const widthPercent = 100 * Math.min(1, width / original.width)
+	const heightLimit = (12 * width) / Math.max(original.height, height)
+	return (
+		<figure className='space-y-2'>
+			<figcaption className='flex items-center justify-between gap-2 text-xs text-muted-foreground'>
+				Превью
+				<span className='font-mono text-foreground'>
+					{width} × {height} px
+				</span>
+			</figcaption>
+			<div className='flex h-52 items-center justify-center rounded-xl border bg-muted/40 p-2'>
+				{failed ? (
+					<span className='text-sm text-muted-foreground'>
+						Не удалось показать превью
+					</span>
+				) : (
+					<canvas
+						ref={canvas}
+						role='img'
+						aria-label={`Превью изображения ${width} × ${height}`}
+						width={previewWidth}
+						height={previewHeight}
+						className='min-h-[0.0625rem] min-w-[0.0625rem] bg-[conic-gradient(#ddd_25%,#fff_0_50%,#ddd_0_75%,#fff_0)] bg-size-[1rem_1rem] shadow-sm'
+						style={{
+							width: `min(${widthPercent}%, ${heightLimit}rem)`,
+							aspectRatio: `${width} / ${height}`
+						}}
+					/>
+				)}
+			</div>
+		</figure>
+	)
+}
+
 export function ResizePanel({
 	file,
+	src,
 	width: originalWidth,
 	height: originalHeight,
 	onCollapse
 }: {
 	file: File
+	src: string
 	/** Размеры с учётом поворота из EXIF, как их показывает карточка. */
 	width: number
 	height: number
@@ -163,6 +241,8 @@ export function ResizePanel({
 	}
 
 	const toggleRatio = () => {
+		setResult('')
+		setFailed('')
 		const next = !keepRatio
 		setKeepRatio(next)
 		// Включили связь — подгоняем высоту под ширину, иначе «замок» закрыт,
@@ -219,7 +299,7 @@ export function ResizePanel({
 						inputMode='numeric'
 						value={w}
 						onChange={e => changeSide('width', e.target.value)}
-						className='font-mono'
+						className='cursor-pointer font-mono'
 						aria-invalid={Boolean(error)}
 					/>
 				</label>
@@ -252,7 +332,7 @@ export function ResizePanel({
 						inputMode='numeric'
 						value={h}
 						onChange={e => changeSide('height', e.target.value)}
-						className='font-mono'
+						className='cursor-pointer font-mono'
 						aria-invalid={Boolean(error)}
 					/>
 				</label>
@@ -297,6 +377,15 @@ export function ResizePanel({
 						failed ||
 						'Больше исходного: картинка станет крупнее, но не чётче'}
 				</p>
+			)}
+
+			{!error && (
+				<ResizePreview
+					src={src}
+					width={width}
+					height={height}
+					original={original}
+				/>
 			)}
 
 			<Button

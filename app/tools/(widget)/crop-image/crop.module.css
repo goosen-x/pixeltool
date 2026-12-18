@@ -1,0 +1,73 @@
+.frame {
+	--rc-drag-handle-size: 0.875rem;
+	--rc-drag-handle-mobile-size: 1.5rem;
+	--rc-drag-bar-size: 0.875rem;
+	--rc-drag-handle-bg-colour: white;
+	cursor: crosshair;
+}
+
+.frame :global(.ReactCrop__crop-selection) {
+	container-type: size;
+	cursor: grab;
+}
+
+.frame :global(.ReactCrop__crop-selection):active {
+	cursor: grabbing;
+}
+
+/* Линии сетки пересекают края рамки и не должны перехватывать захват. */
+.frame :global(.ReactCrop__rule-of-thirds-vt),
+.frame :global(.ReactCrop__rule-of-thirds-hz) {
+	pointer-events: none;
+}
+
+.frame [data-ord='e'],
+.frame [data-ord='w'] {
+	cursor: ew-resize;
+}
+
+.frame [data-ord='n'],
+.frame [data-ord='s'] {
+	cursor: ns-resize;
+}
+
+.frame [data-ord='nw'],
+.frame [data-ord='se'] {
+	cursor: nwse-resize;
+}
+
+.frame [data-ord='ne'],
+.frame [data-ord='sw'] {
+	cursor: nesw-resize;
+}
+
+.frame :global(.ReactCrop__drag-handle) {
+	border-radius: 50%;
+	box-shadow:
+		0 0 0 0.0625rem rgb(0 0 0 / 35%),
+		0 0.125rem 0.375rem rgb(0 0 0 / 25%);
+}
+
+.frame :global(.ReactCrop__drag-handle):is(:hover, :focus-visible, :active) {
+	background: var(--rc-focus-color);
+	outline: 0.125rem solid white;
+}
+
+/* Захват шире видимой точки. У маленькой рамки оставляем середину для переноса. */
+.frame :global(.ReactCrop__drag-handle)::before {
+	content: '';
+	position: absolute;
+	inset: -0.375rem;
+}
+
+@container (width < 4rem) or (height < 4rem) {
+	.frame :global(.ReactCrop__drag-handle)::before {
+		inset: 0;
+	}
+
+	.frame :global(.ReactCrop__drag-elements) {
+		--rc-drag-handle-size: min(0.75rem, 35cqw, 35cqh);
+		--rc-drag-handle-mobile-size: min(1.25rem, 55cqw, 55cqh);
+		--rc-drag-bar-size: min(0.5rem, 35cqw, 35cqh);
+	}
+}

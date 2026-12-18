@@ -238,6 +238,52 @@ function CopyButton({
 	)
 }
 
+const decodeInBrowser = (
+	file: File
+): Promise<{ url: string; width: number; height: number }> =>
+	new Promise((resolve, reject) => {
+		const reader = new FileReader()
+		reader.onload = e => {
+			const url = e.target?.result as string
+			const img = new window.Image()
+			img.onload = () =>
+				resolve({ url, width: img.naturalWidth, height: img.naturalHeight })
+			img.onerror = () => reject(new Error('Failed to load image'))
+			img.src = url
+		}
+		reader.onerror = () => reject(new Error('Failed to read file'))
+		reader.readAsDataURL(file)
+	})
+
+// Сначала заголовок файла: из него размеры и DPI. Потом попытка открыть
+// картинку браузером ради превью и размеров с учётом поворота из EXIF.
+// Если браузер формат не знает (HEIC, TIFF), хватает заголовка.
+const processImage = async (file: File): Promise<ImageInfo> => {
+	let header: ImageHeader | null = null
+	try {
+		header = await readImageHeaderFromFile(file)
+	} catch {
+		header = null
+	}
+	const decoded = await decodeInBrowser(file).catch(() => null)
+	const width = decoded?.width || header?.width
+	const height = decoded?.height || header?.height
+	if (!width || !height) throw new Error('Не изображение')
+
+	return {
+		name: file.name,
+		url: decoded?.url ?? '',
+		width,
+		height,
+		fileSize: file.size,
+		fileSizeFormatted: formatBytesRu(file.size),
+		format: formatLabel(file.type, header, file.name),
+		dpi: header?.dpi,
+		lastModified: new Date(file.lastModified),
+		file
+	}
+}
+
 export default function ImageSizeCheckerPage() {
 	const widget = getWidgetById('image-size-checker')!
 	const [images, setImages] = useState<ImageInfo[]>([])
@@ -252,52 +298,6 @@ export default function ImageSizeCheckerPage() {
 	const { copyToClipboard, copiedItem } = useCopyToClipboard({
 		successMessage: 'Разрешение скопировано'
 	})
-
-	const decodeInBrowser = (
-		file: File
-	): Promise<{ url: string; width: number; height: number }> =>
-		new Promise((resolve, reject) => {
-			const reader = new FileReader()
-			reader.onload = e => {
-				const url = e.target?.result as string
-				const img = new window.Image()
-				img.onload = () =>
-					resolve({ url, width: img.naturalWidth, height: img.naturalHeight })
-				img.onerror = () => reject(new Error('Failed to load image'))
-				img.src = url
-			}
-			reader.onerror = () => reject(new Error('Failed to read file'))
-			reader.readAsDataURL(file)
-		})
-
-	// Сначала заголовок файла: из него размеры и DPI. Потом попытка открыть
-	// картинку браузером ради превью и размеров с учётом поворота из EXIF.
-	// Если браузер формат не знает (HEIC, TIFF), хватает заголовка.
-	const processImage = async (file: File): Promise<ImageInfo> => {
-		let header: ImageHeader | null = null
-		try {
-			header = await readImageHeaderFromFile(file)
-		} catch {
-			header = null
-		}
-		const decoded = await decodeInBrowser(file).catch(() => null)
-		const width = decoded?.width || header?.width
-		const height = decoded?.height || header?.height
-		if (!width || !height) throw new Error('Не изображение')
-
-		return {
-			name: file.name,
-			url: decoded?.url ?? '',
-			width,
-			height,
-			fileSize: file.size,
-			fileSizeFormatted: formatBytesRu(file.size),
-			format: formatLabel(file.type, header, file.name),
-			dpi: header?.dpi,
-			lastModified: new Date(file.lastModified),
-			file
-		}
-	}
 
 	const handleFiles = useCallback(async (files: FileList) => {
 		const fileList = Array.from(files)
@@ -576,6 +576,7 @@ export default function ImageSizeCheckerPage() {
 										<div className='border-t pt-4'>
 											<ResizePanel
 												file={images[0].file}
+												src={images[0].url}
 												width={images[0].width}
 												height={images[0].height}
 												onCollapse={() => togglePanel(0, 'resize')}
@@ -756,6 +757,7 @@ export default function ImageSizeCheckerPage() {
 																<div className='mx-auto max-w-md'>
 																	<ResizePanel
 																		file={image.file}
+																		src={image.url}
 																		width={image.width}
 																		height={image.height}
 																		onCollapse={() =>
