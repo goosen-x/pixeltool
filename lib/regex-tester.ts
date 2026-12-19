@@ -321,7 +321,8 @@ export function parseRegexLiteral(
 	const m = /^\/([\s\S]+)\/([a-z]*)$/.exec(input.trim())
 	if (!m) return null
 	const letters = m[2]
-	if (!/^[gimsuyxd]*$/.test(letters)) return null
+	if (!/^[gimsu]*$/.test(letters) || new Set(letters).size !== letters.length)
+		return null
 	return {
 		pattern: m[1],
 		flags: FLAG_ORDER.filter(f => letters.includes(f))
@@ -514,14 +515,15 @@ export const REGEX_TEMPLATES: RegexTemplate[] = [
 	{
 		name: 'Телефон (RU)',
 		pattern:
-			'^(?:\\+7|8)[\\s-]?\\(?\\d{3}\\)?[\\s-]?\\d{3}[\\s-]?\\d{2}[\\s-]?\\d{2}$',
+			'^(?:\\+7|8)[ \\t-]?(?:\\(\\d{3}\\)|\\d{3})[ \\t-]?\\d{3}[ \\t-]?\\d{2}[ \\t-]?\\d{2}$',
 		description: 'Российский номер: +7 или 8, со скобками, пробелами или без',
 		example: '+7 (999) 123-45-67\n89991234567'
 	},
 	{
 		name: 'Дата ДД.ММ.ГГГГ',
 		pattern: '^(0[1-9]|[12]\\d|3[01])\\.(0[1-9]|1[0-2])\\.\\d{4}$',
-		description: 'Дата через точку, день и месяц двумя цифрами',
+		description:
+			'Формат ДД.ММ.ГГГГ; существование даты, например 31.02, не проверяется',
 		example: '31.12.2026\n01.06.2027'
 	},
 	{

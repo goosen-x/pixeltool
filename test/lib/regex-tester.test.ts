@@ -144,6 +144,13 @@ describe('подсказки', () => {
 })
 
 describe('вставка выражения со слэшами', () => {
+	it.each(['/a/y', '/a/d', '/a/x', '/a/v', '/a/gg'])(
+		'не теряет неподдерживаемые или повторные флаги в %s',
+		literal => {
+			expect(parseRegexLiteral(literal)).toBeNull()
+		}
+	)
+
 	it('разбирает /шаблон/флаги', () => {
 		expect(parseRegexLiteral('/\\d+\\/x/gi')).toEqual({
 			pattern: '\\d+\\/x',
@@ -194,6 +201,17 @@ describe('код для вставки', () => {
 })
 
 describe('готовые шаблоны', () => {
+	it.each(['+7 (999 123-45-67', '+7 999) 123-45-67', '+7\\n9991234567'])(
+		'телефон отклоняет неверные скобки и переносы: %s',
+		text => {
+			const phone = REGEX_TEMPLATES.find(t => t.name === 'Телефон (RU)')!
+			expect(
+				runRegex(phone.pattern, text.replace('\\n', '\n'), templateFlags(phone))
+					.matches
+			).toHaveLength(0)
+		}
+	)
+
 	it.each(REGEX_TEMPLATES.map(t => [t.name, t] as const))(
 		'%s находит совпадение в своём примере',
 		(_, t) => {
