@@ -22,7 +22,7 @@ export function gcd(a: number, b: number): number {
 }
 
 export function lcm(a: number, b: number): number {
-	return Math.abs(a / gcd(a, b) * b)
+	return Math.abs((a / gcd(a, b)) * b)
 }
 
 /** Знак переносится в числитель, дробь делится на НОД. */
@@ -71,6 +71,25 @@ export function calculate(
 	b: Fraction,
 	op: Operation
 ): Fraction | null {
+	// Проверяем промежуточные значения до сокращения: округлённое
+	// произведение может сократиться до безопасных, но уже неверных чисел.
+	if ([a.num, a.den, b.num, b.den].some(n => !Number.isSafeInteger(n)))
+		return null
+	if (a.den === 0 || b.den === 0) return null
+	const x = normalizeSign(a)
+	const y = normalizeSign(b)
+	let intermediates: number[]
+	if (op === 'add' || op === 'subtract') {
+		const den = lcm(x.den, y.den)
+		const numA = x.num * (den / x.den)
+		const numB = y.num * (den / y.den)
+		intermediates = [den, numA, numB, op === 'add' ? numA + numB : numA - numB]
+	} else if (op === 'multiply') {
+		intermediates = [x.num * y.num, x.den * y.den]
+	} else {
+		intermediates = [x.num * y.den, x.den * y.num]
+	}
+	if (intermediates.some(n => !Number.isSafeInteger(n))) return null
 	if (op === 'add') return add(a, b)
 	if (op === 'subtract') return subtract(a, b)
 	if (op === 'multiply') return multiply(a, b)
@@ -185,7 +204,8 @@ export function parseFractionFields(
 	let wholeVal = 0
 	if (whole) {
 		const parsed = parseIntStrict(whole)
-		if (parsed === null) return { ok: false, empty: false, error: notInteger(whole) }
+		if (parsed === null)
+			return { ok: false, empty: false, error: notInteger(whole) }
 		wholeVal = parsed
 	}
 
@@ -201,9 +221,11 @@ export function parseFractionFields(
 	}
 
 	const numVal = parseIntStrict(num)
-	if (numVal === null) return { ok: false, empty: false, error: notInteger(num) }
+	if (numVal === null)
+		return { ok: false, empty: false, error: notInteger(num) }
 	const denVal = parseIntStrict(den)
-	if (denVal === null) return { ok: false, empty: false, error: notInteger(den) }
+	if (denVal === null)
+		return { ok: false, empty: false, error: notInteger(den) }
 	if (denVal === 0) {
 		return { ok: false, empty: false, error: 'Знаменатель не может быть 0' }
 	}
@@ -222,6 +244,13 @@ export function parseFractionFields(
 
 	const negative = whole.replace(/\s+/g, '').match(/^[-−–]/) !== null
 	const improper = Math.abs(wholeVal) * denVal + numVal
+	if (!Number.isSafeInteger(improper)) {
+		return {
+			ok: false,
+			empty: false,
+			error: `${where} слишком большие числа для точного счёта`
+		}
+	}
 	return {
 		ok: true,
 		value: { num: negative ? -improper : improper, den: denVal },
@@ -308,7 +337,9 @@ export function solutionSteps(
 		)
 	}
 	if (Math.abs(result.num) > result.den && result.den !== 1) {
-		steps.push(`Выделяем целую часть: ${formatRaw(result)} = ${formatMixed(result)}`)
+		steps.push(
+			`Выделяем целую часть: ${formatRaw(result)} = ${formatMixed(result)}`
+		)
 	}
 	steps.push(`Ответ: ${formatMixed(result)}`)
 	return steps
