@@ -52,12 +52,12 @@ const categoryIcons: Record<
 }
 
 const DEFAULT_API = publicAPIs[0].id
+const REQUEST_TIMEOUT_MS = 15_000
 
 export default function MockDataGeneratorPage() {
 	const widget = getWidgetById('mock-data-generator')!
 	const [selectedAPI, setSelectedAPI] = useState<string>(DEFAULT_API)
 	const [loading, setLoading] = useState(false)
-	const [data, setData] = useState<unknown>(null)
 	const [error, setError] = useState<string | null>(null)
 	const [copiedData, setCopiedData] = useState(false)
 	const [copiedEndpoint, setCopiedEndpoint] = useState(false)
@@ -69,6 +69,7 @@ export default function MockDataGeneratorPage() {
 	// Номер последнего запроса: если человек быстро кликнул два API подряд,
 	// поздний ответ первого не должен затереть ответ второго.
 	const requestId = useRef(0)
+	const activeRequest = useRef<AbortController | null>(null)
 	const resultRef = useRef<HTMLDivElement>(null)
 
 	const fetchData = async (apiId: string = selectedAPI) => {
@@ -76,6 +77,17 @@ export default function MockDataGeneratorPage() {
 		if (!api) return
 
 		const id = ++requestId.current
+		activeRequest.current?.abort()
+		const controller = new AbortController()
+		activeRequest.current = controller
+		let timedOut = false
+		const timeout = setTimeout(() => {
+			timedOut = true
+			controller.abort()
+		}, REQUEST_TIMEOUT_MS)
+		setFormatted('')
+		setCopiedData(false)
+		setCopiedEndpoint(false)
 		setLoading(true)
 		setError(null)
 		setResponseTime(null)
@@ -84,7 +96,10 @@ export default function MockDataGeneratorPage() {
 		let status: number | undefined
 		try {
 			const startTime = performance.now()
-			const response = await fetch(api.endpoint, { cache: 'no-store' })
+			const response = await fetch(api.endpoint, {
+				cache: 'no-store',
+				signal: controller.signal
+			})
 			if (!response.ok) {
 				status = response.status
 				throw new Error(`HTTP ${response.status}`)
@@ -95,16 +110,20 @@ export default function MockDataGeneratorPage() {
 			if (id !== requestId.current) return
 
 			const pretty = JSON.stringify(jsonData, null, 2)
-			setData(jsonData)
 			setFormatted(pretty)
 			setResponseTime(Math.round(endTime - startTime))
 			setDataSize(formatBytes(new Blob([text]).size))
 		} catch (err) {
 			if (id !== requestId.current) return
-			setError(describeFetchError(err, status))
-			setData(null)
+			setError(
+				describeFetchError(
+					timedOut ? new DOMException('', 'TimeoutError') : err,
+					status
+				)
+			)
 			setFormatted('')
 		} finally {
+			clearTimeout(timeout)
 			if (id === requestId.current) setLoading(false)
 		}
 	}
@@ -113,6 +132,10 @@ export default function MockDataGeneratorPage() {
 	// что делает инструмент. Раньше правая часть стояла пустой до клика.
 	useEffect(() => {
 		fetchData(DEFAULT_API)
+		return () => {
+			requestId.current++
+			activeRequest.current?.abort()
+		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [])
 
@@ -126,7 +149,7 @@ export default function MockDataGeneratorPage() {
 	}
 
 	const copyToClipboard = async () => {
-		if (!data) return
+		if (loading || !formatted) return
 
 		try {
 			await navigator.clipboard.writeText(formatted)
@@ -150,7 +173,7 @@ export default function MockDataGeneratorPage() {
 	}
 
 	const downloadJSON = () => {
-		if (!data) return
+		if (loading || !formatted) return
 
 		const blob = new Blob([formatted], { type: 'application/json' })
 		const url = URL.createObjectURL(blob)
@@ -169,6 +192,11 @@ export default function MockDataGeneratorPage() {
 	return (
 		<WidgetSEOWrapper widget={widget}>
 			<Card className='overflow-hidden p-0'>
+				<p className='px-5 pt-4 text-sm text-muted-foreground sm:px-6'>
+					Выберите API, чтобы получить JSON и скопировать его или скачать файл.
+					Поля и количество записей заданы источником. Запрос идёт напрямую к
+					внешнему сервису.
+				</p>
 				{/* Верхняя полоса: категории источников. Раньше это были два ряда
 			    вкладок по четыре штуки внутри левой колонки — на телефоне от них
 			    оставались одни иконки без подписей. */}
@@ -195,43 +223,6 @@ export default function MockDataGeneratorPage() {
 								</button>
 							)
 						})}
-					</div>
-
-					<div className='flex items-center gap-0.5 sm:ml-auto'>
-						<Button
-							size='icon'
-							variant='ghost'
-							onClick={() => fetchData()}
-							disabled={loading}
-							title='Загрузить заново'
-							className={toolIconButton}
-						>
-							<RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-						</Button>
-						<Button
-							size='icon'
-							variant='ghost'
-							onClick={copyToClipboard}
-							disabled={!data}
-							title='Скопировать JSON'
-							className={toolIconButton}
-						>
-							{copiedData ? (
-								<Check className='h-4 w-4 text-green-600 dark:text-green-400' />
-							) : (
-								<Copy className='h-4 w-4' />
-							)}
-						</Button>
-						<Button
-							size='icon'
-							variant='ghost'
-							onClick={downloadJSON}
-							disabled={!data}
-							title='Скачать JSON'
-							className={toolIconButton}
-						>
-							<Download className='h-4 w-4' />
-						</Button>
 					</div>
 				</div>
 
@@ -286,7 +277,55 @@ export default function MockDataGeneratorPage() {
 					</div>
 
 					{/* Справа — ответ выбранного эндпоинта. */}
-					<div ref={resultRef} className='min-w-0 scroll-mt-20'>
+					<div
+						ref={resultRef}
+						className='min-w-0 scroll-mt-20'
+						aria-busy={loading}
+					>
+						<div className='flex flex-wrap items-center justify-between gap-2 border-b px-5 py-2 sm:px-6'>
+							<h2 className='text-sm font-medium'>{selectedApiInfo?.name}</h2>
+							<div className='flex items-center gap-0.5 sm:ml-auto'>
+								<Button
+									size='icon'
+									variant='ghost'
+									onClick={() => fetchData()}
+									disabled={loading}
+									aria-label='Загрузить заново'
+									title='Загрузить заново'
+									className={toolIconButton}
+								>
+									<RefreshCw
+										className={cn('h-4 w-4', loading && 'animate-spin')}
+									/>
+								</Button>
+								<Button
+									size='icon'
+									variant='ghost'
+									onClick={copyToClipboard}
+									disabled={loading || !formatted}
+									aria-label='Скопировать JSON'
+									title='Скопировать JSON'
+									className={toolIconButton}
+								>
+									{copiedData ? (
+										<Check className='h-4 w-4 text-green-600 dark:text-green-400' />
+									) : (
+										<Copy className='h-4 w-4' />
+									)}
+								</Button>
+								<Button
+									size='icon'
+									variant='ghost'
+									onClick={downloadJSON}
+									disabled={loading || !formatted}
+									aria-label='Скачать JSON'
+									title='Скачать JSON'
+									className={toolIconButton}
+								>
+									<Download className='h-4 w-4' />
+								</Button>
+							</div>
+						</div>
 						{error ? (
 							<div className='flex flex-col items-center gap-3 px-5 py-14 text-center sm:px-6'>
 								<p className='max-w-md text-sm text-destructive'>{error}</p>
@@ -317,7 +356,10 @@ export default function MockDataGeneratorPage() {
 						) : loading ? (
 							// Строки повторяют силуэт JSON-ответа, а не абстрактный
 							// спиннер: форма результата видна ещё до того, как он придёт.
-							<div className='space-y-2 px-5 py-4 sm:px-6'>
+							<div className='space-y-2 px-5 py-4 sm:px-6' role='status'>
+								<p className='text-sm text-muted-foreground'>
+									Загружаем ответ…
+								</p>
 								<Skeleton className='h-3.5 w-2/5' />
 								<Skeleton className='ml-4 h-3.5 w-1/3' />
 								<Skeleton className='ml-4 h-3.5 w-1/2' />
@@ -326,7 +368,7 @@ export default function MockDataGeneratorPage() {
 								<Skeleton className='ml-4 h-3.5 w-1/3' />
 								<Skeleton className='h-3.5 w-1/5' />
 							</div>
-						) : data !== null ? (
+						) : formatted ? (
 							<div className='max-h-[30rem] overflow-auto px-5 py-4 sm:px-6'>
 								<pre className='font-mono text-xs leading-relaxed break-all whitespace-pre-wrap'>
 									{preview.text}
@@ -359,6 +401,7 @@ export default function MockDataGeneratorPage() {
 								size='icon'
 								variant='ghost'
 								onClick={copyEndpoint}
+								aria-label='Скопировать адрес'
 								title='Скопировать адрес'
 								className={cn(toolIconButton, 'h-6 w-6 shrink-0')}
 							>
