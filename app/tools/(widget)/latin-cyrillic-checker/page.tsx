@@ -1,15 +1,21 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Check, Copy, Trash2, Wand2 } from 'lucide-react'
+import { Check, Copy, Trash2, Undo2, Wand2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { toolBar, toolFooterBar, toolIconButton } from '@/lib/ui/tool-pill'
+import {
+	toolBar,
+	toolFooterBar,
+	toolIconButton,
+	toolPill
+} from '@/lib/ui/tool-pill'
 import { pluralizeRu } from '@/lib/utils/pluralize'
 import {
 	analyzeText,
 	fixText,
+	type CheckMode,
 	type MixedWord,
 	type ScriptIssue
 } from '@/lib/utils/mixed-script'
@@ -20,7 +26,7 @@ import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
 const SAMPLE = 'Мой пaроль от сaйта, лoгин и купить iPhone c доставкой'
 
-const SCRIPT_ADJ = { cyrillic: 'русская', latin: 'латинская' } as const
+const SCRIPT_ADJ = { cyrillic: 'кириллическая', latin: 'латинская' } as const
 
 /** Код символа: единственное, чем двойники отличаются на вид. */
 const codePoint = (char: string) =>
@@ -36,7 +42,7 @@ function describeIssue(issue: ScriptIssue): string {
 
 function describeWord(word: MixedWord): string {
 	if (word.ambiguous) {
-		return 'слово из двух алфавитов сразу. Похоже, так и задумано, автозамену не предлагаем'
+		return 'в слове смешаны алфавиты. Нужный алфавит неясен, проверьте вручную'
 	}
 	const lead = word.whole
 		? word.dominant === 'cyrillic'
@@ -53,10 +59,13 @@ export default function LatinCyrillicCheckerPage() {
 
 	const [text, setText] = useState(SAMPLE)
 	const [copied, setCopied] = useState(false)
+	const [copyError, setCopyError] = useState(false)
+	const [mode, setMode] = useState<CheckMode>('auto')
+	const [beforeFix, setBeforeFix] = useState<string | null>(null)
 	/** Сколько букв заменили последним исправлением; сбрасывается при правке текста. */
 	const [fixedCount, setFixedCount] = useState(0)
 
-	const result = useMemo(() => analyzeText(text), [text])
+	const result = useMemo(() => analyzeText(text, mode), [text, mode])
 
 	/** Текст, разрезанный на куски: чужие буквы подсвечиваем на месте. */
 	const highlighted = useMemo(() => {
@@ -78,6 +87,8 @@ export default function LatinCyrillicCheckerPage() {
 	}, [text, result.issues])
 
 	const applyFix = () => {
+		setBeforeFix(text)
+		setCopied(false)
 		setText(fixText(text, result.issues))
 		setFixedCount(result.fixable)
 	}
@@ -85,22 +96,34 @@ export default function LatinCyrillicCheckerPage() {
 	const changeText = (value: string) => {
 		setText(value)
 		setFixedCount(0)
+		setBeforeFix(null)
+		setCopied(false)
+		setCopyError(false)
 	}
 
-	const copyResult = () => {
-		navigator.clipboard.writeText(text)
-		setCopied(true)
-		setTimeout(() => setCopied(false), 2000)
+	const copyResult = async () => {
+		setCopyError(false)
+		try {
+			await navigator.clipboard.writeText(text)
+			setCopied(true)
+			setTimeout(() => setCopied(false), 2000)
+		} catch {
+			setCopyError(true)
+		}
 	}
 
 	const unfixable = result.issues.length - result.fixable
+	const modeHint =
+		mode === 'auto'
+			? 'Ищем смешанные слова и возможные подмены по соседним словам. Для проверки отдельного слова выберите нужный алфавит.'
+			: 'Подсвечиваем все буквы выбранного алфавита, включая названия и обычные слова. Заменяем только буквы с двойником. Проверьте результат перед копированием.'
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
 			<Card className='overflow-hidden p-0'>
 				<div className={toolBar}>
 					<span className='text-sm text-muted-foreground'>
-						Вставьте текст, и мы найдём буквы, набранные не тем алфавитом
+						Вставьте текст и выберите, какие буквы искать
 					</span>
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
@@ -110,6 +133,7 @@ export default function LatinCyrillicCheckerPage() {
 							onClick={applyFix}
 							disabled={result.fixable === 0}
 							title='Заменить на буквы нужного алфавита'
+							aria-label='Заменить на буквы нужного алфавита'
 							className={toolIconButton}
 						>
 							<Wand2 className='h-4 w-4' />
@@ -120,6 +144,7 @@ export default function LatinCyrillicCheckerPage() {
 							onClick={copyResult}
 							disabled={!text}
 							title='Скопировать текст'
+							aria-label='Скопировать текст'
 							className={toolIconButton}
 						>
 							{copied ? (
@@ -134,11 +159,42 @@ export default function LatinCyrillicCheckerPage() {
 							onClick={() => changeText('')}
 							disabled={!text}
 							title='Очистить'
+							aria-label='Очистить'
 							className={toolIconButton}
 						>
 							<Trash2 className='h-4 w-4' />
 						</Button>
 					</div>
+				</div>
+
+				<div className='border-b px-5 py-4 sm:px-6'>
+					<div
+						role='group'
+						aria-label='Режим проверки'
+						className='flex flex-wrap items-center gap-2'
+					>
+						{(
+							[
+								['auto', 'Автопоиск'],
+								['latin', 'Вся латиница'],
+								['cyrillic', 'Вся кириллица']
+							] as const
+						).map(([value, label]) => (
+							<button
+								key={value}
+								type='button'
+								aria-pressed={mode === value}
+								className={toolPill(mode === value)}
+								onClick={() => {
+									setMode(value)
+									setFixedCount(0)
+								}}
+							>
+								{label}
+							</button>
+						))}
+					</div>
+					<p className='mt-3 text-sm text-muted-foreground'>{modeHint}</p>
 				</div>
 
 				<Textarea
@@ -150,6 +206,27 @@ export default function LatinCyrillicCheckerPage() {
 					className='min-h-[10rem] resize-none rounded-none border-0 border-b px-5 py-6 font-mono text-base focus-visible:ring-0 sm:px-6 md:text-sm'
 				/>
 
+				{beforeFix !== null && (
+					<div className='px-5 pt-4 sm:px-6'>
+						<Button
+							variant='outline'
+							className='cursor-pointer gap-2'
+							onClick={() => changeText(beforeFix)}
+						>
+							<Undo2 className='h-4 w-4' />
+							Отменить замену
+						</Button>
+					</div>
+				)}
+				{copyError && (
+					<p
+						role='alert'
+						className='px-5 pt-4 text-sm text-destructive sm:px-6'
+					>
+						Не удалось скопировать. Выделите текст в поле и скопируйте вручную.
+					</p>
+				)}
+
 				{text.trim() === '' ? (
 					<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
 						Вставьте текст, чтобы проверить его
@@ -157,12 +234,16 @@ export default function LatinCyrillicCheckerPage() {
 				) : result.issues.length === 0 ? (
 					<div className='px-5 py-12 text-center sm:px-6'>
 						<span className='block text-2xl font-semibold text-green-600 dark:text-green-400'>
-							Чисто
+							{mode === 'auto'
+								? 'Подозрительных подмен не найдено'
+								: 'Букв выбранного алфавита нет'}
 						</span>
 						<span className='mt-2 block text-sm text-muted-foreground'>
 							{fixedCount > 0
 								? `Заменили ${fixedCount} ${pluralizeRu(fixedCount, ['букву', 'буквы', 'букв'])}. Текст можно копировать`
-								: 'Чужих букв не нашли: ни смешанных слов, ни предлогов из другого алфавита'}
+								: mode === 'auto'
+									? 'Слова из одного алфавита могут остаться незамеченными. Чтобы проверить все буквы, выберите «Вся латиница» или «Вся кириллица».'
+									: 'Цифры, знаки и буквы других алфавитов не учитываются.'}
 						</span>
 					</div>
 				) : (
@@ -173,9 +254,9 @@ export default function LatinCyrillicCheckerPage() {
 							</span>
 							<span className='mt-2 block text-base font-medium text-muted-foreground'>
 								{pluralizeRu(result.issues.length, [
-									'чужая буква',
-									'чужие буквы',
-									'чужих букв'
+									'буква для проверки',
+									'буквы для проверки',
+									'букв для проверки'
 								])}{' '}
 								в {result.words.length}{' '}
 								{pluralizeRu(result.words.length, [
@@ -217,13 +298,15 @@ export default function LatinCyrillicCheckerPage() {
 								{result.words.map(word => (
 									<li
 										key={`${word.start}-${word.word}`}
-										className='flex flex-wrap items-center gap-x-3 gap-y-1 text-sm'
+										className='flex flex-wrap items-center gap-x-3 gap-y-1 break-words [overflow-wrap:anywhere] text-sm'
 									>
 										<span className='font-mono font-medium text-foreground'>
 											{word.word}
 										</span>
 										<span className='text-muted-foreground'>
-											{describeWord(word)}
+											{mode === 'auto'
+												? describeWord(word)
+												: word.issues.map(describeIssue).join(', ')}
 										</span>
 									</li>
 								))}
@@ -235,8 +318,8 @@ export default function LatinCyrillicCheckerPage() {
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
 						{unfixable > 0
-							? `${unfixable} ${pluralizeRu(unfixable, ['букву', 'буквы', 'букв'])} автоматически заменить нельзя: пары в другом алфавите не существует`
-							: 'Ищем слова, где смешаны оба алфавита, и предлоги вроде латинской «c» среди русских слов. Целое английское слово, как в «купить iPhone», не трогаем'}
+							? `${unfixable} ${pluralizeRu(unfixable, ['букву', 'буквы', 'букв'])} оставили без замены. В автопоиске причина может быть в неоднозначном алфавите слова; в явном режиме у буквы нет двойника`
+							: 'Проверка обновляется при вводе. Замена меняет текст в поле сверху; её можно отменить.'}
 					</span>
 				</div>
 			</Card>
