@@ -44,6 +44,7 @@ export default function ColorConverterPage() {
 	const [hslValue, setHslValue] = useState<HSL>({ h: 340, s: 100, l: 71 })
 	const [alpha, setAlpha] = useState(1)
 	const [copiedFormat, setCopiedFormat] = useState<string | null>(null)
+	const [copyError, setCopyError] = useState('')
 
 	const rgba: RGBA = { ...rgbValue, a: alpha }
 	const cmykValue = rgbToCmyk(rgbValue)
@@ -63,14 +64,23 @@ export default function ColorConverterPage() {
 	}
 
 	const updateFromRgb = (rgb: RGB) => {
-		setInput(rgbToHex(rgb).toUpperCase())
+		setInput((alpha < 1 ? toHex8(rgb, alpha) : rgbToHex(rgb)).toUpperCase())
+		setRgbValue(rgb)
 		setHslValue(rgbToHsl(rgb))
 	}
 
-	const copyToClipboard = (text: string, format: string) => {
-		navigator.clipboard.writeText(text)
-		setCopiedFormat(format)
-		setTimeout(() => setCopiedFormat(null), 2000)
+	const copyToClipboard = async (text: string, format: string) => {
+		setCopyError('')
+		try {
+			await navigator.clipboard.writeText(text)
+			setCopiedFormat(format)
+			setTimeout(() => setCopiedFormat(null), 2000)
+		} catch {
+			setCopiedFormat(null)
+			setCopyError(
+				'Не удалось скопировать. Выделите значение и скопируйте вручную.'
+			)
+		}
 	}
 
 	const generateRandomColor = () => {
@@ -79,7 +89,6 @@ export default function ColorConverterPage() {
 			g: Math.floor(Math.random() * 256),
 			b: Math.floor(Math.random() * 256)
 		}
-		setRgbValue(randomRgb)
 		updateFromRgb(randomRgb)
 	}
 
@@ -91,19 +100,19 @@ export default function ColorConverterPage() {
 		...(alpha < 1
 			? [
 					{
-						title: 'HEX + alpha',
+						title: 'HEX с прозрачностью',
 						value: toHex8(rgbValue, alpha).toUpperCase(),
 						hint: '8 знаков'
 					}
 				]
 			: []),
 		{ title: 'RGB', value: formatRgb(rgbValue) },
-		{ title: 'RGBA', value: formatRgba(rgba, 2), hint: 'с прозрачностью' },
+		{ title: 'RGBA', value: formatRgba(rgba, 4), hint: 'с прозрачностью' },
 		{ title: 'HSL', value: formatHsl(hslValue) },
-		{ title: 'HSLA', value: formatHsla({ ...hslValue, a: alpha }, 2) },
+		{ title: 'HSLA', value: formatHsla({ ...hslValue, a: alpha }, 4) },
 		{ title: 'HSB / HSV', value: formatHsb(hsbValue) },
-		{ title: 'CMYK', value: formatCmyk(cmykValue), hint: 'печать' },
-		{ title: 'LAB', value: formatLab(labValue), hint: 'перцептуальная' },
+		{ title: 'CMYK', value: formatCmyk(cmykValue), hint: 'без ICC-профиля' },
+		{ title: 'LAB', value: formatLab(labValue), hint: 'D65, не CSS lab()' },
 		{ title: 'Websafe', value: websafe.toUpperCase() },
 		{
 			title: 'Tailwind',
@@ -143,7 +152,10 @@ export default function ColorConverterPage() {
 						<input
 							type='color'
 							value={hexValue}
-							onChange={event => applyInput(event.target.value.toUpperCase())}
+							onChange={event => {
+								const parsed = parseColor(event.target.value)
+								if (parsed) updateFromRgb(parsed.rgb)
+							}}
 							aria-label='Выбрать цвет на палитре'
 							className='h-7 w-9 shrink-0 cursor-pointer rounded-md border bg-background p-0.5'
 						/>
@@ -169,13 +181,15 @@ export default function ColorConverterPage() {
 						invalid ? 'text-destructive' : 'text-muted-foreground'
 					)}
 				>
-					{invalid ? (
+					{input.trim() === '' ? (
+						<>Введите цвет. Ниже показан последний верный. Примеры: </>
+					) : invalid ? (
 						<>
 							Не получилось разобрать цвет. Ниже показан последний верный.
 							Примеры:{' '}
 						</>
 					) : (
-						<>Подойдёт любой формат, например: </>
+						<>Введите HEX, RGB, HSL, HSV или CMYK. Примеры: </>
 					)}
 					{EXAMPLES.map((example, index) => (
 						<span key={example}>
@@ -221,7 +235,6 @@ export default function ColorConverterPage() {
 								value={[rgbValue[channel.key]]}
 								onValueChange={([value]) => {
 									const newRgb = { ...rgbValue, [channel.key]: value }
-									setRgbValue(newRgb)
 									updateFromRgb(newRgb)
 								}}
 								min={0}
@@ -237,15 +250,23 @@ export default function ColorConverterPage() {
 					))}
 
 					<label className='flex items-center gap-2 text-sm text-muted-foreground'>
-						<span className='font-mono text-xs'>alpha</span>
+						<span className='text-xs'>Непрозрачность</span>
 						<Slider
 							value={[Math.round(alpha * 100)]}
-							onValueChange={([value]) => setAlpha(value / 100)}
+							onValueChange={([value]) => {
+								setAlpha(value / 100)
+								setInput(
+									(value < 100
+										? toHex8(rgbValue, value / 100)
+										: hexValue
+									).toUpperCase()
+								)
+							}}
 							min={0}
 							max={100}
 							step={1}
 							className='w-24 cursor-pointer'
-							aria-label='Прозрачность'
+							aria-label='Непрозрачность'
 						/>
 						<span className='w-10 font-mono text-sm text-foreground tabular-nums'>
 							{Math.round(alpha * 100)}%
@@ -253,6 +274,15 @@ export default function ColorConverterPage() {
 					</label>
 				</div>
 
+				<p
+					className='border-t px-5 py-2 text-xs text-muted-foreground sm:px-6'
+					role='status'
+				>
+					{copyError ||
+						(copiedFormat
+							? `${copiedFormat}: скопировано`
+							: 'Нажмите на нужный формат, чтобы скопировать значение.')}
+				</p>
 				<div className='grid gap-px border-t bg-border sm:grid-cols-2'>
 					{FORMATS.map((format, index) => (
 						<button
