@@ -121,12 +121,12 @@ export const htmlWidgets: Widget[] = [
 		title: 'Фавикон: сделать favicon.ico из картинки',
 		metaTitle: 'Favicon онлайн: сделать favicon.ico и подключить его',
 		description:
-			'Из PNG или JPG: favicon.ico, PNG всех размеров и код для <head>',
+			'Из PNG, JPG, SVG или WebP: favicon.ico, PNG всех размеров и код для <head>',
 		useCase:
 			'Сделать иконку сайта: получить favicon.ico, набор PNG под браузеры и мобильные, узнать каким тегом это подключается',
 		recommendedTools: ['color-converter', 'image-size-checker', 'html-tree'],
 		difficulty: 'beginner',
-		updatedAt: '2026-12-05',
+		updatedAt: '2026-12-22',
 		tags: [
 			'favicon',
 			'фавикон',
@@ -142,7 +142,7 @@ export const htmlWidgets: Widget[] = [
 			{
 				question: 'Как подключить фавикон к сайту?',
 				answer:
-					'Положите файлы в корень сайта и добавьте в <head> строку <link rel="icon" href="/favicon.ico" sizes="any">. К ней стоит добавить <link rel="icon" href="/favicon-32x32.png" type="image/png"> (PNG даёт более чёткую иконку на экранах с высокой плотностью) и <link rel="apple-touch-icon" href="/favicon-180x180.png"> на случай, если сайт сохранят на домашний экран айфона. Строка <link rel="manifest" href="/site.webmanifest"> подключает размеры 192 и 512 для Android, сам манифест тоже лежит в архиве. Готовый код лежит в архиве файлом head.html.'
+					'Положите файлы в корень сайта и добавьте в <head> строку <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">. К ней стоит добавить <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32"> и <link rel="apple-touch-icon" href="/favicon-180x180.png"> на случай, если сайт сохранят на домашний экран айфона. Строка <link rel="manifest" href="/site.webmanifest"> подключает размеры 192 и 512 для Android, сам манифест тоже лежит в архиве. Готовый код лежит в архиве файлом head.html.'
 			},
 			{
 				question: 'Чем favicon.ico отличается от PNG?',

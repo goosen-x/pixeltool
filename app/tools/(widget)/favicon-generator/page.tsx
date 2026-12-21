@@ -23,16 +23,11 @@ import {
 } from '@/lib/favicon/layout'
 import { FaviconGuide } from './FaviconGuide'
 import { FaviconLookup } from './FaviconLookup'
+import { HEAD_SNIPPET } from '@/lib/favicon/assets'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
 /** Размеры, которые кладём в favicon.ico — так его собирают все генераторы. */
 const ICO_SIZES = [16, 32, 48]
-
-/** Кладём и в архив, и на страницу — чтобы не разъезжались. */
-const HEAD_SNIPPET = `<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" href="/favicon-32x32.png" type="image/png">
-<link rel="apple-touch-icon" href="/favicon-180x180.png">
-<link rel="manifest" href="/site.webmanifest">`
 
 /**
  * Без манифеста размеры 192 и 512 никто не подхватит: Android и установка
@@ -137,7 +132,7 @@ const FAVICON_SIZES = [
 	{ size: 76, name: 'Экран «Домой» iPad', format: 'png' },
 	{ size: 120, name: 'iPhone Retina', format: 'png' },
 	{ size: 152, name: 'iPad Retina', format: 'png' },
-	{ size: 180, name: 'iPhone X/11/12', format: 'png' },
+	{ size: 180, name: 'Экран «Домой» iPhone', format: 'png' },
 	{ size: 192, name: 'Android Chrome', format: 'png' },
 	{ size: 512, name: 'Android Chrome (большой)', format: 'png' }
 ]
@@ -145,6 +140,8 @@ const FAVICON_SIZES = [
 export default function FaviconGeneratorPage() {
 	const [previewUrl, setPreviewUrl] = useState<string>('')
 	const [copied, setCopied] = useState(false)
+	const [uploadError, setUploadError] = useState('')
+	const [isLoading, setIsLoading] = useState(false)
 	const [fitMode, setFitMode] = useState<FitMode>('contain')
 	const [source, setSource] = useState<{
 		img: HTMLImageElement
@@ -161,24 +158,48 @@ export default function FaviconGeneratorPage() {
 		}>
 	>([])
 	const fileInputRef = useRef<HTMLInputElement>(null)
+	const uploadId = useRef(0)
+
+	useEffect(
+		() => () => {
+			uploadId.current += 1
+		},
+		[]
+	)
 
 	const handleImageUpload = useCallback((file: File) => {
+		const id = ++uploadId.current
+		setSource(null)
+		setPreviewUrl('')
+		setGeneratedFavicons([])
+		setUploadError('')
+		setIsLoading(false)
+		const fail = (message: string) => {
+			if (id !== uploadId.current) return
+			setUploadError(message)
+			setIsLoading(false)
+		}
+
 		if (!file.type.startsWith('image/')) {
-			toast.error('Выберите корректный файл изображения')
+			fail('Выберите файл изображения: PNG, JPG, SVG или WebP')
 			return
 		}
 
 		if (file.size > 5 * 1024 * 1024) {
 			// 5MB limit
-			toast.error('Размер изображения должен быть меньше 5 МБ')
+			fail('Файл больше 5 МБ. Уменьшите его и загрузите снова')
 			return
 		}
 
+		setIsLoading(true)
 		const reader = new FileReader()
 		reader.onload = e => {
+			if (id !== uploadId.current) return
 			const dataUrl = e.target?.result as string
 			const img = new window.Image()
 			img.onload = () => {
+				if (id !== uploadId.current) return
+				setIsLoading(false)
 				const vector = file.type === 'image/svg+xml'
 				// SVG без width/height браузер может отдать с нулевым размером.
 				const width = img.naturalWidth || LARGEST_SIZE
@@ -189,18 +210,19 @@ export default function FaviconGeneratorPage() {
 			// Раньше здесь не было обработчика: HEIC с айфона или битый файл
 			// «загружались», и дальше ничего не происходило.
 			img.onerror = () => {
-				toast.error(
+				fail(
 					'Браузер не смог открыть эту картинку. Сохраните её в PNG или JPG и загрузите снова'
 				)
 			}
 			img.src = dataUrl
 		}
-		reader.onerror = () => toast.error('Не удалось прочитать файл')
+		reader.onerror = () => fail('Не удалось прочитать файл. Выберите его снова')
 		reader.readAsDataURL(file)
 	}, [])
 
 	const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0]
+		e.target.value = ''
 		if (file) {
 			handleImageUpload(file)
 		}
@@ -234,7 +256,8 @@ export default function FaviconGeneratorPage() {
 				}))
 			)
 		} catch {
-			toast.error('Не получилось отрисовать иконки из этой картинки')
+			setGeneratedFavicons([])
+			setUploadError('Не получилось создать иконки. Попробуйте другую картинку')
 		}
 	}, [source, fitMode])
 
@@ -342,9 +365,11 @@ export default function FaviconGeneratorPage() {
 				{/* Верхняя полоса: что загружено и что с этим сделать. */}
 				<div className={toolBar}>
 					<span className='text-sm text-muted-foreground'>
-						{source
-							? `Исходник ${source.width}×${source.height}`
-							: 'Картинка не выбрана'}
+						{isLoading
+							? 'Открываем картинку…'
+							: source
+								? `Исходник ${source.width}×${source.height}`
+								: 'Картинка не выбрана'}
 					</span>
 
 					{/* Картинка не квадратная: решает человек, а не центр кадра. */}
@@ -396,6 +421,7 @@ export default function FaviconGeneratorPage() {
 					onDrop={handleDrop}
 					onDragOver={e => e.preventDefault()}
 					className='px-5 py-6 sm:px-6'
+					aria-busy={isLoading}
 				>
 					<input
 						ref={fileInputRef}
@@ -406,24 +432,54 @@ export default function FaviconGeneratorPage() {
 						aria-label='Загрузить изображение для генерации фавикона'
 					/>
 
+					{uploadError && (
+						<p role='alert' className='mb-4 text-sm text-destructive'>
+							{uploadError}
+						</p>
+					)}
+					{isLoading && (
+						<p role='status' className='mb-4 text-sm text-muted-foreground'>
+							Открываем картинку и создаём иконки…
+						</p>
+					)}
 					{generatedFavicons.length === 0 ? (
 						<button
 							type='button'
 							onClick={() => fileInputRef.current?.click()}
-							className='flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed py-14 transition-colors hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+							className='flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-10 transition-colors hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 						>
 							<Upload className='h-8 w-8 text-muted-foreground' />
 							<span className='text-sm'>
 								Перетащите картинку или нажмите, чтобы выбрать
 							</span>
 							<span className='text-xs text-muted-foreground'>
-								PNG, JPG, SVG до 5 МБ. Лучше квадрат от 512 пикселей: мелкие
-								детали при 16 пикселях всё равно не видны
+								PNG, JPG, SVG, WebP до 5 МБ. Лучше квадрат от 512 пикселей:
+								мелкие детали при 16 пикселях всё равно не видны
 							</span>
 						</button>
 					) : (
 						<>
-							<div className='flex flex-wrap items-start gap-4'>
+							<div className='mb-4 flex flex-wrap items-center gap-3 text-xs text-muted-foreground'>
+								<span>На вкладке, 16×16:</span>
+								{['bg-white text-slate-900', 'bg-slate-900 text-white'].map(
+									theme => (
+										<span
+											key={theme}
+											className={`flex items-center gap-2 rounded-md border px-3 py-2 ${theme}`}
+										>
+											<Image
+												src={generatedFavicons[0].dataUrl}
+												alt=''
+												width={16}
+												height={16}
+												unoptimized
+											/>
+											Ваш сайт
+										</span>
+									)
+								)}
+							</div>
+							<div className='flex flex-col items-start gap-4 sm:flex-row'>
 								{previewUrl && (
 									<div className='relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border'>
 										<Image
@@ -435,7 +491,7 @@ export default function FaviconGeneratorPage() {
 									</div>
 								)}
 
-								<div className='grid min-w-0 flex-1 grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7'>
+								<div className='grid w-full min-w-0 flex-1 grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7'>
 									{generatedFavicons.map(favicon => (
 										<button
 											key={favicon.size}
@@ -458,8 +514,16 @@ export default function FaviconGeneratorPage() {
 								</div>
 							</div>
 							<p className='mt-3 text-xs text-muted-foreground'>
-								Нажмите на размер, чтобы скачать только его.
+								Нажмите на размер, чтобы скачать PNG. В архиве также есть
+								favicon.ico, манифест и код подключения.
 							</p>
+							{nonSquare && (
+								<p className='mt-2 text-xs text-muted-foreground'>
+									{fitMode === 'contain'
+										? 'Вся картинка сохранена, по краям добавлены прозрачные поля.'
+										: 'Вырезан квадрат из центра картинки, края обрезаны.'}
+								</p>
+							)}
 							{tooSmall && (
 								<p className='mt-2 text-xs text-amber-600 dark:text-amber-400'>
 									Исходник меньше {LARGEST_SIZE} пикселей, поэтому крупные
@@ -504,6 +568,7 @@ export default function FaviconGeneratorPage() {
 								variant='ghost'
 								onClick={copySnippet}
 								title='Скопировать'
+								aria-label='Скопировать код подключения'
 								className={toolIconButton}
 							>
 								{copied ? (

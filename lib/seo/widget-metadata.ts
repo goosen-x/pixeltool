@@ -539,9 +539,9 @@ export const widgetMetadata: Record<string, WidgetMetadata> = {
 	},
 	'favicon-generator': {
 		ru: {
-			title: 'Сгенерировать Favicon - Создание Иконок Сайта | Онлайн Бесплатно',
+			title: 'Фавикон из картинки: favicon.ico и PNG',
 			description:
-				'Генерируйте favicon всех размеров из любого изображения онлайн бесплатно. Создавайте ico, png форматы. Для брендинга сайта 2025.',
+				'Загрузите PNG, JPG, SVG или WebP и скачайте favicon.ico, набор PNG и код подключения одним архивом.',
 			keywords: [
 				'генератор favicon',
 				'создать иконку',
