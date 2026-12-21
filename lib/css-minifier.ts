@@ -316,10 +316,10 @@ function minifyDeclaration(
 	const lowerProp = prop.toLowerCase()
 	if (opts.colors) value = optimizeColors(value)
 	if (opts.units && lowerProp !== 'unicode-range') {
-		// В calc() «0px» и «0» не одно и то же, а в flex 0 без единиц
-		// может прочитаться как flex-grow
+		// Функции могут требовать типизированный ноль (round, var и др.).
+		// В flex ноль без единиц может прочитаться как flex-grow.
 		const stripZeroUnits =
-			!/\b(calc|min|max|clamp)\(/i.test(value) && !lowerProp.startsWith('flex')
+			!value.includes('(') && !lowerProp.startsWith('flex')
 		value = optimizeNumbers(value, stripZeroUnits)
 	}
 	if (opts.shorthand && BOX_SHORTHANDS.has(lowerProp) && !value.includes('(')) {
@@ -340,7 +340,10 @@ function serialize(
 	for (const node of nodes) {
 		if (node.type === 'rule') {
 			const body = serialize(node.children, opts, warnings, false)
-			if (!body) continue // пустое правило браузеру не нужно
+			// Пустые at-правила влияют на каскад: @layer задаёт порядок,
+			// @keyframes отменяет предыдущее определение с тем же именем.
+			const isAtRule = node.prelude.replace(PH_RE, '').trimStart().startsWith('@')
+			if (!body && !isAtRule) continue
 			parts.push({ text: `${minifyPrelude(node.prelude)}{${body}}`, kind: 'rule' })
 		} else if (node.type === 'at') {
 			parts.push({ text: minifyPrelude(node.text), kind: 'at' })

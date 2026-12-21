@@ -209,6 +209,9 @@ export default function CSSMinifierPage() {
 
 	return (
 		<>
+			<p className='mb-3 text-sm text-muted-foreground'>
+				Вставьте CSS или загрузите .css-файл. Сжатый код появится автоматически.
+			</p>
 			<Card className='overflow-hidden p-0'>
 				{/* Верхняя полоса: чем заполнить инструмент и что сделать с
 				    результатом. Кнопка «Минифицировать» не нужна — сжатие идёт на
@@ -234,6 +237,7 @@ export default function CSSMinifierPage() {
 							variant='ghost'
 							onClick={() => fileInputRef.current?.click()}
 							title='Загрузить .css файл'
+							aria-label='Загрузить CSS-файл'
 							className={toolIconButton}
 						>
 							<Upload className='h-4 w-4' />
@@ -252,6 +256,9 @@ export default function CSSMinifierPage() {
 							onClick={() => copyToClipboard(output)}
 							disabled={!output}
 							title='Скопировать результат'
+							aria-label={
+								copied ? 'Результат скопирован' : 'Скопировать результат'
+							}
 							className={toolIconButton}
 						>
 							{copied ? (
@@ -266,6 +273,7 @@ export default function CSSMinifierPage() {
 							onClick={downloadCode}
 							disabled={!output}
 							title='Скачать minified.css'
+							aria-label='Скачать minified.css'
 							className={toolIconButton}
 						>
 							<Download className='h-4 w-4' />
@@ -276,6 +284,7 @@ export default function CSSMinifierPage() {
 							onClick={resetAll}
 							disabled={!input.trim()}
 							title='Очистить'
+							aria-label='Очистить CSS'
 							className={toolIconButton}
 						>
 							<Trash2 className='h-4 w-4' />
@@ -284,27 +293,40 @@ export default function CSSMinifierPage() {
 				</div>
 
 				<div className='grid md:grid-cols-2'>
-					<Textarea
-						value={input}
-						onChange={e => setInput(e.target.value)}
-						placeholder='Вставьте CSS сюда'
-						spellCheck={false}
-						aria-label='Исходный CSS'
-						className='min-h-[24rem] resize-none rounded-none border-0 px-5 py-6 font-mono text-base focus-visible:ring-0 md:border-r md:text-sm'
-					/>
-
-					{output ? (
+					<div className='min-w-0 md:border-r'>
+						<label
+							htmlFor='css-minifier-input'
+							className='block px-5 pt-4 text-sm font-medium'
+						>
+							Исходный CSS
+						</label>
 						<Textarea
+							id='css-minifier-input'
+							value={input}
+							onChange={e => setInput(e.target.value)}
+							placeholder='Вставьте CSS сюда'
+							spellCheck={false}
+							aria-label='Исходный CSS'
+							className='min-h-[16rem] resize-y rounded-none border-0 px-5 py-4 font-mono text-base focus-visible:ring-0 md:min-h-[24rem] md:text-sm'
+						/>
+					</div>
+
+					<div className='min-w-0 border-t bg-muted/20 md:border-t-0'>
+						<label
+							htmlFor='css-minifier-output'
+							className='block px-5 pt-4 text-sm font-medium'
+						>
+							Сжатый CSS
+						</label>
+						<Textarea
+							id='css-minifier-output'
 							value={output}
 							readOnly
+							placeholder='Минифицированный CSS появится здесь'
 							aria-label='Минифицированный CSS'
-							className='min-h-[24rem] resize-none rounded-none border-0 bg-muted/20 px-5 py-6 font-mono text-base [word-break:break-all] focus-visible:ring-0 md:text-sm'
+							className='min-h-[16rem] resize-y rounded-none border-0 bg-transparent px-5 py-4 font-mono text-base [word-break:break-all] focus-visible:ring-0 md:min-h-[24rem] md:text-sm'
 						/>
-					) : (
-						<p className='flex min-h-[24rem] items-center justify-center px-5 text-center text-sm text-muted-foreground'>
-							Минифицированный CSS появится здесь
-						</p>
-					)}
+					</div>
 				</div>
 
 				{/* Полоса настроек: что именно оптимизировать. Раньше это пряталось
@@ -316,7 +338,8 @@ export default function CSSMinifierPage() {
 								label: 'переносы строк',
 								value: preserveLineBreaks,
 								toggle: () => setPreserveLineBreaks(!preserveLineBreaks),
-								title: 'Каждое правило с новой строки: код сжат, но его можно читать'
+								title:
+									'Каждое правило с новой строки: код сжат, но его можно читать'
 							},
 							{
 								label: 'цвета',
@@ -334,7 +357,8 @@ export default function CSSMinifierPage() {
 								label: 'сокращения',
 								value: optimizeShorthand,
 								toggle: () => setOptimizeShorthand(!optimizeShorthand),
-								title: 'margin: 0 0 0 0 → margin: 0, padding: 4px 8px 4px 8px → padding: 4px 8px'
+								title:
+									'margin: 0 0 0 0 → margin: 0, padding: 4px 8px 4px 8px → padding: 4px 8px'
 							}
 						] as const
 					).map(option => (
@@ -405,15 +429,16 @@ export default function CSSMinifierPage() {
 					. Поведение стилей при этом не меняется.
 				</p>
 				<p className='mt-3 leading-relaxed'>
-					Файл обычно худеет на 20–40%, а если код щедро откомментирован, то и
-					больше. Поверх этого сервер отдаёт стили сжатыми через gzip или
-					brotli, и там экономия ещё заметнее: в минифицированном CSS меньше
-					повторяющегося «воздуха», поэтому он сжимается лучше.
+					Экономия зависит от исходного кода. Если он уже сжат, разница может
+					быть нулевой. Под полями показаны размеры в байтах UTF-8 и процент
+					уменьшения. Это размер самого CSS, без gzip или brotli. Размер при
+					передаче по сети зависит от настроек сервера.
 				</p>
 				<p className='mt-3 leading-relaxed'>
-					Единственное, о чём стоит помнить: минифицированный CSS нечитаем для
-					человека. Исходник храните отдельно, а в продакшен кладите сжатую
-					версию. Обычно этим занимается сборщик.
+					Храните исходник отдельно. Перед публикацией проверьте сжатую версию
+					на странице, особенно если под результатом появились предупреждения.
+					Минификатор замечает некоторые ошибки со скобками и кавычками, но
+					полную проверку синтаксиса CSS не выполняет.
 				</p>
 				<p className='mt-3 leading-relaxed'>
 					Сначала соберите стили в генераторах, например подберите цвета в{' '}
@@ -425,13 +450,13 @@ export default function CSSMinifierPage() {
 					</Link>{' '}
 					и фон в{' '}
 					<Link
-						href='/tools/css-gradient-generator'
+						href='/tools/css-gradient'
 						className='cursor-pointer font-medium text-primary hover:underline'
 					>
 						генераторе градиентов
 					</Link>
-					. Минификатор примените последним шагом, перед тем как положить
-					файл в продакшен.
+					. Минификатор примените последним шагом, перед тем как положить файл в
+					продакшен.
 				</p>
 
 				<p className='mt-4 text-muted-foreground'>
@@ -478,16 +503,20 @@ export default function CSSMinifierPage() {
 								<td className='py-2 font-mono'>0, .5em</td>
 							</tr>
 							<tr>
-								<td className='py-2 pr-4'>Сворачивает повторы в margin и padding</td>
-								<td className='py-2 pr-4 font-mono'>padding: 4px 8px 4px 8px</td>
+								<td className='py-2 pr-4'>
+									Сворачивает повторы в margin и padding
+								</td>
+								<td className='py-2 pr-4 font-mono'>
+									padding: 4px 8px 4px 8px
+								</td>
 								<td className='py-2 font-mono'>padding:4px 8px</td>
 							</tr>
 						</tbody>
 					</table>
 				</div>
 				<p className='mt-4 leading-relaxed'>
-					Чего инструмент не трогает: текст в кавычках, адреса в url(),
-					значения CSS-переменных, пробел перед скобкой в{' '}
+					Чего инструмент не трогает: текст в кавычках, адреса в url(), значения
+					CSS-переменных, пробел перед скобкой в{' '}
 					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
 						and (max-width: 768px)
 					</code>{' '}
@@ -496,8 +525,8 @@ export default function CSSMinifierPage() {
 						.nav :hover
 					</code>
 					. Без этого пробела медиазапрос перестаёт работать, а селектор
-					начинает означать другое. Единицы у нуля внутри calc() тоже
-					остаются: там{' '}
+					начинает означать другое. Единицы у нуля внутри calc() тоже остаются:
+					там{' '}
 					<code className='rounded bg-secondary px-1.5 py-0.5 font-mono text-sm'>
 						0px
 					</code>{' '}

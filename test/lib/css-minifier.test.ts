@@ -19,9 +19,9 @@ describe('базовое сжатие', () => {
 		expect(min('.nav :hover { color: red }')).toBe('.nav :hover{color:red}')
 	})
 
-	it('убирает пустые правила, в том числе опустевший @media', () => {
+	it('убирает пустые селекторы, сохраняя at-правила', () => {
 		expect(min('.a{} @media (min-width: 1px) { .b {} } .c{color:red}')).toBe(
-			'.c{color:red}'
+			'@media (min-width:1px){}.c{color:red}'
 		)
 	})
 })
@@ -153,5 +153,33 @@ describe('современный CSS', () => {
 			min('@container card (min-width: 400px) { .t { font-size: 1.50rem } }')
 		).toBe('@container card (min-width:400px){.t{font-size:1.5rem}}')
 		expect(min('@layer base, components;')).toBe('@layer base,components;')
+	})
+})
+
+
+describe('сохранение поведения CSS при сжатии', () => {
+	it('сохраняет пустой слой после лицензионного комментария', () => {
+		expect(min('/*! MIT */ @layer first {}')).toBe('/*! MIT */ @layer first{}')
+	})
+
+	it('сохраняет пустой слой, который задаёт порядок каскада', () => {
+		expect(
+			min('@layer first {} @layer second {.a{color:blue}} @layer first {.a{color:red}}')
+		).toBe('@layer first{}@layer second{.a{color:blue}}@layer first{.a{color:red}}')
+	})
+
+	it('сохраняет пустые ключевые кадры, отменяющие прежнюю анимацию', () => {
+		expect(min('@keyframes fade {from{opacity:0}to{opacity:1}} @keyframes fade {}')).toBe(
+			'@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes fade{}'
+		)
+	})
+
+	it.each([
+		['round(0px, 1px)', 'round(0px,1px)'],
+		['mod(0px, 1px)', 'mod(0px,1px)'],
+		['rem(0px, 1px)', 'rem(0px,1px)'],
+		['var(--width, 0px)', 'var(--width,0px)']
+	])('сохраняет тип нулевого значения в %s', (value, expected) => {
+		expect(min(`.a {width: ${value}}`)).toBe(`.a{width:${expected}}`)
 	})
 })
