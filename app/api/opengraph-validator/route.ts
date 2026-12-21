@@ -117,15 +117,11 @@ export async function GET(request: NextRequest) {
 	if (instant) return expected(instant.message, 422)
 
 	try {
-		// Fetch the webpage
-		const controller = new AbortController()
-		const timeoutId = setTimeout(() => controller.abort(), 15000) // 15 second timeout
-
 		// Ходим под браузерным User-Agent и браузерными заголовками: ботовый UA
 		// с датацентр-IP крупные сайты за Cloudflare/CDN режут (запрос висит до
 		// таймаута). Реалистичные заголовки проходят большинство базовых фильтров.
 		const response = await safeFetch(parsedUrl, {
-			signal: controller.signal,
+			signal: AbortSignal.timeout(15000),
 			headers: {
 				'User-Agent':
 					'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -134,8 +130,6 @@ export async function GET(request: NextRequest) {
 				'Accept-Language': 'ru,en;q=0.9'
 			}
 		})
-
-		clearTimeout(timeoutId)
 
 		if (!response.ok) {
 			// Сайт мог реально не ответить, а мог и оказаться статикой на S3/CDN
@@ -181,6 +175,26 @@ export async function GET(request: NextRequest) {
 			)
 		}
 
+		// Проверяем ответ, а не расширение URL: картинка может прийти и с
+		// адреса без .jpg. Бинарные файлы нельзя передавать HTML-парсеру.
+		const contentType = response.headers
+			.get('content-type')
+			?.split(';')[0]
+			.trim()
+			.toLowerCase()
+		if (
+			contentType &&
+			!['text/html', 'application/xhtml+xml'].includes(contentType)
+		) {
+			await response.body?.cancel()
+			return expected(
+				contentType.startsWith('image/')
+					? 'Это прямая ссылка на картинку. Вставьте адрес страницы, на которой она используется: теги Open Graph находятся в HTML страницы.'
+					: 'По этому адресу сервер отдаёт файл, а не HTML-страницу. Вставьте адрес страницы с тегами Open Graph.',
+				422
+			)
+		}
+
 		const html = await response.text()
 
 		// Parse HTML with JSDOM
@@ -194,7 +208,7 @@ export async function GET(request: NextRequest) {
 			const property = tag.getAttribute('property')
 			const content = tag.getAttribute('content')
 			if (property && content) {
-				ogTags[property] = content
+				if (!(property in ogTags)) ogTags[property] = content
 			}
 		})
 
@@ -254,7 +268,7 @@ export async function GET(request: NextRequest) {
 		let imageData = null
 		if (ogTags['og:image']) {
 			try {
-				const imageUrl = new URL(ogTags['og:image'], parsedUrl)
+				const imageUrl = new URL(ogTags['og:image'], response.url || parsedUrl)
 
 				// og:image приходит из HTML проверяемого сайта, а не от нашего
 				// пользователя, тот же SSRF-риск, что и с исходным адресом.

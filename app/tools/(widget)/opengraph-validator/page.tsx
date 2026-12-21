@@ -1,6 +1,12 @@
 'use client'
 
 import { useState, useCallback, useEffect } from 'react'
+import {
+	buildValidation,
+	normalizeUrl,
+	type OpenGraphData,
+	type ValidationResult
+} from './validation'
 import { OpenGraphSeo } from './OpenGraphSeo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,28 +19,6 @@ import { reportClientError } from '@/lib/utils/report-client-error'
 /** Ошибка проверки с пометкой, ожидаемая она или нет (см. catch ниже). */
 type ValidationFailure = Error & { expected?: boolean; detail?: string }
 
-/**
- * Площадки, которые отдают автоматическому запросу страницу без разметки.
- * Отличается от блокировки: ответ приходит нормальный, просто пустой.
- */
-const BLIND_SPOTS: { pattern: RegExp; message: string }[] = [
-	{
-		pattern: /(^|\.)vk\.com$/i,
-		message:
-			'ВКонтакте отдаёт автоматическим запросам страницу без og-тегов, а разметку показывает только своим ботам. Это не значит, что превью у вас не настроено. Проверьте ссылку в самом ВКонтакте, там видно, как она выглядит на самом деле.'
-	}
-]
-
-function blindSpotNote(pageUrl: string): string | null {
-	try {
-		const { hostname } = new URL(pageUrl)
-		return (
-			BLIND_SPOTS.find(site => site.pattern.test(hostname))?.message ?? null
-		)
-	} catch {
-		return null
-	}
-}
 import {
 	Globe,
 	CheckCircle,
@@ -48,143 +32,10 @@ import { toast } from 'sonner'
 import Image from 'next/image'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
-interface OpenGraphData {
-	title?: string
-	description?: string
-	image?: string
-	url?: string
-	type?: string
-	siteName?: string
-	locale?: string
-	video?: string
-	audio?: string
-	article?: {
-		publishedTime?: string
-		modifiedTime?: string
-		author?: string
-		section?: string
-		tag?: string[]
-	}
-}
-
-interface ValidationResult {
-	isValid: boolean
-	foundTags: Record<string, string>
-	missingTags: string[]
-	recommendations: string[]
-	errors: string[]
-	warnings: string[]
-}
-
 const WIDGET_CONFIG = {
 	id: 'opengraph-validator',
 	icon: Globe,
 	gradient: 'from-blue-500 to-purple-600'
-}
-
-const REQUIRED_OG_TAGS = [
-	'og:title',
-	'og:description',
-	'og:image',
-	'og:url',
-	'og:type'
-]
-
-const RECOMMENDED_OG_TAGS = [
-	'og:site_name',
-	'og:locale',
-	'twitter:card',
-	'twitter:title',
-	'twitter:description',
-	'twitter:image'
-]
-
-// Без протокола `new URL()` бросает исключение, а не молча его добавляет —
-// без этой нормализации ввод вида "example.com" валился с «Введите
-// корректный URL» вместо того, чтобы просто подставить https.
-function normalizeUrl(value: string): string {
-	const trimmed = value.trim()
-	if (/^https?:\/\//i.test(trimmed)) return trimmed
-	return `https://${trimmed}`
-}
-
-// Разбирает набор тегов в результат валидации и данные для превью.
-// Используется и для реальной проверки по API, и для готовых примеров.
-function buildValidation(
-	url: string,
-	ogTags: Record<string, string>,
-	twitterTags: Record<string, string>
-): { result: ValidationResult; ogData: OpenGraphData } {
-	const ogData: OpenGraphData = {
-		title: ogTags['og:title'],
-		description: ogTags['og:description'],
-		image: ogTags['og:image'],
-		// Нет og:url — берём введённый адрес, чтобы в превью был реальный домен
-		url: ogTags['og:url'] || url,
-		type: ogTags['og:type'],
-		siteName: ogTags['og:site_name'],
-		locale: ogTags['og:locale']
-	}
-
-	const foundTags: Record<string, string> = { ...ogTags, ...twitterTags }
-	const missingTags = REQUIRED_OG_TAGS.filter(tag => !foundTags[tag])
-	const missingRecommended = RECOMMENDED_OG_TAGS.filter(tag => !foundTags[tag])
-
-	const errors: string[] = []
-	const warnings: string[] = []
-	const recommendations: string[] = []
-
-	if (missingTags.length > 0) {
-		errors.push(`Отсутствуют обязательные теги: ${missingTags.join(', ')}`)
-	}
-
-	// Отдельный случай: страница получена, но тегов в ней нет ни одного.
-	// У части площадок это не значит, что теги не настроены — ВКонтакте
-	// отдаёт автоматическому запросу пустой каркас, а разметку показывает
-	// только своим ботам (проверено 07.09.2026: vk.com/durov отвечает 200 и
-	// нулём og-тегов). Без пояснения человек уходит с ложным выводом, что у
-	// него сломано превью.
-	if (Object.keys(foundTags).length === 0) {
-		const emptyForBots = blindSpotNote(url)
-		if (emptyForBots) warnings.push(emptyForBots)
-	}
-
-	if (foundTags['og:image']) {
-		try {
-			new URL(foundTags['og:image'], url || undefined)
-		} catch {
-			errors.push('og:image содержит некорректный URL')
-		}
-	}
-
-	if (!foundTags['og:image:width'] || !foundTags['og:image:height']) {
-		warnings.push(
-			'Добавьте og:image:width и og:image:height для корректного превью'
-		)
-	}
-
-	if (foundTags['og:title'] && foundTags['og:title'].length > 60) {
-		warnings.push('og:title длиннее рекомендуемых 60 символов')
-	}
-
-	if (foundTags['og:description'] && foundTags['og:description'].length > 160) {
-		warnings.push('og:description длиннее рекомендуемых 160 символов')
-	}
-
-	if (missingRecommended.length > 0) {
-		recommendations.push(`Стоит добавить: ${missingRecommended.join(', ')}`)
-	}
-
-	const result: ValidationResult = {
-		isValid: errors.length === 0,
-		foundTags,
-		missingTags,
-		recommendations,
-		errors,
-		warnings
-	}
-
-	return { result, ogData }
 }
 
 // Домен для превью: из og:url (или введённого адреса), без www.
@@ -425,6 +276,9 @@ export default function OpenGraphValidatorPage() {
 			setIsValidating(true)
 			widget.setLoading(true)
 			widget.setError(null)
+			setValidationResult(null)
+			setOgData(null)
+			widget.setResult(null)
 
 			try {
 				let response: Response
@@ -600,6 +454,7 @@ export default function OpenGraphValidatorPage() {
 							<div className='flex flex-col sm:flex-row gap-2 mt-2'>
 								<Input
 									id='url'
+									aria-describedby='url-hint'
 									type='url'
 									value={widget.inputs.url}
 									onChange={e => widget.updateInput('url', e.target.value)}
@@ -622,6 +477,10 @@ export default function OpenGraphValidatorPage() {
 									)}
 								</Button>
 							</div>
+							<p id='url-hint' className='mt-2 text-xs text-muted-foreground'>
+								Вставьте ссылку на веб-страницу, где есть теги Open Graph.
+								Прямая ссылка на JPG или PNG не подойдёт.
+							</p>
 						</div>
 
 						{/* Quick URL buttons */}
@@ -724,8 +583,12 @@ export default function OpenGraphValidatorPage() {
 				{ogData && (
 					<div className='space-y-3'>
 						<h3 className='font-semibold text-sm'>
-							{'Превью в социальных сетях'}
+							{'Примерное превью в социальных сетях'}
 						</h3>
+						<p className='text-xs text-muted-foreground'>
+							Карточки собраны из найденных тегов. Соцсети могут иначе обрезать
+							картинку и текст или показывать данные из кэша.
+						</p>
 						<div className='grid grid-cols-1 items-start gap-3 sm:grid-cols-2'>
 							<TelegramPreview data={ogData} />
 							<FacebookPreview data={ogData} />
@@ -747,7 +610,9 @@ export default function OpenGraphValidatorPage() {
 									{'Генератор недостающих тегов'}
 								</h3>
 								<p className='text-xs text-muted-foreground'>
-									{'Добавьте эти теги в <head> вашей страницы'}
+									{
+										'Замените значения в шаблоне и добавьте теги в <head> страницы'
+									}
 								</p>
 								<div className='bg-muted p-3 rounded-lg font-mono text-xs overflow-x-auto'>
 									<pre>{generateMissingTags()}</pre>
@@ -794,7 +659,7 @@ export default function OpenGraphValidatorPage() {
 								<AlertDescription>
 									<div className='font-medium text-foreground'>
 										{statusLevel === 'clean'
-											? 'Все Open Graph теги корректны!'
+											? 'Обязательные теги Open Graph на месте'
 											: statusLevel === 'warning'
 												? 'Обязательные теги на месте, но есть на что обратить внимание'
 												: 'Обнаружены проблемы с Open Graph тегами'}

@@ -24,9 +24,9 @@ async function check(url: string) {
 
 describe('tlsCertMessage', () => {
 	it('объясняет сертификат на чужой домен', () => {
-		expect(
-			tlsCertMessage(tlsFailure('ERR_TLS_CERT_ALTNAME_INVALID'))
-		).toMatch(/выписан на другой домен/)
+		expect(tlsCertMessage(tlsFailure('ERR_TLS_CERT_ALTNAME_INVALID'))).toMatch(
+			/выписан на другой домен/
+		)
 	})
 
 	it('объясняет истёкший и самоподписанный сертификат', () => {
@@ -109,4 +109,67 @@ describe('GET /api/opengraph-validator', () => {
 
 		expect(body.error).toMatch(/Не удалось соединиться с сайтом/)
 	})
+})
+
+describe('формат страницы и изображения', () => {
+	afterEach(() => vi.unstubAllGlobals())
+
+	it.each(['image/jpeg', 'image/png', 'application/pdf'])(
+		'отклоняет %s до чтения тела и не выдаёт результат проверки тегов',
+		async contentType => {
+			const text = vi.fn()
+			const cancel = vi.fn()
+			vi.stubGlobal(
+				'fetch',
+				vi.fn(async () => ({
+					ok: true,
+					status: 200,
+					headers: new Headers({ 'Content-Type': contentType }),
+					text,
+					body: { cancel }
+				}))
+			)
+			const { status, body } = await check(
+				'https://li-pic.com/img/4e8e/a9770a70f8.jpg'
+			)
+			expect(status).toBe(422)
+			expect(body.expected).toBe(true)
+			expect(body.error).toMatch(/страниц/)
+			expect(text).not.toHaveBeenCalled()
+			expect(cancel).toHaveBeenCalledOnce()
+			expect(body.ogTags).toBeUndefined()
+		}
+	)
+
+	it.each(['text/html; charset=utf-8', 'application/xhtml+xml', ''])(
+		'разбирает HTML с типом «%s», выбирает первую картинку и учитывает редирект',
+		async contentType => {
+			const fetchMock = vi
+				.fn()
+				.mockResolvedValueOnce({
+					ok: true,
+					status: 200,
+					url: 'https://example.com/articles/post/',
+					headers: new Headers(
+						contentType ? { 'Content-Type': contentType } : {}
+					),
+					text: async () => `<meta property="og:title" content="Заголовок &amp; текст">
+					<meta property="og:image" content="cover.jpg">
+					<meta property="og:image" content="second.jpg">`
+				})
+				.mockResolvedValueOnce(
+					new Response(null, { headers: { 'Content-Type': 'image/jpeg' } })
+				)
+			vi.stubGlobal('fetch', fetchMock)
+			const { status, body } = await check('https://example.com/old')
+			expect(status).toBe(200)
+			expect(body.ogTags['og:title']).toBe('Заголовок & текст')
+			expect(body.ogTags['og:image']).toBe(
+				'https://example.com/articles/post/cover.jpg'
+			)
+			expect(fetchMock.mock.calls[1][0]).toBe(
+				'https://example.com/articles/post/cover.jpg'
+			)
+		}
+	)
 })
