@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
 	calculateFoundation,
+	parseFoundationNumber,
+	validateFoundationInput,
 	rebarMassKg,
 	type FoundationInput
 } from '@/lib/utils/foundation-calculator'
@@ -80,6 +82,22 @@ describe('материалы', () => {
 })
 
 describe('арматура плиты', () => {
+	it('округляет число промежутков вверх, если размер не кратен шагу', () => {
+		const result = calculateFoundation(
+			{
+				...base,
+				type: 'slab',
+				length: 1.05,
+				width: 0.85,
+				meshStep: 0.2,
+				meshCount: 1
+			},
+			50
+		)
+		// 5 промежутков по ширине и 6 по длине: 6 × 1,05 + 7 × 0,85.
+		expect(result.rebarMeters).toBeCloseTo(12.25 * 1.1)
+	})
+
 	it('считает сетку по площади, а не прутки по периметру', () => {
 		const result = calculateFoundation(
 			{ ...base, type: 'slab', thickness: 0.3, meshStep: 0.2, meshCount: 2 },
@@ -105,6 +123,71 @@ describe('арматура плиты', () => {
 		)
 
 		expect(result.rebarMeters).toBe(0)
+	})
+})
+
+describe('проверка ввода', () => {
+	it.each([
+		'',
+		' ',
+		'10м',
+		'1,2,3',
+		'-2',
+		'Infinity',
+		'1e309',
+		'9'.repeat(400)
+	])('отклоняет некорректное число %j', value => {
+		expect(parseFoundationNumber(value)).toBeNaN()
+	})
+	it.each([
+		['0,4', 0.4],
+		[' 1.5 ', 1.5],
+		['0', 0]
+	])('принимает %s', (value, expected) => {
+		expect(parseFoundationNumber(value)).toBe(expected)
+	})
+	it('сохраняет нулевую длину внутренних лент, но не принимает пустую', () => {
+		expect(validateFoundationInput(base)).toEqual({})
+		expect(
+			validateFoundationInput({ ...base, innerWallsLength: NaN })
+		).toHaveProperty('innerWallsLength')
+	})
+	it('проверяет только поля выбранного типа', () => {
+		expect(
+			validateFoundationInput({
+				...base,
+				type: 'piles',
+				length: NaN,
+				width: NaN,
+				thickness: NaN,
+				innerWallsLength: NaN
+			})
+		).toEqual({})
+	})
+	it('требует целое число столбов и продольных прутков', () => {
+		const errors = validateFoundationInput({
+			...base,
+			type: 'piles',
+			pileCount: 2.5,
+			rebarLines: 3.5
+		})
+		expect(errors).toHaveProperty('pileCount')
+		expect(errors).toHaveProperty('rebarLines')
+	})
+	it('не показывает расчёт сетки с нулевым шагом и тремя слоями', () => {
+		const errors = validateFoundationInput({
+			...base,
+			type: 'slab',
+			meshStep: 0,
+			meshCount: 3
+		})
+		expect(errors).toHaveProperty('meshStep')
+		expect(errors).toHaveProperty('meshCount')
+	})
+	it('отклоняет геометрию ленты без внутреннего проёма', () => {
+		expect(validateFoundationInput({ ...base, width: 0.6 })).toHaveProperty(
+			'thickness'
+		)
 	})
 })
 

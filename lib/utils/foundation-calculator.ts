@@ -65,6 +65,58 @@ export const REBAR_KG_PER_M = {
 
 export type RebarDiameter = keyof typeof REBAR_KG_PER_M
 
+/** Пустое поле и обрывок числа не должны превращаться в размер. */
+export function parseFoundationNumber(value: string): number {
+	const normalized = value.trim().replace(',', '.')
+	const parsed = Number(normalized)
+	return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized) && Number.isFinite(parsed)
+		? parsed
+		: NaN
+}
+
+export function validateFoundationInput(input: FoundationInput) {
+	const errors: Partial<Record<keyof FoundationInput, string>> = {}
+	const positive = (key: keyof FoundationInput, integer = false) => {
+		const value = input[key]
+		if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+			errors[key] = 'Введите число больше нуля'
+		} else if (integer && !Number.isInteger(value)) {
+			errors[key] = 'Введите целое число'
+		}
+	}
+	if (input.type === 'piles') {
+		positive('pileCount', true)
+		positive('pileDiameter')
+		positive('height')
+	} else {
+		positive('length')
+		positive('width')
+		positive('thickness')
+	}
+	if (input.type === 'strip') {
+		positive('height')
+		if (
+			!Number.isFinite(input.innerWallsLength) ||
+			input.innerWallsLength < 0
+		) {
+			errors.innerWallsLength = 'Введите длину или 0, если внутренних лент нет'
+		}
+		if (2 * input.thickness >= Math.min(input.length, input.width)) {
+			errors.thickness =
+				'Ширина ленты должна быть меньше половины меньшей стороны'
+		}
+	}
+	if (input.type === 'slab') {
+		positive('meshStep')
+		if (input.meshCount !== 1 && input.meshCount !== 2) {
+			errors.meshCount = 'Укажите 1 или 2 сетки'
+		}
+	} else {
+		positive('rebarLines', true)
+	}
+	return errors
+}
+
 export function rebarMassKg(meters: number, diameter: RebarDiameter): number {
 	return meters * REBAR_KG_PER_M[diameter]
 }
@@ -76,8 +128,9 @@ export function rebarMassKg(meters: number, diameter: RebarDiameter): number {
  */
 function meshMeters(length: number, width: number, step: number): number {
 	if (step <= 0 || length <= 0 || width <= 0) return 0
-	const alongLength = Math.floor(width / step + 1e-9) + 1
-	const alongWidth = Math.floor(length / step + 1e-9) + 1
+	// Округляем число промежутков вверх, чтобы шаг не превышал заданный.
+	const alongLength = Math.ceil(width / step - 1e-9) + 1
+	const alongWidth = Math.ceil(length / step - 1e-9) + 1
 	return alongLength * length + alongWidth * width
 }
 

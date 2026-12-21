@@ -1,18 +1,17 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { toolBar, toolFooterBar, toolPill } from '@/lib/ui/tool-pill'
 import {
 	calculateFoundation,
+	parseFoundationNumber,
+	validateFoundationInput,
 	rebarMassKg,
 	type FoundationType,
 	type RebarDiameter
 } from '@/lib/utils/foundation-calculator'
-import {
-	CONCRETE_MIXES,
-	type ConcreteGrade
-} from '@/lib/utils/concrete-calculator'
+import { type ConcreteGrade } from '@/lib/utils/concrete-calculator'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { FoundationCalculatorSeo } from './FoundationCalculatorSeo'
@@ -48,10 +47,7 @@ const REBAR_DIAMETERS: RebarDiameter[] = [10, 12, 14]
 const inputClass =
 	'w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
-function toNumber(value: string): number {
-	const parsed = parseFloat(value.replace(',', '.'))
-	return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
-}
+const toNumber = parseFoundationNumber
 
 function Field({
 	label,
@@ -59,7 +55,8 @@ function Field({
 	onChange,
 	id,
 	onFocus,
-	onBlur
+	onBlur,
+	error
 }: {
 	label: string
 	value: string
@@ -68,7 +65,9 @@ function Field({
 	id?: string
 	onFocus?: () => void
 	onBlur?: () => void
+	error?: string
 }) {
+	const errorId = useId()
 	return (
 		<label className='block'>
 			<span className='mb-1.5 block text-sm text-muted-foreground'>
@@ -83,8 +82,15 @@ function Field({
 				onFocus={onFocus}
 				onBlur={onBlur}
 				aria-label={label}
+				aria-invalid={Boolean(error)}
+				aria-describedby={error ? errorId : undefined}
 				className={inputClass}
 			/>
+			{error && (
+				<span id={errorId} className='mt-1 block text-sm text-destructive'>
+					{error}
+				</span>
+			)}
 		</label>
 	)
 }
@@ -120,45 +126,33 @@ export default function FoundationCalculatorPage() {
 			figureDim('thickness', n(thickness)),
 			figureDim('height', n(height)),
 			// 0 м внутренних стен — тоже ответ, а не пустое поле
-			figureDim('innerWalls', inner > 0 ? inner : FIGURE_ZERO),
+			figureDim('innerWalls', inner === 0 ? FIGURE_ZERO : n(innerWalls)),
 			figureDim('pileCount', n(pileCount)),
 			figureDim('pileDiameter', n(pileDiameter))
 		]
 	}, [length, width, thickness, height, innerWalls, pileCount, pileDiameter])
 
-	const result = useMemo(() => {
-		const input = {
-			type,
-			length: toNumber(length),
-			width: toNumber(width),
-			thickness: toNumber(thickness),
-			height: toNumber(height),
-			innerWallsLength: toNumber(innerWalls),
-			pileCount: toNumber(pileCount),
-			pileDiameter: toNumber(pileDiameter),
-			rebarLines: toNumber(rebarLines),
-			meshStep: toNumber(meshStep),
-			meshCount: toNumber(meshCount),
-			grade
-		}
-
-		const computed = calculateFoundation(input, bagWeight)
-		return computed.volumeM3 > 0 ? computed : null
-	}, [
+	const input = {
 		type,
-		length,
-		width,
-		thickness,
-		height,
-		innerWalls,
-		pileCount,
-		pileDiameter,
-		rebarLines,
-		meshStep,
-		meshCount,
-		grade,
-		bagWeight
-	])
+		length: toNumber(length),
+		width: toNumber(width),
+		thickness: toNumber(thickness),
+		height: toNumber(height),
+		innerWallsLength: toNumber(innerWalls),
+		pileCount: toNumber(pileCount),
+		pileDiameter: toNumber(pileDiameter),
+		rebarLines: toNumber(rebarLines),
+		meshStep: toNumber(meshStep),
+		meshCount: toNumber(meshCount),
+		grade
+	}
+	const errors = validateFoundationInput(input)
+	const computed =
+		Object.keys(errors).length === 0
+			? calculateFoundation(input, bagWeight)
+			: null
+	const result =
+		computed && Object.values(computed).every(Number.isFinite) ? computed : null
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
@@ -191,38 +185,54 @@ export default function FoundationCalculatorPage() {
 						className='mx-auto w-full max-w-sm'
 					/>
 					<div className='grid gap-4 sm:grid-cols-2'>
+						<p className='text-sm text-muted-foreground sm:col-span-2'>
+							{type === 'strip'
+								? 'Размеры по внешним граням фундамента. Высота ленты включает подземную и надземную части. Внутренние ленты измеряйте между гранями наружных лент, без повторного учёта пересечений; если их нет, укажите 0.'
+								: type === 'piles'
+									? 'Круглые столбы одинакового диаметра. Укажите полную высоту с частью над землёй. Ростверк в расчёт не входит.'
+									: 'Укажите размеры самой плиты. Шаг сетки берётся как максимальное расстояние между прутками. Все размеры в метрах: 20 см = 0,2 м.'}
+						</p>
 						{type === 'piles' ? (
 							<>
 								<Field
 									label='Число столбов'
 									{...figure.bind('pileCount')}
 									value={pileCount}
+									error={errors.pileCount}
 									onChange={setPileCount}
 								/>
 								<Field
 									label='Диаметр столба, м'
 									{...figure.bind('pileDiameter')}
 									value={pileDiameter}
+									error={errors.pileDiameter}
 									onChange={setPileDiameter}
 								/>
 								<Field
-									label='Глубина заложения, м'
+									label='Полная высота столба, м'
 									{...figure.bind('height')}
 									value={height}
+									error={errors.height}
 									onChange={setHeight}
 								/>
 							</>
 						) : (
 							<>
 								<Field
-									label='Длина дома, м'
+									label={
+										type === 'slab' ? 'Длина плиты, м' : 'Внешняя длина, м'
+									}
 									{...figure.bind('length')}
 									value={length}
+									error={errors.length}
 									onChange={setLength}
 								/>
 								<Field
-									label='Ширина дома, м'
+									label={
+										type === 'slab' ? 'Ширина плиты, м' : 'Внешняя ширина, м'
+									}
 									value={width}
+									error={errors.width}
 									onChange={setWidth}
 									{...figure.bind('width')}
 								/>
@@ -232,6 +242,7 @@ export default function FoundationCalculatorPage() {
 									}
 									{...figure.bind('thickness')}
 									value={thickness}
+									error={errors.thickness}
 									onChange={setThickness}
 								/>
 								{type === 'strip' && (
@@ -240,11 +251,13 @@ export default function FoundationCalculatorPage() {
 											label='Высота ленты, м'
 											{...figure.bind('height')}
 											value={height}
+											error={errors.height}
 											onChange={setHeight}
 										/>
 										<Field
-											label='Внутренние стены, м'
+											label='Длина внутренних лент, м'
 											value={innerWalls}
+											error={errors.innerWallsLength}
 											onChange={setInnerWalls}
 										/>
 									</>
@@ -256,11 +269,13 @@ export default function FoundationCalculatorPage() {
 								<Field
 									label='Шаг сетки арматуры, м'
 									value={meshStep}
+									error={errors.meshStep}
 									onChange={setMeshStep}
 								/>
 								<Field
 									label='Сеток: 1 или 2 (верх и низ)'
 									value={meshCount}
+									error={errors.meshCount}
 									onChange={setMeshCount}
 								/>
 							</>
@@ -272,6 +287,7 @@ export default function FoundationCalculatorPage() {
 										: 'Прутков арматуры в сечении'
 								}
 								value={rebarLines}
+								error={errors.rebarLines}
 								onChange={setRebarLines}
 							/>
 						)}
@@ -287,11 +303,11 @@ export default function FoundationCalculatorPage() {
 								})}
 							</span>
 							<span className='mt-2 block text-base font-medium text-muted-foreground'>
-								м³ бетона
+								м³ бетона без запаса
 							</span>
 						</div>
 
-						<div className='grid grid-cols-2 gap-4 border-t px-5 py-6 text-center sm:grid-cols-4 sm:px-6'>
+						<div className='grid grid-cols-2 gap-4 border-t px-5 py-6 text-center sm:grid-cols-3 sm:px-6'>
 							<div>
 								<span className='block font-mono text-xl font-semibold text-foreground'>
 									{formatKg(result.cementKg)} кг
@@ -318,6 +334,14 @@ export default function FoundationCalculatorPage() {
 							</div>
 							<div>
 								<span className='block font-mono text-xl font-semibold text-foreground'>
+									{formatKg(result.waterL)} л
+								</span>
+								<span className='mt-1 block text-sm text-muted-foreground'>
+									вода для замеса
+								</span>
+							</div>
+							<div>
+								<span className='block font-mono text-xl font-semibold text-foreground'>
 									{formatKg(result.rebarMeters)} м
 								</span>
 								<span className='mt-1 block text-sm text-muted-foreground'>
@@ -328,8 +352,12 @@ export default function FoundationCalculatorPage() {
 						</div>
 					</>
 				) : (
-					<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-						Заполните размеры фундамента
+					<p
+						role='status'
+						className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'
+					>
+						Исправьте отмеченные поля, чтобы увидеть расчёт. Если числа слишком
+						велики, уменьшите их.
 					</p>
 				)}
 
@@ -382,7 +410,10 @@ export default function FoundationCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						{CONCRETE_MIXES[grade].usage}
+						Материалы для замеса рассчитаны ориентировочно на цементе М400.
+						Арматура включает условные 10% на нахлёсты, без хомутов, защитного
+						слоя и деталировки узлов. Размеры и армирование берите из проекта.
+						Калькулятор считает количество материалов по размерам.
 					</span>
 				</div>
 			</Card>
