@@ -41,8 +41,6 @@ interface Props {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-	const locale = 'ru' // Only Russian locale now
-
 	// Запасной заголовок: показывается только там, где сегмент не задал свой.
 	// Число берём из publicWidgets.length, а не widgets.length — демо-тулы
 	// (Widget['demo']) в паблик-счётчик не считаются. «52+» тут держалось
@@ -73,9 +71,9 @@ export async function generateMetadata(): Promise<Metadata> {
 	// Жестко задаем URL для Open Graph, так как env переменные могут не работать корректно
 	const siteUrl = 'https://pixeltool.pro'
 
-	// Shorten title and description for OG tags
-	const ogTitle = currentMetadata.title.default.slice(0, 60)
-	const ogDescription = currentMetadata.description.slice(0, 160)
+	const ogTitle = currentMetadata.title.default
+	const ogDescription = currentMetadata.description
+	const cover = `${siteUrl}/opengraph-image`
 
 	return {
 		metadataBase: new URL(siteUrl),
@@ -99,17 +97,10 @@ export async function generateMetadata(): Promise<Metadata> {
 			siteName: 'PixelTool',
 			images: [
 				{
-					url: `https://pixeltool.pro/api/og?title=${encodeURIComponent(ogTitle)}&description=${encodeURIComponent(ogDescription)}&locale=${locale}`,
+					url: cover,
 					width: 1200,
 					height: 630,
-					alt: 'PixelTool: онлайн-инструменты для повседневных и рабочих задач',
-					type: 'image/png'
-				},
-				{
-					url: 'https://pixeltool.pro/og-image.png',
-					width: 1024,
-					height: 1024,
-					alt: 'PixelTool: онлайн-инструменты для повседневных и рабочих задач',
+					alt: ogTitle,
 					type: 'image/png'
 				}
 			]
@@ -118,16 +109,11 @@ export async function generateMetadata(): Promise<Metadata> {
 			card: 'summary_large_image',
 			title: ogTitle,
 			description: ogDescription,
-			images: [
-				'https://pixeltool.pro/og-image.png',
-				`https://pixeltool.pro/api/og?title=${encodeURIComponent(ogTitle)}&description=${encodeURIComponent(ogDescription)}&locale=${locale}`
-			],
+			images: [cover],
 			creator: '@goose_labs',
 			site: '@goose_labs'
 		},
 		other: {
-			// VK
-			'vk:image': 'https://pixeltool.pro/og-image.png',
 			// Mobile indicators for Yandex
 			'mobile-web-app-capable': 'yes',
 			HandheldFriendly: 'true',

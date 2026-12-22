@@ -1,8 +1,8 @@
 /**
  * Копирайт и имена файлов для иллюстраций инструментов (<ToolScreenshot>).
  * Ключ — widget.path. Наличие ключа = у тула есть скриншот: по этому же
- * признаку WidgetStructuredData и build-widget-metadata решают, добавлять ли
- * image/screenshot в разметку и брать ли og:image из файла.
+ * признаку WidgetStructuredData добавляет image/screenshot в разметку.
+ * Для соцсетей картинку отдельно генерирует /api/og.
  *
  * file — базовое имя в public/images/tools/ без суффикса -1200/-800.webp.
  * Транслит русского ключа, чтобы имя файла тоже несло запрос.

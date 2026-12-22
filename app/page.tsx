@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 			description: metadata.description,
 			images: [
 				{
-					url: 'https://pixeltool.pro/og-image.png',
+					url: 'https://pixeltool.pro/opengraph-image',
 					width: 1200,
 					height: 630,
 					alt: 'PixelTool: онлайн-инструменты для повседневных и рабочих задач'
@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 			card: 'summary_large_image',
 			title: metadata.title,
 			description: metadata.description,
-			images: ['https://pixeltool.pro/og-image.png']
+			images: ['https://pixeltool.pro/opengraph-image']
 		},
 		alternates: {
 			canonical: 'https://pixeltool.pro'

@@ -45,19 +45,21 @@ global.ResizeObserver = vi.fn().mockImplementation(function () {
  * commitPassiveMountOnFiber, и ошибка выглядит как поломка React, хотя дело
  * в отсутствующем API окружения.
  */
-Object.defineProperty(window, 'matchMedia', {
-	writable: true,
-	value: (query: string) => ({
-		matches: false,
-		media: query,
-		onchange: null,
-		addListener: vi.fn(),
-		removeListener: vi.fn(),
-		addEventListener: vi.fn(),
-		removeEventListener: vi.fn(),
-		dispatchEvent: vi.fn()
+if (typeof window !== 'undefined') {
+	Object.defineProperty(window, 'matchMedia', {
+		writable: true,
+		value: (query: string) => ({
+			matches: false,
+			media: query,
+			onchange: null,
+			addListener: vi.fn(),
+			removeListener: vi.fn(),
+			addEventListener: vi.fn(),
+			removeEventListener: vi.fn(),
+			dispatchEvent: vi.fn()
+		})
 	})
-})
+}
 
 // Mock IntersectionObserver
 // Vitest 4: мок, который вызывают через new, должен быть function, не стрелкой.
