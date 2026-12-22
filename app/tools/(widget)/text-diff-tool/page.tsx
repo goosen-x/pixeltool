@@ -73,6 +73,7 @@ export default function TextDiffToolPage() {
 	const [ignoreCase, setIgnoreCase] = useState(false)
 	const [showLineNumbers, setShowLineNumbers] = useState(true)
 	const [copied, setCopied] = useState(false)
+	const [copyError, setCopyError] = useState('')
 
 	// Сравниваем с небольшой задержкой после ввода, а не на каждую букву.
 	const [debounced, setDebounced] = useState({ original: '', modified: '' })
@@ -88,13 +89,13 @@ export default function TextDiffToolPage() {
 
 	const lineDiff = useMemo(
 		() =>
-			hasInput
+			hasInput && diffType !== 'words'
 				? computeDiff(debounced.original, debounced.modified, {
 						ignoreWhitespace,
 						ignoreCase
 					})
 				: null,
-		[debounced, hasInput, ignoreWhitespace, ignoreCase]
+		[debounced, hasInput, diffType, ignoreWhitespace, ignoreCase]
 	)
 
 	const wordDiff = useMemo(
@@ -110,11 +111,20 @@ export default function TextDiffToolPage() {
 	const identical =
 		diffType === 'words' ? wordDiff?.identical : lineDiff?.identical
 
-	const copyPatch = () => {
+	const copyPatch = async () => {
 		if (!hasInput) return
-		navigator.clipboard.writeText(buildPatch(originalText, modifiedText))
-		setCopied(true)
-		setTimeout(() => setCopied(false), 2000)
+		setCopyError('')
+		try {
+			await navigator.clipboard.writeText(
+				buildPatch(originalText, modifiedText)
+			)
+			setCopied(true)
+			setTimeout(() => setCopied(false), 2000)
+		} catch {
+			setCopyError(
+				'Не удалось скопировать патч. Скачайте его кнопкой со стрелкой вниз.'
+			)
+		}
 	}
 
 	const downloadPatch = () => {
@@ -284,24 +294,15 @@ export default function TextDiffToolPage() {
 				</p>
 			)
 		}
-		if (!debounced.original || !debounced.modified) {
-			return (
-				<p className='py-10 text-center text-sm text-muted-foreground'>
-					{debounced.original
-						? 'Теперь вставьте изменённый текст справа'
-						: 'Теперь вставьте исходный текст слева'}
-				</p>
-			)
-		}
+
 		return (
 			<>
 				{identical && (
 					<p className='mb-4 rounded-lg border border-green-500/40 bg-green-500/10 px-4 py-3 text-sm text-green-800 dark:text-green-200'>
 						Тексты совпадают
-						{(ignoreWhitespace && diffType !== 'words') || ignoreCase
+						{diffType === 'words' || ignoreWhitespace || ignoreCase
 							? ` (${[
-									ignoreWhitespace &&
-										diffType !== 'words' &&
+									(diffType === 'words' || ignoreWhitespace) &&
 										'без учёта пробелов',
 									ignoreCase && 'без учёта регистра'
 								]
@@ -320,8 +321,7 @@ export default function TextDiffToolPage() {
 		)
 	}
 
-	const showStats =
-		hasInput && Boolean(debounced.original && debounced.modified)
+	const showStats = hasInput
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
@@ -362,6 +362,7 @@ export default function TextDiffToolPage() {
 							size='icon'
 							variant='ghost'
 							onClick={swapTexts}
+							aria-label='Поменять тексты местами'
 							title='Поменять тексты местами'
 							className={toolIconButton}
 						>
@@ -372,6 +373,7 @@ export default function TextDiffToolPage() {
 							variant='ghost'
 							onClick={copyPatch}
 							disabled={!showStats}
+							aria-label='Скопировать патч (unified diff)'
 							title='Скопировать патч (unified diff)'
 							className={toolIconButton}
 						>
@@ -386,6 +388,7 @@ export default function TextDiffToolPage() {
 							variant='ghost'
 							onClick={downloadPatch}
 							disabled={!showStats}
+							aria-label='Скачать патч (diff.patch)'
 							title='Скачать патч (diff.patch)'
 							className={toolIconButton}
 						>
@@ -396,6 +399,7 @@ export default function TextDiffToolPage() {
 							variant='ghost'
 							onClick={clearAll}
 							disabled={!originalText && !modifiedText}
+							aria-label='Очистить'
 							title='Очистить'
 							className={toolIconButton}
 						>
@@ -404,6 +408,10 @@ export default function TextDiffToolPage() {
 					</div>
 				</div>
 
+				<p className='border-b px-5 py-3 text-sm text-muted-foreground sm:px-6'>
+					Вставьте версии в поля «Было» и «Стало». Результат появится ниже.
+					Пустое поле означает пустой текст.
+				</p>
 				<div className='grid lg:grid-cols-2'>
 					<label className='flex flex-col lg:border-r'>
 						<span className='px-5 pt-4 text-xs font-medium uppercase tracking-wide text-muted-foreground sm:px-6'>
@@ -504,7 +512,21 @@ export default function TextDiffToolPage() {
 					)}
 				</div>
 
-				<div className='max-h-[32rem] overflow-auto border-t px-4 py-5 sm:px-6'>
+				{copyError && (
+					<p role='alert' className='px-5 py-3 text-sm text-destructive'>
+						{copyError}
+					</p>
+				)}
+				{diffType === 'words' && (
+					<p className='border-t px-5 py-3 text-sm text-muted-foreground sm:px-6'>
+						Сравнение по словам пропускает пробелы и переносы строк. Чтобы
+						проверить их, выберите «Бок о бок» или «Одним потоком».
+					</p>
+				)}
+				<div
+					aria-label='Результат сравнения'
+					className='max-h-[32rem] overflow-auto border-t px-4 py-5 sm:px-6'
+				>
 					{renderResult()}
 				</div>
 			</Card>

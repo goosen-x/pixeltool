@@ -148,6 +148,68 @@ describe('buildPatch', () => {
 		const modified = 'a\nB\nc\nd\ne\nf'
 		const patch = buildPatch(original, modified)
 		expect(patch).toContain('@@ -1,5 +1,6 @@')
-		expect(applyPatch(`${original}\n`, patch)).toBe(`${modified}\n`)
+		expect(applyPatch(original, patch)).toBe(modified)
+	})
+})
+
+describe('точность исходного текста', () => {
+	it.each([
+		['Привет  мир', 'Привет мир', {}],
+		['Привет мир 10', 'ПРИВЕТ мир 30', { ignoreCase: true }],
+		['  Срок  10 дней', 'Срок 30 дней', { ignoreWhitespace: true }]
+	])(
+		'подсветка сохраняет обе версии: %s → %s',
+		(original, modified, options) => {
+			const { rows } = computeDiff(original, modified, options)
+			for (const row of rows) {
+				for (const line of [row.left, row.right]) {
+					if (line?.segments) {
+						expect(line.segments.map(s => s.text).join('')).toBe(line.content)
+					}
+				}
+			}
+		}
+	)
+
+	it('точный режим выделяет русские слова целиком', () => {
+		const { rows } = computeDiff(
+			'Срок 10 рабочих дней',
+			'Срок 30 календарных дней'
+		)
+		expect(
+			rows[0].left?.segments?.filter(s => s.changed).map(s => s.text)
+		).toEqual(['10', 'рабочих'])
+		expect(
+			rows[0].right?.segments?.filter(s => s.changed).map(s => s.text)
+		).toEqual(['30', 'календарных'])
+	})
+
+	it('пустой текст позволяет сравнить добавление и удаление целиком', () => {
+		expect(computeDiff('', 'Новый текст').stats).toMatchObject({
+			additions: 1,
+			deletions: 0
+		})
+		expect(computeDiff('Удалить всё', '').stats).toMatchObject({
+			additions: 0,
+			deletions: 1
+		})
+		expect(computeWordDiff('', 'Новый текст').addedWords).toBe(2)
+		expect(computeWordDiff('Удалить всё', '').removedWords).toBe(2)
+	})
+
+	it('выделяет изменение пробелов в точном режиме', () => {
+		const { rows } = computeDiff('Привет  мир', 'Привет мир')
+		expect(rows[0].left?.segments?.some(s => s.changed)).toBe(true)
+		expect(rows[0].right?.segments?.some(s => s.changed)).toBe(true)
+	})
+
+	it.each([
+		['', 'Новый текст'],
+		['Удалить всё', ''],
+		['a', 'a\n'],
+		['a\n', 'a'],
+		['a\n', 'b\n']
+	])('патч точно восстанавливает результат: %j → %j', (original, modified) => {
+		expect(applyPatch(original, buildPatch(original, modified))).toBe(modified)
 	})
 })

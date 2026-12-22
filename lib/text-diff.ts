@@ -1,4 +1,10 @@
-import { createTwoFilesPatch, diffLines, diffWords, type Change } from 'diff'
+import {
+	createTwoFilesPatch,
+	diffLines,
+	diffWords,
+	diffArrays,
+	type Change
+} from 'diff'
 
 export type ChangeType = 'add' | 'delete' | 'equal'
 
@@ -89,27 +95,38 @@ function diffLineWords(
 	newText: string,
 	options: DiffOptions
 ): { oldSegments: DiffSegment[]; newSegments: DiffSegment[] } {
-	const parts = wordDiff(oldText, newText, options.ignoreCase)
-	if (!parts) {
-		// Не успели за отведённое время: строка целиком считается изменённой.
+	// diffWords игнорирует пробелы, поэтому для точного сравнения нужен
+	// diffArrays. Общие части jsdiff берёт из второго текста:
+	// обратный проход сохраняет исходные пробелы и регистр слева.
+	const exactTokens = (text: string) => {
+		const segmenter = getSegmenter()
+		return segmenter
+			? Array.from(segmenter.segment(text), part => part.segment)
+			: (text.match(/[\p{L}\p{N}_]+|\s+|[^\p{L}\p{N}\s_]/gu) ?? [])
+	}
+	const compare = (before: string, after: string): Change[] | undefined =>
+		options.ignoreWhitespace
+			? wordDiff(before, after, options.ignoreCase)
+			: diffArrays(exactTokens(before), exactTokens(after), {
+					comparator: (a, b) =>
+						options.ignoreCase ? a.toLowerCase() === b.toLowerCase() : a === b,
+					timeout: WORD_DIFF_TIMEOUT_MS
+				})?.map(part => ({ ...part, value: part.value.join('') }))
+
+	const parts = compare(oldText, newText)
+	const reverseParts = compare(newText, oldText)
+	if (!parts || !reverseParts) {
 		return {
 			oldSegments: [{ text: oldText, changed: true }],
 			newSegments: [{ text: newText, changed: true }]
 		}
 	}
-	const oldSegments: DiffSegment[] = []
-	const newSegments: DiffSegment[] = []
-
-	for (const part of parts) {
-		if (part.added) {
-			newSegments.push({ text: part.value, changed: true })
-		} else if (part.removed) {
-			oldSegments.push({ text: part.value, changed: true })
-		} else {
-			oldSegments.push({ text: part.value, changed: false })
-			newSegments.push({ text: part.value, changed: false })
-		}
-	}
+	const segments = (changes: Change[]) =>
+		changes
+			.filter(part => !part.removed)
+			.map(part => ({ text: part.value, changed: part.added }))
+	const oldSegments = segments(reverseParts)
+	const newSegments = segments(parts)
 
 	return { oldSegments, newSegments }
 }
@@ -411,13 +428,11 @@ export function computeWordDiff(
 // и `patch`. Строится по исходным текстам как есть: патч, который пропустил
 // бы пробелы или регистр, не применится к файлу.
 export function buildPatch(original: string, modified: string): string {
-	const withNewline = (text: string) =>
-		text === '' || text.endsWith('\n') ? text : `${text}\n`
 	return createTwoFilesPatch(
 		'original.txt',
 		'modified.txt',
-		withNewline(original),
-		withNewline(modified),
+		original,
+		modified,
 		undefined,
 		undefined,
 		{ context: 3 }
