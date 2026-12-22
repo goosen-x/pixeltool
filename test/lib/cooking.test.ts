@@ -74,7 +74,6 @@ describe('граммы в ёмкости', () => {
 			expect(gramsIn(p, glass200)).toBeCloseTo(gramsIn(p, glass250) * 0.8, 9)
 		}
 	})
-
 })
 
 describe('ложки', () => {
@@ -186,6 +185,18 @@ describe('parseAmount', () => {
 		expect(parseAmount('250г')).toBe(250)
 	})
 
+	it('не допускает переполнение чисел и дробей', () => {
+		for (const value of [
+			'9'.repeat(400),
+			'9'.repeat(400) + '/1',
+			'9'.repeat(400) + ' 1/2',
+			'1/' + '9'.repeat(400),
+			'9007199254740992'
+		]) {
+			expect(parseAmount(value)).toBeNull()
+		}
+	})
+
 	it('мусор и деление на ноль — null', () => {
 		expect(parseAmount('')).toBeNull()
 		expect(parseAmount('abc')).toBeNull()
@@ -220,17 +231,13 @@ describe('количество меры словами', () => {
 	it('целые склоняются по числу', () => {
 		expect(amountLabel(1, glass250, flour)).toBe('1 стакан 250 мл')
 		expect(amountLabel(2, glass250, flour)).toBe('2 стакана 250 мл')
-		expect(amountLabel(5, glass200, flour)).toBe(
-			'5 гранёных стаканов 200 мл'
-		)
+		expect(amountLabel(5, glass200, flour)).toBe('5 гранёных стаканов 200 мл')
 		expect(amountLabel(2, tbsp, flour)).toBe('2 столовые ложки с горкой')
 	})
 
 	it('дробь требует родительного падежа', () => {
 		expect(amountLabel(1.5, glass250, flour)).toBe('1 ½ стакана 250 мл')
-		expect(amountLabel(0.5, glass200, flour)).toBe(
-			'½ гранёного стакана 200 мл'
-		)
+		expect(amountLabel(0.5, glass200, flour)).toBe('½ гранёного стакана 200 мл')
 	})
 
 	it('у жидкостей ложка без горки', () => {
@@ -241,9 +248,7 @@ describe('количество меры словами', () => {
 
 	it('когда четверть врёт, число показано точно', () => {
 		// 30 г сахара — 0,15 стакана, а не ¼.
-		expect(amountLabel(30 / 200, glass250, sugar)).toBe(
-			'0,15 стакана 250 мл'
-		)
+		expect(amountLabel(30 / 200, glass250, sugar)).toBe('0,15 стакана 250 мл')
 	})
 
 	it('ноль — во множественном числе', () => {

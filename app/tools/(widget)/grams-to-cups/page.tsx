@@ -43,11 +43,14 @@ const GROUPS = ['Сыпучие', 'Жидкости', 'Молочное', 'Пр�
 function tableAmount(count: number): string {
 	if (count <= 0) return '0'
 	return roundingError(count) > MAX_ROUNDING_ERROR
-		? `≈ ${formatDecimal(count)}`
-		: describeAmount(count)
+		? formatDecimal(count) === '0'
+			? 'меньше 0,01'
+			: `≈ ${formatDecimal(count)}`
+		: `${roundingError(count) > 0 ? '≈ ' : ''}${describeAmount(count)}`
 }
 
 function round(value: number): string {
+	if (value > 0 && value < 0.05) return 'меньше 0,1'
 	return value >= 100
 		? String(Math.round(value))
 		: String(Math.round(value * 10) / 10).replace('.', ',')
@@ -56,7 +59,7 @@ function round(value: number): string {
 export default function GramsToCupsPage() {
 	const widget = getWidgetById('grams-to-cups')!
 
-	const [mode, setMode] = useState<Mode>('toGrams')
+	const [mode, setMode] = useState<Mode>('toContainers')
 	const [productId, setProductId] = useState('flour')
 	const [containerId, setContainerId] = useState('glass-250')
 	const [amount, setAmount] = useState('1')
@@ -68,10 +71,17 @@ export default function GramsToCupsPage() {
 	const container = fallbackContainer(getContainer(containerId)!, product)
 	const containerName = containerLabel(container, product)
 
+	const input = mode === 'toGrams' ? amount : grams
+	const isEmpty = input.trim() === ''
+
 	const result = useMemo(() => {
 		if (mode === 'toGrams') {
 			const count = parseAmount(amount)
-			if (count === null) return null
+			if (
+				count === null ||
+				!Number.isFinite(gramsIn(product, container) * count)
+			)
+				return null
 			return {
 				kind: 'grams' as const,
 				value: gramsIn(product, container) * count
@@ -104,8 +114,8 @@ export default function GramsToCupsPage() {
 					<div className={toolToggleTrack}>
 						{(
 							[
-								['toGrams', 'Стаканы → граммы'],
-								['toContainers', 'Граммы → стаканы']
+								['toContainers', 'Граммы → стаканы'],
+								['toGrams', 'Стаканы → граммы']
 							] as [Mode, string][]
 						).map(([value, label]) => (
 							<button
@@ -120,12 +130,13 @@ export default function GramsToCupsPage() {
 						))}
 					</div>
 
-					<label className='flex items-center gap-2 text-sm text-muted-foreground sm:ml-auto'>
+					<label className='flex w-full min-w-0 items-center gap-2 text-sm text-muted-foreground sm:ml-auto sm:w-auto'>
 						Продукт
 						<ToolSelect
 							value={productId}
 							onChange={event => setProductId(event.target.value)}
 							aria-label='Продукт'
+							className='min-h-11 min-w-0 flex-1 sm:flex-none'
 						>
 							{GROUPS.map(group => {
 								const items = PRODUCTS.filter(p => p.group === group)
@@ -145,7 +156,7 @@ export default function GramsToCupsPage() {
 				</div>
 
 				<div className='flex flex-col items-center gap-4 px-5 py-8 sm:px-6'>
-					<div className='flex flex-wrap items-end justify-center gap-3'>
+					<div className='flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-end'>
 						<label className='block'>
 							<span className='mb-1.5 block text-sm text-muted-foreground'>
 								{mode === 'toGrams' ? 'Количество' : 'Граммов'}
@@ -153,7 +164,12 @@ export default function GramsToCupsPage() {
 							<input
 								type='text'
 								inputMode='decimal'
-								value={mode === 'toGrams' ? amount : grams}
+								value={input}
+								aria-invalid={!isEmpty && !result}
+								aria-describedby='cooking-input-hint'
+								placeholder={
+									mode === 'toGrams' ? 'Например, 1,5' : 'Например, 250'
+								}
 								onChange={event =>
 									mode === 'toGrams'
 										? setAmount(event.target.value)
@@ -162,7 +178,7 @@ export default function GramsToCupsPage() {
 								aria-label={
 									mode === 'toGrams' ? 'Количество ёмкостей' : 'Вес в граммах'
 								}
-								className='w-28 rounded-md border bg-background px-3 py-2 text-center font-mono text-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+								className='w-full sm:w-36 rounded-md border bg-background px-3 py-2 text-center font-mono text-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 							/>
 						</label>
 
@@ -174,7 +190,7 @@ export default function GramsToCupsPage() {
 								value={container.id}
 								onChange={event => setContainerId(event.target.value)}
 								aria-label='Мера'
-								className='py-2'
+								className='min-h-11 w-full py-2 sm:w-auto'
 							>
 								{containersOf(product).map(c => (
 									<option key={c.id} value={c.id}>
@@ -185,47 +201,66 @@ export default function GramsToCupsPage() {
 						</label>
 					</div>
 
-					{result?.kind === 'grams' && (
-						<p className='text-center'>
-							<span className='block font-mono text-4xl font-bold tracking-tight tabular-nums'>
-								{`${round(result.value)} г`}
-							</span>
-							<span className='mt-2 block text-sm text-muted-foreground'>
-								{`${product.name}: ${amount.trim() || '0'} × «${containerName.toLowerCase()}» = ${round(result.value)} ${unitsWord(result.value)}`}
-							</span>
-						</p>
-					)}
-					{result?.kind === 'containers' && (
-						<div className='text-center'>
-							<p className='text-3xl font-bold tracking-tight text-balance sm:text-4xl'>
-								{amountLabel(result.value, container, product)}
+					<p
+						id='cooking-input-hint'
+						className='text-center text-sm text-muted-foreground'
+					>
+						{mode === 'toGrams'
+							? 'Введите количество выбранных стаканов или ложек. Можно 1,5, 1/2 или 1 1/2.'
+							: 'Выберите продукт и меру, затем введите вес в граммах.'}
+					</p>
+
+					<div role='status' aria-live='polite' className='w-full'>
+						{result?.kind === 'grams' && (
+							<p className='text-center'>
+								<span className='block font-mono text-4xl font-bold tracking-tight tabular-nums'>
+									{`≈ ${round(result.value)} г`}
+								</span>
+								<span className='mt-2 block text-sm text-muted-foreground'>
+									{`${product.name}: ${amount.trim() || '0'} × «${containerName.toLowerCase()}» = ${round(result.value)} ${unitsWord(result.value)}`}
+								</span>
 							</p>
-							<p className='mt-2 text-sm text-muted-foreground'>
-								{`${product.name}: ${round(result.weight)} г = ${formatDecimal(result.value)} × «${containerName.toLowerCase()}»`}
-								{roundingError(result.value) > 0 &&
-									roundingError(result.value) <= MAX_ROUNDING_ERROR &&
-									'. Округлено до четверти: точнее стаканом и ложкой не отмерить'}
+						)}
+						{result?.kind === 'containers' && (
+							<div className='text-center'>
+								<p className='text-3xl font-bold tracking-tight text-balance sm:text-4xl'>
+									{result.value > 0 && '≈ '}
+									{amountLabel(result.value, container, product)}
+								</p>
+								<p className='mt-2 text-sm text-muted-foreground'>
+									{`${product.name}: ${round(result.weight)} г ≈ ${formatDecimal(result.value) === '0' && result.value > 0 ? 'меньше 0,01' : formatDecimal(result.value)} × «${containerName.toLowerCase()}»`}
+									{roundingError(result.value) > 0 &&
+										roundingError(result.value) <= MAX_ROUNDING_ERROR &&
+										'. Количество округлено до четверти меры'}
+								</p>
+								{result.better && (
+									<button
+										type='button'
+										onClick={() => setContainerId(result.better!.id)}
+										className='mt-4 cursor-pointer rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm hover:bg-amber-500/20'
+									>
+										{`Такую порцию этой мерой не отмерить. Удобнее: ${amountLabel(
+											containersFor(result.weight, product, result.better),
+											result.better,
+											product
+										)}`}
+									</button>
+								)}
+							</div>
+						)}
+						{!result && (
+							<p
+								role={isEmpty ? undefined : 'alert'}
+								className='text-center text-sm text-muted-foreground'
+							>
+								{isEmpty
+									? mode === 'toGrams'
+										? 'Введите количество мер'
+										: 'Введите вес в граммах'
+									: 'Введите неотрицательное число: 250, 1,5 или 1/2. Проверьте запись и размер числа.'}
 							</p>
-							{result.better && (
-								<button
-									type='button'
-									onClick={() => setContainerId(result.better!.id)}
-									className='mt-4 cursor-pointer rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm hover:bg-amber-500/20'
-								>
-									{`Такую порцию этой мерой не отмерить. Удобнее: ${amountLabel(
-										containersFor(result.weight, product, result.better),
-										result.better,
-										product
-									)}`}
-								</button>
-							)}
-						</div>
-					)}
-					{!result && (
-						<p className='text-sm text-muted-foreground'>
-							Введите число: 1,5 или 1/2
-						</p>
-					)}
+						)}
+					</div>
 				</div>
 
 				{/* Таблица по всем мерам — ради неё половина спроса: «сколько грамм
@@ -242,16 +277,19 @@ export default function GramsToCupsPage() {
 								{tableFor(product).map(({ container: c, grams: g }) => (
 									<tr
 										key={c.id}
-										onClick={() => setContainerId(c.id)}
-										className={`cursor-pointer border-b last:border-0 hover:bg-muted/50 ${c.id === container.id ? 'bg-muted/50 font-medium' : ''}`}
+										className={`border-b last:border-0 hover:bg-muted/50 ${c.id === container.id ? 'bg-muted/50 font-medium' : ''}`}
 									>
-										<th
-											scope='row'
-											className='py-2 pr-4 text-left font-normal whitespace-nowrap'
-										>
-											{containerLabel(c, product)}
+										<th scope='row' className='py-1 pr-3 text-left font-normal'>
+											<button
+												type='button'
+												onClick={() => setContainerId(c.id)}
+												aria-pressed={c.id === container.id}
+												className='min-h-11 cursor-pointer rounded px-1 text-left hover:underline focus-visible:ring-2 focus-visible:ring-ring'
+											>
+												{containerLabel(c, product)}
+											</button>
 											{c.hint && (
-												<span className='ml-2 text-xs text-muted-foreground'>
+												<span className='block px-1 pb-1 text-xs text-muted-foreground'>
 													{c.hint}
 												</span>
 											)}
@@ -272,9 +310,13 @@ export default function GramsToCupsPage() {
 					<span className='text-sm text-muted-foreground'>
 						{`Стаканы считаются из насыпной плотности: ${String(product.density).replace('.', ',')} г/мл. `}
 						{product.spoons
-							? 'Ложки взяты из кухонных таблиц: ложку зачерпывают, и вес зависит от горки. Разброс между источниками до десяти процентов'
+							? 'Вес в ложках взят из кухонных таблиц и зависит от горки. Это бытовые ложки, а не мерные ложки на 15 и 5 мл.'
 							: 'Ложки считаются по объёму: столовая 15 мл, чайная 5 мл'}
 					</span>
+					<p className='text-sm text-muted-foreground'>
+						Результат примерный. Сыпучие продукты насыпайте без утрамбовки. Для
+						точной выпечки используйте весы.
+					</p>
 				</div>
 			</Card>
 
