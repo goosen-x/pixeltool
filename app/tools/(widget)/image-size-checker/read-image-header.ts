@@ -52,6 +52,7 @@ interface TiffTags {
 	width?: number
 	height?: number
 	dpi?: number
+	orientation?: number
 }
 
 /**
@@ -79,6 +80,7 @@ function readTiffIfd0(b: Uint8Array, start: number): TiffTags | null {
 
 		if (tag === 0x0100) tags.width = num()
 		else if (tag === 0x0101) tags.height = num()
+		else if (tag === 0x0112) tags.orientation = num()
 		else if (tag === 0x0128) unit = num()
 		else if (tag === 0x011a && type === 5) {
 			const at = start + dv.getUint32(e + 8, le)
@@ -346,7 +348,16 @@ export function readImageHeader(b: Uint8Array): ImageHeader | null {
 		if (tiffIfdOffset(b) !== null) {
 			const t = readTiffIfd0(b, 0)
 			if (!t?.width || !t.height) return null
-			return { format: 'TIFF', width: t.width, height: t.height, dpi: t.dpi }
+			// Orientation 5–8 меняет местами визуальные оси, включая зеркальные
+			// повороты. Chrome не декодирует TIFF, поэтому учитываем тег здесь.
+			const rotated =
+				t.orientation !== undefined && t.orientation >= 5 && t.orientation <= 8
+			return {
+				format: 'TIFF',
+				width: rotated ? t.height : t.width,
+				height: rotated ? t.width : t.height,
+				dpi: t.dpi
+			}
 		}
 	} catch {
 		// битый заголовок: DataView вышел за границы

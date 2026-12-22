@@ -288,6 +288,9 @@ export default function ImageSizeCheckerPage() {
 	const widget = getWidgetById('image-size-checker')!
 	const [images, setImages] = useState<ImageInfo[]>([])
 	const [isDragging, setIsDragging] = useState(false)
+	const [isReading, setIsReading] = useState(false)
+	const readingRef = useRef(false)
+	const batchRef = useRef(0)
 	// Строка/карточка, под которой развёрнута панель сжатия или изменения
 	// размера. Одна на всю страницу: не гоняем canvas в фоне сразу для всех.
 	const [expanded, setExpanded] = useState<Expanded | null>(null)
@@ -301,7 +304,10 @@ export default function ImageSizeCheckerPage() {
 
 	const handleFiles = useCallback(async (files: FileList) => {
 		const fileList = Array.from(files)
-		if (fileList.length === 0) return
+		if (fileList.length === 0 || readingRef.current) return
+		const batch = ++batchRef.current
+		readingRef.current = true
+		setIsReading(true)
 
 		// Не отсекаем по file.type заранее: у части файлов браузер/ОС не
 		// проставляет MIME-тип (пустая строка) даже для настоящих картинок —
@@ -319,6 +325,8 @@ export default function ImageSizeCheckerPage() {
 			} catch {
 				failedNames.push(file.name)
 			}
+			// «Очистить» отменяет и ещё не законченные результаты.
+			if (batch !== batchRef.current) return
 		}
 
 		if (failedNames.length > 0) {
@@ -328,6 +336,8 @@ export default function ImageSizeCheckerPage() {
 		}
 
 		setImages(prev => [...prev, ...newImages])
+		readingRef.current = false
+		setIsReading(false)
 	}, [])
 
 	const handleDrop = useCallback(
@@ -386,6 +396,9 @@ export default function ImageSizeCheckerPage() {
 	}, [])
 
 	const clearAll = useCallback(() => {
+		batchRef.current++
+		readingRef.current = false
+		setIsReading(false)
 		setImages([])
 		setProblem('')
 		setExpanded(null)
@@ -432,12 +445,14 @@ export default function ImageSizeCheckerPage() {
 				    между двумя карточками. */}
 				<div className={toolBar}>
 					<span
+						role='status'
+						aria-live='polite'
 						className={cn(
 							'text-sm',
 							problem ? 'text-destructive' : 'text-muted-foreground'
 						)}
 					>
-						{problem ||
+						{(isReading ? 'Читаем изображения…' : problem) ||
 							(images.length > 0
 								? `${images.length} ${pluralizeRu(images.length, ['изображение', 'изображения', 'изображений'])}`
 								: 'Изображения не выбраны')}
@@ -448,6 +463,7 @@ export default function ImageSizeCheckerPage() {
 							size='icon'
 							variant='ghost'
 							onClick={() => fileInputRef.current?.click()}
+							disabled={isReading}
 							title='Выбрать файлы'
 							className={toolIconButton}
 						>
@@ -457,7 +473,7 @@ export default function ImageSizeCheckerPage() {
 							size='icon'
 							variant='ghost'
 							onClick={exportData}
-							disabled={images.length === 0}
+							disabled={images.length === 0 || isReading}
 							title='Скачать таблицу CSV'
 							className={toolIconButton}
 						>
@@ -467,7 +483,7 @@ export default function ImageSizeCheckerPage() {
 							size='icon'
 							variant='ghost'
 							onClick={clearAll}
-							disabled={images.length === 0}
+							disabled={images.length === 0 && !isReading && !problem}
 							title='Очистить'
 							className={toolIconButton}
 						>
@@ -494,6 +510,7 @@ export default function ImageSizeCheckerPage() {
 						ref={fileInputRef}
 						type='file'
 						multiple
+						disabled={isReading}
 						accept='image/*,.heic,.heif,.tif,.tiff'
 						onChange={handleInputChange}
 						aria-label='Загрузить изображения'
@@ -503,6 +520,7 @@ export default function ImageSizeCheckerPage() {
 					{images.length === 0 && (
 						<button
 							type='button'
+							disabled={isReading}
 							onClick={() => fileInputRef.current?.click()}
 							className='flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed py-14 transition-colors hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 						>
@@ -513,6 +531,9 @@ export default function ImageSizeCheckerPage() {
 							<span className='text-sm sm:hidden'>Выберите файлы</span>
 							<span className='text-xs text-muted-foreground'>
 								JPG, PNG, GIF, WebP, SVG, HEIC, TIFF
+							</span>
+							<span className='px-3 text-xs text-muted-foreground'>
+								Можно выбрать несколько файлов. Результат появится здесь.
 							</span>
 						</button>
 					)}
@@ -525,6 +546,7 @@ export default function ImageSizeCheckerPage() {
 										src={images[0].url}
 										alt={images[0].name}
 										fill
+										sizes='(min-width: 640px) 350px, calc(100vw - 74px)'
 										className='object-contain'
 									/>
 								) : (
@@ -532,7 +554,7 @@ export default function ImageSizeCheckerPage() {
 								)}
 							</div>
 
-							<div className='flex min-w-0 flex-col gap-4'>
+							<div className='order-first flex min-w-0 flex-col gap-4 sm:order-none'>
 								<p
 									className='min-w-0 truncate text-sm text-muted-foreground'
 									title={images[0].name}
@@ -541,7 +563,7 @@ export default function ImageSizeCheckerPage() {
 								</p>
 
 								<div className='flex items-start justify-between gap-2'>
-									<p className='whitespace-nowrap font-mono text-3xl font-bold tracking-tight'>
+									<p className='whitespace-nowrap font-mono text-2xl font-bold tracking-tight sm:text-3xl'>
 										{images[0].width} × {images[0].height}
 									</p>
 									<CopyButton
@@ -552,6 +574,9 @@ export default function ImageSizeCheckerPage() {
 										className='shrink-0'
 									/>
 								</div>
+								<p className='-mt-3 text-xs text-muted-foreground'>
+									Ширина × высота, пиксели
+								</p>
 
 								<div className='flex flex-wrap items-center gap-2 text-sm'>
 									<RatioBadge image={images[0]} />
@@ -650,6 +675,7 @@ export default function ImageSizeCheckerPage() {
 																	src={image.url}
 																	alt=''
 																	fill
+																	sizes='36px'
 																	className='object-cover'
 																/>
 															) : (

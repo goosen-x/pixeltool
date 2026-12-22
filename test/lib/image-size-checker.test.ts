@@ -176,6 +176,22 @@ describe('readImageHeader', () => {
 		})
 	})
 
+	it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+		'TIFF: визуальные размеры при Orientation=%i',
+		orientation => {
+			const tiff = new Uint8Array(
+				UTIF.encodeImage(new Uint8Array(3 * 2 * 4), 3, 2, {
+					t274: [orientation]
+				})
+			)
+			expect(readImageHeader(tiff)).toMatchObject({
+				format: 'TIFF',
+				width: orientation >= 5 ? 2 : 3,
+				height: orientation >= 5 ? 3 : 2
+			})
+		}
+	)
+
 	it('HEIC: берёт основную картинку, а не плитку', () => {
 		expect(readImageHeader(heic(false))).toEqual({
 			format: 'HEIC',
@@ -296,9 +312,7 @@ describe('изменение размера', () => {
 		expect(resizedName('IMG_0001.JPG', 800, 600, 'image/jpeg')).toBe(
 			'IMG_0001-800x600.jpg'
 		)
-		expect(resizedName('logo.svg', 64, 64, 'image/png')).toBe(
-			'logo-64x64.png'
-		)
+		expect(resizedName('logo.svg', 64, 64, 'image/png')).toBe('logo-64x64.png')
 		expect(resizedName('.hidden', 10, 10, 'image/png')).toBe(
 			'.hidden-10x10.png'
 		)

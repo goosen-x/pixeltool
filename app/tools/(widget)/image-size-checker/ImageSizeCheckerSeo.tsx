@@ -56,7 +56,7 @@ export function ImageSizeCheckerSeo() {
 							<tr className='border-b'>
 								<td className='py-2 pr-4 font-mono'>4:5</td>
 								<td className='py-2'>
-									пост в Instagram, актуальная рекомендация ленты
+									вертикальная фотография для ленты соцсети
 								</td>
 							</tr>
 							<tr className='border-b'>
@@ -101,8 +101,8 @@ export function ImageSizeCheckerSeo() {
 				</h2>
 				<p className='mt-3 text-muted-foreground'>
 					Чаще всего спрашивают именно про обложку сообщества и аватар, там
-					неверное соотношение обрезает важную часть картинки. Цифры из
-					официальной справки ВКонтакте, проверено в августе 2026 года.
+					неверное соотношение обрезает важную часть картинки. Обычная обложка
+					горизонтальная, живая обложка для телефона вертикальная.
 				</p>
 				<div className='mt-4 overflow-x-auto'>
 					<table className='w-full text-sm'>
@@ -121,8 +121,8 @@ export function ImageSizeCheckerSeo() {
 							</tr>
 							<tr className='border-b'>
 								<td className='py-2 pr-4'>Живая обложка</td>
-								<td className='py-2 pr-4 font-mono'>1920 × 1080</td>
-								<td className='py-2 font-mono'>16:9</td>
+								<td className='py-2 pr-4 font-mono'>1080 × 1920</td>
+								<td className='py-2 font-mono'>9:16</td>
 							</tr>
 							<tr>
 								<td className='py-2 pr-4'>Аватар сообщества</td>
@@ -132,6 +132,17 @@ export function ImageSizeCheckerSeo() {
 						</tbody>
 					</table>
 				</div>
+				<p className='mt-4 text-muted-foreground'>
+					Размер живой обложки 1080 × 1920 указан в{' '}
+					<a
+						href='https://object2-ac.vk-apps.com/vk-education-0554ff56-27eb-4093-a702-685722cef6d9/media/c9/3cc9011175f246f5b21de9afd44a5cb9.pdf#page=20'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						учебных материалах VK
+					</a>
+					. При подготовке картинки учитывайте, что часть кадра закрывает
+					интерфейс приложения.
+				</p>
 				<p className='mt-4 text-muted-foreground'>
 					Обложке нужны именно 5:2. Загрузите туда фотографию 4:3, и площадка
 					срежет верх и низ, обычно вместе с половиной текста на картинке.
