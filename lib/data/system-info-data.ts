@@ -173,10 +173,12 @@ export function detectDevice(info: DetectInput): DeviceInfo {
 		os = 'Android'
 		type = ua.includes('mobile') ? 'mobile' : 'tablet'
 		const m = ua.match(/android (\d+(?:\.\d+)*)/)
-		if (m) osVersion = m[1]
+		if (m && !/android 10; k\)/.test(ua)) osVersion = m[1]
 		// С 2023 года Chrome пишет вместо модели букву «K», но другие браузеры
 		// и старые версии отдают код модели, например SM-G991B.
-		const mm = info.userAgent.match(/Android [\d.]+; (?:[a-z]{2}-[a-z]{2}; )?([^;)]+?)(?: Build\/[^;)]*)?\)/i)
+		const mm = info.userAgent.match(
+			/Android [\d.]+; (?:[a-z]{2}-[a-z]{2}; )?([^;)]+?)(?: Build\/[^;)]*)?\)/i
+		)
 		if (mm && mm[1].trim() !== 'K') model = mm[1].trim()
 	} else if (ua.includes('windows')) {
 		os = 'Windows'
@@ -244,9 +246,8 @@ export function detectDevice(info: DetectInput): DeviceInfo {
 
 	const dpr = info.devicePixelRatio || 1
 	const isRetina = dpr >= 2
-	// Физические пиксели: CSS-размер, умноженный на плотность. При дробной
-	// плотности (2.625, 1.25) произведение выходит дробным, а пикселей
-	// матрицы целое число.
+	// Оценка разрешения: CSS-размер × DPR. Округление CSS-размера и масштаб
+	// страницы могут дать результат, отличный от разрешения матрицы.
 	const physW = Math.round(info.screenWidth * dpr)
 	const physH = Math.round(info.screenHeight * dpr)
 
@@ -305,8 +306,9 @@ export function applyClientHints(
 		next.osVersion = major >= 13 ? '11' : '10'
 	} else if (device.os === 'macOS' && hints.platformVersion) {
 		next.osVersion = hints.platformVersion.replace(/(\.0)+$/, '')
-	} else if (device.os === 'Android' && hints.model && !device.model) {
-		next.model = hints.model
+	} else if (device.os === 'Android') {
+		if (hints.platformVersion) next.osVersion = hints.platformVersion
+		if (hints.model) next.model = hints.model
 	}
 
 	let arch = architecture

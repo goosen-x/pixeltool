@@ -80,7 +80,9 @@ export default function SystemInfoPage() {
 					: []),
 				[
 					'Операционная система',
-					[deviceInfo.os, deviceInfo.osVersion].filter(Boolean).join(' ')
+					[deviceInfo.os, deviceInfo.osVersion ?? '(версия недоступна)']
+						.filter(Boolean)
+						.join(' ')
 				],
 				['Платформа', systemInfo.platform],
 				['Архитектура', systemInfo.architecture]
@@ -104,7 +106,7 @@ export default function SystemInfoPage() {
 		{
 			title: 'Экран',
 			rows: [
-				['Разрешение в пикселях', deviceInfo.actualResolution],
+				['Расчётное разрешение (px)', deviceInfo.actualResolution],
 				['Логическое разрешение (CSS)', deviceInfo.logicalResolution],
 				[
 					'Доступно под окно',
@@ -127,9 +129,12 @@ export default function SystemInfoPage() {
 			rows: [
 				['Сенсорный экран', yesNo(systemInfo.touchSupport)],
 				['Точек касания', String(systemInfo.maxTouchPoints)],
-				['Соединение', systemInfo.onlineStatus ? 'онлайн' : 'офлайн'],
+				[
+					'Сеть по данным браузера',
+					systemInfo.onlineStatus ? 'онлайн' : 'офлайн'
+				],
 				['Протокол', systemInfo.protocol],
-				['Хост', systemInfo.hostname],
+				['Хост этой страницы', systemInfo.hostname],
 				...(systemInfo.port
 					? ([['Порт', systemInfo.port]] as [string, string][])
 					: [])
@@ -142,7 +147,14 @@ export default function SystemInfoPage() {
 				['localStorage', yesNo(systemInfo.localStorage)],
 				['sessionStorage', yesNo(systemInfo.sessionStorage)],
 				['IndexedDB', yesNo(systemInfo.indexedDB)],
-				['Do Not Track', systemInfo.doNotTrack],
+				[
+					'Do Not Track',
+					systemInfo.doNotTrack === '1'
+						? 'включён'
+						: systemInfo.doNotTrack === '0'
+							? 'выключен'
+							: 'не задан'
+				],
 				['Автоматизация (webdriver)', yesNo(systemInfo.webdriver)]
 			]
 		}
@@ -166,15 +178,16 @@ export default function SystemInfoPage() {
 				    с градиентами, тенями и иконками во всю ширину. */}
 				<div className={toolBar}>
 					<div className='min-w-0'>
+						<p className='text-xs text-muted-foreground'>
+							Расчётное разрешение экрана, px
+						</p>
 						<p className='font-mono text-lg font-semibold'>
 							{deviceInfo.actualResolution}
 						</p>
 						<p className='text-sm text-muted-foreground'>
 							{[
 								getDeviceName(),
-								[deviceInfo.os, deviceInfo.osVersion]
-									.filter(Boolean)
-									.join(' '),
+								[deviceInfo.os, deviceInfo.osVersion].filter(Boolean).join(' '),
 								[deviceInfo.browser, deviceInfo.browserVersion?.split('.')[0]]
 									.filter(Boolean)
 									.join(' ')
@@ -184,17 +197,18 @@ export default function SystemInfoPage() {
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
 						<Button
-							size='icon'
+							size='sm'
 							variant='ghost'
 							onClick={() => copyToClipboard(fullReport, 'Отчёт')}
 							title='Скопировать весь отчёт'
-							className={toolIconButton}
+							className='gap-2'
 						>
 							{copiedItem === 'Отчёт' ? (
 								<Check className='h-4 w-4 text-green-600 dark:text-green-400' />
 							) : (
 								<Copy className='h-4 w-4' />
 							)}
+							Скопировать отчёт
 						</Button>
 						<Button
 							size='icon'
@@ -202,6 +216,7 @@ export default function SystemInfoPage() {
 							onClick={refresh}
 							disabled={isRefreshing}
 							title='Обновить данные'
+							aria-label='Обновить данные'
 							className={toolIconButton}
 						>
 							<RotateCcw
@@ -210,6 +225,11 @@ export default function SystemInfoPage() {
 						</Button>
 					</div>
 				</div>
+
+				<p className='border-t px-5 py-3 text-sm text-muted-foreground sm:px-6'>
+					Данные определены автоматически. Нажмите на строку, чтобы скопировать
+					значение, или скопируйте весь отчёт для техподдержки.
+				</p>
 
 				{groups.map(group => (
 					<div key={group.title} className='border-t'>
@@ -222,14 +242,15 @@ export default function SystemInfoPage() {
 									key={label}
 									type='button'
 									onClick={() => copyToClipboard(value, label)}
-									title='Скопировать'
-									className='group flex min-w-0 cursor-pointer items-baseline justify-between gap-3 px-5 py-1.5 text-left transition-colors hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-6'
+									title={`Скопировать: ${label}`}
+									aria-label={`Скопировать: ${label}. ${value}`}
+									className='group flex min-w-0 cursor-pointer flex-col items-start gap-1 px-5 py-2.5 text-left transition-colors hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:px-6'
 								>
-									<span className='shrink-0 text-sm text-muted-foreground'>
-										{label}
-									</span>
-									<span className='flex min-w-0 items-baseline gap-2'>
-										<span className='truncate font-mono text-sm'>{value}</span>
+									<span className='text-sm text-muted-foreground'>{label}</span>
+									<span className='flex w-full min-w-0 items-start justify-between gap-2'>
+										<span className='min-w-0 break-words [overflow-wrap:anywhere] font-mono text-sm'>
+											{value}
+										</span>
 										{copiedItem === label ? (
 											<Check className='h-3.5 w-3.5 shrink-0 text-green-600 dark:text-green-400' />
 										) : (
@@ -244,12 +265,12 @@ export default function SystemInfoPage() {
 			</Card>
 
 			<p className='mt-6 px-1 text-sm text-muted-foreground'>
-				Крупно вверху указано разрешение экрана в реальных пикселях, его же
-				пишут в характеристиках монитора или телефона. Логическое разрешение
-				меньше, если в системе включено масштабирование (в Windows это 125% или
-				150%), и это нормально. Всё остальное браузер сообщает о себе сам любому
-				сайту. Данные считываются прямо в вашем браузере и никуда не
-				отправляются.
+				Разрешение рассчитано как размер экрана в CSS-пикселях, умноженный на
+				коэффициент плотности (DPR). Округление и масштаб страницы могут
+				исказить результат. Точное разрешение матрицы смотрите в настройках
+				устройства. Браузер может скрывать версию ОС и модель. Процессор, объём
+				памяти и состояние дисков этот инструмент не определяет. Параметры
+				считываются локально и не отправляются инструментом на сервер.
 			</p>
 
 			<ToolScreenshot slug='system-info' />

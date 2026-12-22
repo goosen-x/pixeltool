@@ -46,7 +46,7 @@ describe('system-info: ОС и браузер', () => {
 	it('Android это Android, а не Linux; буква K вместо модели не выводится', () => {
 		const d = detectDevice({ userAgent: UA.androidChrome, ...screen(412, 915, 2.625) })
 		expect(d.os).toBe('Android')
-		expect(d.osVersion).toBe('10')
+		expect(d.osVersion).toBeUndefined()
 		expect(d.model).toBeUndefined()
 		expect(d.browser).toBe('Chrome')
 	})
@@ -144,5 +144,53 @@ describe('system-info: разрядность и Client Hints', () => {
 		})
 		expect(r.device.osVersion).toBe('15.1')
 		expect(r.architecture).toBe('ARM, 64-бит (Apple Silicon)')
+	})
+})
+
+describe('system-info: версия Android из Client Hints', () => {
+	it('уточняет замороженную версию ОС одновременно с моделью', () => {
+		const device = detectDevice({
+			userAgent: UA.androidChrome,
+			...screen(412, 915, 2.625)
+		})
+		const result = applyClientHints(device, 'ARM', {
+			platformVersion: '16.0.0',
+			model: 'Pixel 9',
+			architecture: 'arm',
+			bitness: '64'
+		})
+		expect(result.device.osVersion).toBe('16.0.0')
+		expect(result.device.model).toBe('Pixel 9')
+		expect(result.architecture).toBe('ARM, 64-бит')
+		expect(device.osVersion).toBeUndefined()
+	})
+
+	it('обновляет версию даже когда модель уже известна', () => {
+		const device = detectDevice({
+			userAgent: UA.samsung,
+			...screen(360, 780, 3)
+		})
+		const result = applyClientHints(device, 'ARM', {
+			platformVersion: '14.0.0'
+		})
+		expect(result.device.osVersion).toBe('14.0.0')
+		expect(result.device.model).toBe('SM-S911B')
+	})
+
+	it('не подставляет Android 10, если Client Hints недоступны', () => {
+		const device = detectDevice({
+			userAgent: UA.androidChrome,
+			...screen(412, 915, 2.625)
+		})
+		expect(applyClientHints(device, 'ARM', {}).device.osVersion).toBeUndefined()
+	})
+
+	it('сохраняет настоящую версию Android 10 из полной строки', () => {
+		const userAgent = UA.samsung.replace('Android 13', 'Android 10')
+		const device = detectDevice({ userAgent, ...screen(360, 780, 3) })
+		expect(device.osVersion).toBe('10')
+		expect(
+			applyClientHints(device, 'ARM', { platformVersion: '' }).device.osVersion
+		).toBe('10')
 	})
 })
