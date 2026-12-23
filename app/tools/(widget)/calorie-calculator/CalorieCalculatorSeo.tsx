@@ -133,18 +133,81 @@ export function CalorieCalculatorSeo() {
 				</p>
 			</section>
 
-			<p className='text-muted-foreground'>
-				Разбор формулы на числовом примере, коэффициенты активности и объяснение
-				КБЖУ есть в статье{' '}
-				<Link
-					href='/blog/kak-poschitat-kalorii-i-kbju'
-					className='cursor-pointer font-medium text-primary hover:underline'
-				>
-					Как посчитать калории и КБЖУ: формула, коэффициенты активности и
-					разбор на примере
-				</Link>
-				.
-			</p>
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Пример расчёта на числах
+				</h2>
+				<p className='mt-3 text-muted-foreground'>
+					Мужчина 30 лет, вес 70 кг, рост 175 см. Базовый обмен: 10 × 70 + 6,25
+					× 175 − 5 × 30 + 5 = 1649 ккал. У женщин последнее слагаемое не +5, а
+					−161.
+				</p>
+				<p className='mt-3 text-muted-foreground'>
+					Он тренируется 3–4 раза в неделю, коэффициент 1,55: 1649 × 1,55 = 2556
+					ккал в день. На такой норме вес стоит на месте. Для похудения вычитаем
+					15%, выходит около 2170 ккал, для набора прибавляем столько же, около
+					2940.
+				</p>
+				<p className='mt-3 text-muted-foreground'>
+					В граммах это примерно 192 г белка, 85 г жиров и 256 г углеводов.
+					Белок здесь с запасом, 2,7 г на килограмм веса. Тем, кто регулярно
+					тренируется, обычно советуют 1,4–2 г, остальное можно отдать
+					углеводам.
+				</p>
+			</section>
+
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Какой коэффициент активности выбрать
+				</h2>
+				<div className='mt-4 overflow-x-auto'>
+					<table className='w-full text-left text-sm'>
+						<thead>
+							<tr className='border-b text-muted-foreground'>
+								<th scope='col' className='py-2 pr-4 font-medium'>
+									Активность
+								</th>
+								<th scope='col' className='py-2 pr-4 font-medium'>
+									Коэффициент
+								</th>
+							</tr>
+						</thead>
+						<tbody className='text-foreground'>
+							<tr className='border-b last:border-0'>
+								<td className='py-2 pr-4'>Сидячая работа, почти без спорта</td>
+								<td className='py-2 pr-4'>1,2</td>
+							</tr>
+							<tr className='border-b last:border-0'>
+								<td className='py-2 pr-4'>
+									Лёгкие тренировки 1–3 раза в неделю
+								</td>
+								<td className='py-2 pr-4'>1,375</td>
+							</tr>
+							<tr className='border-b last:border-0'>
+								<td className='py-2 pr-4'>Тренировки 3–5 раз в неделю</td>
+								<td className='py-2 pr-4'>1,55</td>
+							</tr>
+							<tr className='border-b last:border-0'>
+								<td className='py-2 pr-4'>Тренировки 6–7 раз в неделю</td>
+								<td className='py-2 pr-4'>1,725</td>
+							</tr>
+							<tr className='border-b last:border-0'>
+								<td className='py-2 pr-4'>
+									Физический труд или спорт почти каждый день
+								</td>
+								<td className='py-2 pr-4'>1,9</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<p className='mt-3 text-muted-foreground'>
+					Сомневаетесь между двумя строками, берите нижнюю: свою активность
+					легко переоценить, а разница в 0,175 даёт в примере выше почти 290
+					ккал в день. Потом проверьте на себе. Три недели ешьте по норме и
+					взвешивайтесь; если вес уходит не туда, сдвиньте калорийность на
+					100–200 ккал.
+				</p>
+			</section>
 		</div>
 	)
 }

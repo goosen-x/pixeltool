@@ -27,10 +27,10 @@ export function JsSyntaxSeo() {
 					Частые ошибки синтаксиса
 				</h2>
 				<p className='mt-3 text-muted-foreground'>
-					Чаще всего «поломка» сводится к одному из нескольких случаев: незакрытая
-					скобка <code className='font-mono'>{'}'}</code> или кавычка,
-					пропущенная запятая между полями объекта, опечатка в ключевом слове (
-					<code className='font-mono'>fucntion</code>,{' '}
+					Чаще всего «поломка» сводится к одному из нескольких случаев:
+					незакрытая скобка <code className='font-mono'>{'}'}</code> или
+					кавычка, пропущенная запятая между полями объекта, опечатка в ключевом
+					слове (<code className='font-mono'>fucntion</code>,{' '}
 					<code className='font-mono'>retrun</code>), забытые кавычки у строки.
 					Все эти случаи проверка ловит до запуска, просто разбирая текст кода,
 					как это делает движок браузера. Если же ошибка сидит в самих данных
@@ -139,17 +139,31 @@ export function JsSyntaxSeo() {
 				</p>
 			</section>
 
-			<p className='text-muted-foreground'>
-				Разбор частых ошибок и объяснение, чем синтаксис отличается от ошибок
-				выполнения, есть в статье{' '}
-				<Link
-					href='/blog/proverka-javascript'
-					className='cursor-pointer font-medium text-primary hover:underline'
-				>
-					Проверка JavaScript: как найти ошибку в коде
-				</Link>
-				.
-			</p>
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Чего проверка синтаксиса не увидит
+				</h2>
+				<ul className='mt-3 list-disc space-y-2 pl-5 text-muted-foreground'>
+					<li>
+						<code className='font-mono'>if (x = 5)</code> вместо{' '}
+						<code className='font-mono'>if (x === 5)</code>. Код запустится, но
+						присвоит значение вместо сравнения.
+					</li>
+					<li>
+						<code className='font-mono'>const city = Москва</code> без кавычек.
+						Для движка это имя переменной, ошибка появится только при
+						выполнении.
+					</li>
+					<li>
+						Вызов метода у undefined. Грамматика верная, падает уже работающий
+						код.
+					</li>
+				</ul>
+				<p className='mt-3 text-muted-foreground'>
+					Первые две ошибки ловит линтер ESLint прямо в редакторе. Проверить код
+					без него можно и в консоли браузера: F12, вкладка Console.
+				</p>
+			</section>
 		</div>
 	)
 }

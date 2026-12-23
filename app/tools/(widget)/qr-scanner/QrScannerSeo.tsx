@@ -95,22 +95,16 @@ export function QrScannerSeo() {
 			</section>
 
 			<p className='text-muted-foreground'>
-				Если код не сканируется камерой телефона на печати, распространённые
-				причины (мало контраста, мелкий размер, блики) разобраны в статье{' '}
-				<Link
-					href='/blog/kak-sozdat-qr-kod'
-					className='cursor-pointer font-medium text-primary hover:underline'
-				>
-					Как создать QR-код: пошаговая инструкция
-				</Link>
-				. Собрать свой код можно в{' '}
+				Если телефон не читает код с печати, обычно виноваты слабый контраст,
+				мелкий размер или блики. Какой размер и уровень коррекции выбрать,
+				написано на странице{' '}
 				<Link
 					href='/tools/qr-generator'
 					className='cursor-pointer font-medium text-primary hover:underline'
 				>
-					генераторе QR-кодов
+					генератора QR-кодов
 				</Link>
-				.
+				, там же можно собрать новый код.
 			</p>
 		</div>
 	)

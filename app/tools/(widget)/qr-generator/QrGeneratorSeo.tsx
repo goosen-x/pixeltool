@@ -89,24 +89,90 @@ export function QrGeneratorSeo() {
 				</p>
 			</section>
 
-			<p className='text-muted-foreground'>
-				Какой тип данных выбрать, какой уровень коррекции ошибок нужен для
-				печати и что делать, если код не сканируется, разобрано в статье{' '}
-				<Link
-					href='/blog/kak-sozdat-qr-kod'
-					className='cursor-pointer font-medium text-primary hover:underline'
-				>
-					Как создать QR-код: пошаговая инструкция
-				</Link>
-				. Проверить готовый код перед печатью можно в{' '}
-				<Link
-					href='/tools/qr-scanner'
-					className='cursor-pointer font-medium text-primary hover:underline'
-				>
-					сканере QR-кодов
-				</Link>
-				.
-			</p>
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Какой размер и уровень коррекции выбрать
+				</h2>
+				<p className='mt-3 text-muted-foreground'>
+					Коррекция ошибок это запас: сколько рисунка можно испачкать или
+					закрыть, чтобы код всё ещё читался. Чем запас больше, тем плотнее
+					клетки, поэтому длинную ссылку перед печатью лучше сократить.
+				</p>
+				<div className='mt-4 overflow-x-auto'>
+					<table className='w-full text-left text-sm'>
+						<thead>
+							<tr className='border-b text-muted-foreground'>
+								<th scope='col' className='py-2 pr-4 font-medium'>
+									Уровень
+								</th>
+								<th scope='col' className='py-2 pr-4 font-medium'>
+									Запас
+								</th>
+								<th scope='col' className='py-2 pr-4 font-medium'>
+									Когда брать
+								</th>
+							</tr>
+						</thead>
+						<tbody className='text-foreground'>
+							<tr className='border-b last:border-0'>
+								<td className='py-2 pr-4'>L</td>
+								<td className='py-2 pr-4'>7%</td>
+								<td className='py-2 pr-4'>код на экране, его не помнут</td>
+							</tr>
+							<tr className='border-b last:border-0'>
+								<td className='py-2 pr-4'>M</td>
+								<td className='py-2 pr-4'>15%</td>
+								<td className='py-2 pr-4'>обычная печать</td>
+							</tr>
+							<tr className='border-b last:border-0'>
+								<td className='py-2 pr-4'>Q</td>
+								<td className='py-2 pr-4'>25%</td>
+								<td className='py-2 pr-4'>
+									мелкая печать, неровная поверхность
+								</td>
+							</tr>
+							<tr className='border-b last:border-0'>
+								<td className='py-2 pr-4'>H</td>
+								<td className='py-2 pr-4'>30%</td>
+								<td className='py-2 pr-4'>
+									логотип в центре, наклейка на улице
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<p className='mt-3 text-muted-foreground'>
+					Код, который сканируют с вытянутой руки, печатайте не меньше 2–3 см по
+					стороне.
+				</p>
+			</section>
+
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Если QR-код не сканируется
+				</h2>
+				<ul className='mt-3 list-disc space-y-2 pl-5 text-muted-foreground'>
+					<li>
+						Мало контраста. Тёмные клетки на светлом фоне читаются, светло-серые
+						на белом камера может не увидеть.
+					</li>
+					<li>Код слишком мелкий для расстояния, с которого его снимают.</li>
+					<li>
+						Блики и сгибы. Глянцевая ламинация и заломы мешают так же, как
+						повреждения: поднимите уровень коррекции или смените бумагу.
+					</li>
+				</ul>
+				<p className='mt-3 text-muted-foreground'>
+					Проверить готовый код перед печатью можно в{' '}
+					<Link
+						href='/tools/qr-scanner'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						сканере QR-кодов
+					</Link>
+					.
+				</p>
+			</section>
 		</div>
 	)
 }

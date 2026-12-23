@@ -157,15 +157,8 @@ body { font-size: 1.6rem; } /* вернули читаемые 16px тексту
 			</p>
 
 			<p className='mt-8 leading-relaxed'>
-				Про формулу перевода, трюк с базой 10px и то, почему rem важен для
-				доступности, написано в статье{' '}
-				<Link
-					href='/blog/px-rem-converter'
-					className='cursor-pointer font-medium text-primary hover:underline'
-				>
-					«Как перевести px в rem (и обратно)»
-				</Link>
-				.
+				В средней части clamp() оставляйте слагаемое в rem, например 1rem + 2vw.
+				Размер из чистого vw перестаёт реагировать на масштаб страницы.
 			</p>
 		</section>
 	)

@@ -12,7 +12,6 @@ author:
   name: Дмитрий Борисенко
   picture: '/images/avatar.jpeg'
 related:
-  - kak-sozdat-qr-kod
   - preview-ssylki-open-graph
   - metriki-effektivnosti-reklamy
 ---

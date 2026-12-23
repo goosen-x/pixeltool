@@ -11,9 +11,7 @@ author:
   name: Дмитрий Борисенко
   picture: '/images/avatar.jpeg'
 related:
-  - proverka-javascript
   - chto-takoe-json
-  - html-xml-parser
 ---
 
 Регулярное выражение вроде `^[\w.+-]+@[\w-]+\.[a-zA-Z]{2,}$` выглядит как

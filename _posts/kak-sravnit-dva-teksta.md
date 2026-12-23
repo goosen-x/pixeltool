@@ -12,7 +12,6 @@ author:
   name: Дмитрий Борисенко
   picture: '/images/avatar.jpeg'
 related:
-  - proverka-javascript
   - chto-takoe-json
   - html-tree-vs-dom-tree
   - kak-rabotat-s-pdf-onlayn

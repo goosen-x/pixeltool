@@ -12,7 +12,6 @@ author:
   picture: '/images/avatar.jpeg'
 related:
   - kak-rasschitat-imt
-  - kak-poschitat-kalorii-i-kbju
 ---
 
 Норма пульса в покое у взрослой женщины от 60 до 100 ударов в минуту. Эта

@@ -12,7 +12,6 @@ author:
   picture: '/images/avatar.jpeg'
 related:
   - nadezhnyy-parol
-  - kak-sozdat-qr-kod
   - chto-takoe-uuid
 updated: '2026-11-29'
 ---

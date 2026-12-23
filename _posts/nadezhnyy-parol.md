@@ -14,7 +14,6 @@ author:
 related:
   - kak-provesti-rozygrysh-sluchaynym-chislom
   - chto-takoe-uuid
-  - kak-sozdat-qr-kod
   - chto-takoe-jwt
 updated: '2026-11-28'
 ---

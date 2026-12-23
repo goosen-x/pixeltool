@@ -115,17 +115,18 @@ export function HtmlXmlParserSeo() {
 				</div>
 			</section>
 
-			<p className='leading-relaxed'>
-				Про разницу между форматированием текста и кода и про то, чем XML строже
-				HTML, написано в статье{' '}
-				<Link
-					href='/blog/html-xml-parser'
-					className='cursor-pointer font-medium text-primary hover:underline'
-				>
-					«Как отформатировать HTML и XML: beautify и минификация»
-				</Link>
-				.
-			</p>
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Сколько пробелов на отступ
+				</h2>
+				<p className='leading-relaxed'>
+					Берите то, что уже принято в проекте: посмотрите в .editorconfig или в
+					настройках Prettier. Если правил нет, для разметки чаще ставят 2
+					пробела, при глубокой вложенности строки остаются короче. Документы
+					больше 10 МБ обрабатываются заметно дольше, потому что всё считает ваш
+					браузер.
+				</p>
+			</section>
 		</div>
 	)
 }
