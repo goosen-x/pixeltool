@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { IconType } from 'react-icons'
 import {
@@ -26,6 +26,7 @@ import {
 	invisibleCharacters
 } from '@/lib/data/invisible-characters'
 import { copyInvisible } from '@/lib/tools/copy-invisible'
+import { InvisibleCopyResult } from './InvisibleCopyResult'
 import { platformFeedbackKey } from '@/lib/tool-stats/storage-keys'
 
 const TOOL_ID = 'invisible-character'
@@ -102,6 +103,11 @@ const ICONS: Record<
 }
 
 export function InvisiblePlatformGrid() {
+	const resultRef = useRef<HTMLDivElement>(null)
+	const [selected, setSelected] = useState<{
+		char: string
+		name: string
+	} | null>(null)
 	const [copiedId, setCopiedId] = useState<string | null>(null)
 	// Площадка, у которой открыты запасные символы. Открываем после первого
 	// копирования: человек ушёл вставлять, вернулся, символ не прошёл, и
@@ -154,12 +160,13 @@ export function InvisiblePlatformGrid() {
 		charName: string
 	) => {
 		if (!char) return
+		setSelected({ char, name: `${platformName}: ${charName}` })
+		setOpenPlatform(platformId)
 
 		// Символ невидим, поэтому в тосте называем его и площадку: пустое
 		// уведомление выглядело бы поломкой (см. коммит 9f0ee46 выше по списку).
 		if (await copyInvisible(char)) {
 			setCopiedId(copyKey)
-			setOpenPlatform(platformId)
 			setTimeout(
 				() => setCopiedId(current => (current === copyKey ? null : current)),
 				2000
@@ -169,9 +176,15 @@ export function InvisiblePlatformGrid() {
 					'Вставьте в поле. Если не прошёл, под площадкой есть запасные символы.'
 			})
 		} else {
+			requestAnimationFrame(() =>
+				resultRef.current?.scrollIntoView({
+					block: 'center',
+					behavior: 'smooth'
+				})
+			)
 			toast.error('Браузер не дал скопировать символ', {
 				description:
-					'Откройте страницу в Chrome или Safari, а не во встроенном браузере приложения.'
+					'Выделите символ в поле над списком и скопируйте через меню браузера.'
 			})
 		}
 	}
@@ -256,10 +269,24 @@ export function InvisiblePlatformGrid() {
 
 	return (
 		<Card className='mt-6 overflow-hidden p-0'>
+			<div className='border-b px-5 py-4 sm:px-6'>
+				<p className='font-medium'>
+					Нажмите на площадку, чтобы скопировать символ
+				</p>
+				<p className='mt-1 text-sm text-muted-foreground'>
+					Вставьте его в указанное поле приложения. Если оно не принимает
+					символ, попробуйте запасной вариант под площадкой.
+				</p>
+				{selected && (
+					<div ref={resultRef} className='mt-4'>
+						<InvisibleCopyResult key={selected.char} {...selected} />
+					</div>
+				)}
+			</div>
 			<div className='border-b bg-muted/30 px-5 py-3 sm:px-6'>
 				<p className='text-sm text-muted-foreground'>
 					Площадки периодически закрывают лазейки с невидимыми символами,
-					поэтому список быстро устаревает. Нашли рабочий символ —{' '}
+					поэтому список быстро устаревает. Знаете другой рабочий символ?{' '}
 					<FeedbackModal
 						defaultType='feature'
 						trigger={
@@ -267,7 +294,7 @@ export function InvisiblePlatformGrid() {
 								type='button'
 								className='cursor-pointer text-primary hover:underline'
 							>
-								напишите нам
+								Напишите нам
 							</button>
 						}
 					/>

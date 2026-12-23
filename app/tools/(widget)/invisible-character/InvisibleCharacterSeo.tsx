@@ -47,8 +47,10 @@ export function InvisibleCharacterSeo() {
 					Большинство полей ввода (ник в игре, имя в мессенджере, статус)
 					обрезают пробелы по краям текста, это называется trim, и не дают
 					сохранить строку из одних пробелов. Символы на этой странице это
-					отдельные юникод-символы с нулевой или невидимой шириной. Для проверки
-					на «пустоту» они не считаются пробелом, а глазу не видны.
+					заполнители, знаки нулевой ширины и пробелы Unicode. Заполнители
+					отличаются от обычного пробела и могут сохраняться после обрезки
+					пробелов по краям. Приложение всё равно может отклонить их своим
+					фильтром.
 				</p>
 			</section>
 
@@ -116,7 +118,9 @@ export function InvisibleCharacterSeo() {
 							<tr className='border-b'>
 								<td className='py-2 pr-4'>Arabic Letter High Hamza</td>
 								<td className='py-2 pr-4 font-mono'>U+0674</td>
-								<td className='py-2'>Discord: ник и статус</td>
+								<td className='py-2'>
+									Discord: ник и статус; в некоторых шрифтах видна метка
+								</td>
 							</tr>
 							<tr>
 								<td className='py-2 pr-4'>Arabic Letter High Hamza ×2</td>
@@ -129,14 +133,14 @@ export function InvisibleCharacterSeo() {
 					</table>
 				</div>
 				<p className='mt-4 text-muted-foreground'>
-					Полный каталог из 68 символов с разбивкой по группам Unicode есть в
-					самом инструменте выше.
+					Каталог символов с разбивкой по группам Unicode есть в самом
+					инструменте выше.
 				</p>
 			</section>
 
 			<section>
 				<h2 className='text-2xl font-bold tracking-tight'>
-					В Steam это не только ник
+					Пустое название витрины в Steam
 				</h2>
 				<p className='mt-3 text-muted-foreground'>
 					У витрины скриншотов и иллюстраций в профиле Steam своё поле названия,

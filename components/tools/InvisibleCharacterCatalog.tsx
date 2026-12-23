@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Check, Copy } from 'lucide-react'
 import { Card } from '@/components/ui/card'
@@ -10,6 +10,7 @@ import {
 	type InvisibleGroup
 } from '@/lib/data/invisible-characters'
 import { copyInvisible } from '@/lib/tools/copy-invisible'
+import { InvisibleCopyResult } from './InvisibleCopyResult'
 
 /** Порядок групп: от бытового к экзотике. */
 const ORDER: InvisibleGroup[] = [
@@ -30,17 +31,29 @@ const GROUP_NOTES: Partial<Record<InvisibleGroup, string>> = {
 }
 
 export function InvisibleCharacterCatalog() {
+	const resultRef = useRef<HTMLDivElement>(null)
+	const [selected, setSelected] = useState<{
+		char: string
+		name: string
+	} | null>(null)
 	const [copied, setCopied] = useState<string | null>(null)
 
 	const copy = async (codepoint: string, char: string, name: string) => {
+		setSelected({ char, name: `${name} (${codepoint})` })
 		if (await copyInvisible(char)) {
 			setCopied(codepoint)
 			setTimeout(() => setCopied(null), 2000)
 			toast.success(`Скопировано: ${name} (${codepoint})`)
 		} else {
+			requestAnimationFrame(() =>
+				resultRef.current?.scrollIntoView({
+					block: 'center',
+					behavior: 'smooth'
+				})
+			)
 			toast.error('Браузер не дал скопировать символ', {
 				description:
-					'Откройте страницу в Chrome или Safari, а не во встроенном браузере приложения.'
+					'Выделите символ в поле над каталогом и скопируйте через меню браузера.'
 			})
 		}
 	}
@@ -48,13 +61,18 @@ export function InvisibleCharacterCatalog() {
 	return (
 		<div className='mt-6'>
 			<h2 className='mb-2 text-sm font-medium text-muted-foreground'>
-				Все существующие невидимые символы
+				Каталог невидимых и служебных символов
 			</h2>
 			<p className='mb-3 text-xs text-muted-foreground'>
 				Для ника начинайте с первой группы: заполнители проходят проверки чаще
 				остальных.
 			</p>
 
+			{selected && (
+				<div ref={resultRef} className='mb-4'>
+					<InvisibleCopyResult key={selected.char} {...selected} />
+				</div>
+			)}
 			<Card className='overflow-hidden p-0'>
 				<div className='divide-y'>
 					{ORDER.map(group => {

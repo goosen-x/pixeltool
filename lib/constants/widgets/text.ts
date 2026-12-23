@@ -345,7 +345,7 @@ export const textWidgets: Widget[] = [
 		gradient: 'from-slate-500 to-zinc-600',
 		title: 'Невидимый символ',
 		description:
-			'Скопируйте настоящий невидимый юникод-символ для ника или сообщения. У каждого есть пометка, где он обычно проходит проверку.',
+			'Нажмите на площадку, скопируйте невидимый символ и вставьте в имя или сообщение. Здесь же можно проверить, что попало в буфер обмена.',
 		useCase:
 			'Скопировать невидимый символ для пустого ника в Telegram, Steam, PUBG или ВК',
 		recommendedTools: [
@@ -357,9 +357,9 @@ export const textWidgets: Widget[] = [
 		difficulty: 'beginner',
 		tags: ['invisible', 'symbol', 'unicode', 'blank', 'nickname', 'zero-width'],
 		metaTitle: 'Невидимый символ для ника, Telegram и Steam - копировать',
-		updatedAt: '2026-11-26',
+		updatedAt: '2026-12-24',
 		metaDescription:
-			'Невидимые юникод-символы для ника: Telegram, ВК, Steam, PUBG. Каждый помечен - проверен вручную или собран по источникам. Не подошёл - берите следующий.'
+			'Скопируйте невидимый символ для имени в Telegram, Steam или игре. Проверка вставки, ручное копирование и запасные варианты, если приложение отклоняет символ.'
 	},
 	{
 		id: 'morse-code-translator',

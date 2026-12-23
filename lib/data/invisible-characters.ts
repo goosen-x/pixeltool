@@ -162,7 +162,8 @@ export const invisiblePlatforms: InvisiblePlatform[] = [
 		name: 'ВКонтакте',
 		field: 'имя',
 		charId: 'high-hamza-x2',
-		confidence: 'verified'
+		confidence: 'verified',
+		caveat: 'Это две буквы хамза. В некоторых шрифтах видны маленькие знаки'
 	},
 	{
 		id: 'instagram',
@@ -232,7 +233,8 @@ export const invisiblePlatforms: InvisiblePlatform[] = [
 		name: 'Discord',
 		field: 'ник и статус',
 		charId: 'high-hamza',
-		confidence: 'verified'
+		confidence: 'verified',
+		caveat: 'Хамза может отображаться как маленький знак: это зависит от шрифта'
 	},
 	{
 		id: 'pubg',
