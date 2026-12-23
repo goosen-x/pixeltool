@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { buildWidgetMetadata } from '@/lib/seo/build-widget-metadata'
+import { OnToolPage } from '@/components/widgets/OnToolPage'
 import { ToolExtras } from '@/components/widgets/ToolExtras'
 import { fetchNarrativeBlock } from './actions'
 import {
@@ -27,7 +28,10 @@ export default async function ToolLayout({
 	return (
 		<>
 			{children}
-			<DestinyMatrixCalculatorSeo narrativeTexts={narrativeTexts} />
+			{/* У страниц арканов и совместимости свои тексты. */}
+			<OnToolPage path='destiny-matrix-calculator'>
+				<DestinyMatrixCalculatorSeo narrativeTexts={narrativeTexts} />
+			</OnToolPage>
 			<ToolExtras widgetId='destiny-matrix-calculator' />
 		</>
 	)

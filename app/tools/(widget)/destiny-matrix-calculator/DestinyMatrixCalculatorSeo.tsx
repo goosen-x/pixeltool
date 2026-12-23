@@ -4,6 +4,7 @@ import {
 	getArcana,
 	type FullPointKey
 } from '@/lib/utils/destiny-matrix'
+import { ArcanaLinks, MATRIX_PATH } from './matrix-pages'
 import { DestinyMatrixDiagram } from './DestinyMatrixDiagram'
 import { DestinyMatrixFullDiagram } from './DestinyMatrixFullDiagram'
 
@@ -229,6 +230,32 @@ export function DestinyMatrixCalculatorSeo({
 					другой метод, а не другой расчёт того же самого.
 				</p>
 			</section>
+
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Значение арканов и совместимость
+				</h2>
+				<p className='mt-3 text-muted-foreground'>
+					Что значит каждое число в центре, в хвосте, в любви и деньгах, собрано
+					в разделе{' '}
+					<Link
+						href={`${MATRIX_PATH}/arkany`}
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						арканы в матрице судьбы
+					</Link>
+					. Для двоих есть{' '}
+					<Link
+						href={`${MATRIX_PATH}/sovmestimost`}
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						расчёт совместимости по датам рождения
+					</Link>
+					.
+				</p>
+			</section>
+
+			<ArcanaLinks />
 
 			<p className='text-muted-foreground'>
 				Как считается матрица вручную, с формулами всех точек и расчётом на

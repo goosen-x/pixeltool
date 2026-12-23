@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import {
 	FULL_POINT_LABELS,
 	getArcana,
@@ -108,6 +109,12 @@ export function DestinyMatrixPointDetail({
 						{bodyText}
 					</p>
 				)}
+				<Link
+					href={`/tools/destiny-matrix-calculator/${arcana.number}-arkan`}
+					className='mt-3 inline-block cursor-pointer text-sm font-medium text-primary hover:underline'
+				>
+					{arcana.number} аркан на других местах схемы
+				</Link>
 			</div>
 		</div>
 	)

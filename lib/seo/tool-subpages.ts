@@ -3,6 +3,8 @@ import { GEOMETRY_PAGES } from '@/lib/constants/geometry-pages'
 import { ZODIAC_PAGES } from '@/lib/constants/zodiac-pages'
 import { DAYS_UNTIL_PAGES } from '@/lib/constants/days-until-pages'
 import { IMAGE_PAIRS } from '@/lib/constants/image-pairs'
+import { ARCANA_PAGES } from '@/lib/constants/arcana-pages'
+import { TV_SIZE_PAGES } from '@/lib/constants/tv-size-pages'
 
 /**
  * Реестр SEO-подстраниц — страниц вида `/tools/<тул>/<слаг>`, которые живут
@@ -73,6 +75,26 @@ export const TOOL_SUBPAGE_FAMILIES: ToolSubpageFamily[] = [
 	{
 		parentPath: 'image-converter',
 		items: IMAGE_PAIRS.map(p => ({
+			slug: p.slug,
+			label: p.h1,
+			searchVolume: p.searchVolume
+		}))
+	},
+	{
+		parentPath: 'destiny-matrix-calculator',
+		items: [
+			{ slug: 'arkany', label: 'Арканы в матрице судьбы', searchVolume: 77372 },
+			{
+				slug: 'sovmestimost',
+				label: 'Совместимость по матрице судьбы',
+				searchVolume: 46744
+			},
+			...ARCANA_PAGES.map(p => ({ slug: p.slug, label: p.h1 }))
+		]
+	},
+	{
+		parentPath: 'tv-size',
+		items: TV_SIZE_PAGES.map(p => ({
 			slug: p.slug,
 			label: p.h1,
 			searchVolume: p.searchVolume

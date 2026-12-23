@@ -7,6 +7,7 @@ import {
 	TV_IMAGE_WIDTH,
 	tvSizeImage
 } from './tv-images'
+import { OnToolPage } from '@/components/widgets/OnToolPage'
 import { ToolExtras } from '@/components/widgets/ToolExtras'
 
 export const metadata: Metadata = buildWidgetMetadata('tv-size')
@@ -44,10 +45,13 @@ const imagesSchema = {
 export default function ToolLayout({ children }: { children: ReactNode }) {
 	return (
 		<>
-			<script
-				type='application/ld+json'
-				dangerouslySetInnerHTML={{ __html: JSON.stringify(imagesSchema) }}
-			/>
+			{/* На страницах отдельных диагоналей этих восьми картинок нет. */}
+			<OnToolPage path='tv-size'>
+				<script
+					type='application/ld+json'
+					dangerouslySetInnerHTML={{ __html: JSON.stringify(imagesSchema) }}
+				/>
+			</OnToolPage>
 			{children}
 			<ToolExtras widgetId='tv-size' />
 		</>

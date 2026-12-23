@@ -7,6 +7,8 @@ import { ZODIAC_PAGES } from '@/lib/constants/zodiac-pages'
 import { GEOMETRY_PAGES } from '@/lib/constants/geometry-pages'
 import { DAYS_UNTIL_PAGES } from '@/lib/constants/days-until-pages'
 import { IMAGE_PAIRS } from '@/lib/constants/image-pairs'
+import { ARCANA_PAGES } from '@/lib/constants/arcana-pages'
+import { TV_SIZE_PAGES } from '@/lib/constants/tv-size-pages'
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://pixeltool.pro'
 
@@ -159,6 +161,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 			priority: 0.8
 		})
 	})
+
+	// Страницы отдельных диагоналей (/tools/tv-size/55-dyuymov и т.п.)
+	TV_SIZE_PAGES.forEach(page => {
+		sitemapEntries.push({
+			url: `${BASE_URL}/tools/tv-size/${page.slug}`,
+			lastModified: '2026-12-24',
+			changeFrequency: 'monthly',
+			priority: 0.8
+		})
+	})
+
+	// Арканы и совместимость внутри раздела матрицы судьбы
+	;['arkany', 'sovmestimost', ...ARCANA_PAGES.map(page => page.slug)].forEach(
+		slug => {
+			sitemapEntries.push({
+				url: `${BASE_URL}/tools/destiny-matrix-calculator/${slug}`,
+				lastModified: '2026-12-24',
+				changeFrequency: 'monthly',
+				priority: 0.8
+			})
+		}
+	)
 
 	// Add blog post routes — реальная дата из фронтматтера поста
 	posts.forEach(post => {

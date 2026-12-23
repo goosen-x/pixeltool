@@ -136,7 +136,11 @@ export function calculateFullDestinyMatrix(
 	month: number,
 	year: number
 ): FullDestinyMatrixResult {
-	const core = calculateDestinyMatrix(day, month, year)
+	return expandMatrix(calculateDestinyMatrix(day, month, year))
+}
+
+/** Достраивает расширенную схему по пяти базовым точкам. */
+function expandMatrix(core: DestinyMatrixResult): FullDestinyMatrixResult {
 	const { day: a, month: b, year: c, fourth: d, center: e } = core
 
 	const j = reduceTo22(a + e)
@@ -192,6 +196,30 @@ export function calculateFullDestinyMatrix(
 		r1,
 		r2
 	}
+}
+
+interface BirthDate {
+	day: number
+	month: number
+	year: number
+}
+
+/**
+ * Матрица пары: базовые точки двух человек складываются попарно, остальное
+ * считается как в личной матрице.
+ */
+export function calculateCoupleMatrix(
+	first: BirthDate,
+	second: BirthDate
+): FullDestinyMatrixResult {
+	const x = calculateDestinyMatrix(first.day, first.month, first.year)
+	const y = calculateDestinyMatrix(second.day, second.month, second.year)
+	const day = reduceTo22(x.day + y.day)
+	const month = reduceTo22(x.month + y.month)
+	const year = reduceTo22(x.year + y.year)
+	const fourth = reduceTo22(day + month + year)
+	const center = reduceTo22(day + month + year + fourth)
+	return expandMatrix({ day, month, year, fourth, center })
 }
 
 export type FullPointKey = keyof FullDestinyMatrixResult

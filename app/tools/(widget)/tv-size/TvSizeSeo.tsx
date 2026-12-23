@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { TV_PAGE_DIAGONALS, tvPageSlug } from '@/lib/constants/tv-size-slugs'
 import {
 	commonDiagonalsIn,
 	diagonalRangeForDistance,
@@ -230,6 +231,20 @@ export function TvSizeSeo({ diagonal, onPickDiagonal }: TvSizeSeoProps) {
 						</li>
 					))}
 				</ul>
+				<p className='mt-6 text-muted-foreground'>
+					Подробно о размере, нише и расстоянии до дивана:
+				</p>
+				<div className='mt-3 flex flex-wrap gap-2'>
+					{TV_PAGE_DIAGONALS.map(d => (
+						<Link
+							key={d}
+							href={`/tools/tv-size/${tvPageSlug(d)}`}
+							className='cursor-pointer rounded-full border px-3 py-1 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground'
+						>
+							Телевизор {d} {inchesWord(d)}
+						</Link>
+					))}
+				</div>
 			</section>
 
 			<section>
