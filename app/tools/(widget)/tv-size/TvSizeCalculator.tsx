@@ -135,12 +135,20 @@ export function TvSizeCalculator({
 							onFocus={() => setDiagonalFocused(true)}
 							onBlur={() => setDiagonalFocused(false)}
 							aria-label='Диагональ в дюймах'
+							aria-invalid={diagonal.trim() !== '' && !size}
 							className='w-20 rounded-md border bg-background px-3 py-1.5 text-center font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 						/>
 						{inchesWord(Number.isFinite(diagonalValue) ? diagonalValue : 5)}
 					</label>
 
-					<div className='flex flex-wrap items-center gap-1.5 sm:ml-auto'>
+					<div
+						role='group'
+						aria-label='Соотношение сторон'
+						className='flex flex-wrap items-center gap-1.5'
+					>
+						<span className='w-full text-sm text-muted-foreground'>
+							Соотношение сторон · {ratio.hint}
+						</span>
 						{ASPECT_RATIOS.map(r => (
 							<button
 								key={r.id}
@@ -160,17 +168,7 @@ export function TvSizeCalculator({
 					<>
 						{/* Схема экрана в пропорции: по числам «121,8 на 68,5» нишу
 						    не представить, а по телевизору с выносками видно сразу. */}
-						<div className='flex flex-col items-center gap-4 px-5 py-8 sm:px-6'>
-							<HairlineFigure
-								id='tv-size'
-								figure={TV_FIGURE}
-								dims={figureDims}
-								focusKey={diagonalFocused ? 'diag' : null}
-								onPick={focusDiagonal}
-								label={`Телевизор ${cm(size.widthCm)} на ${cm(size.heightCm)} см`}
-								className='w-full max-w-lg'
-							/>
-
+						<div className='flex flex-col items-center gap-4 px-5 py-6 sm:px-6'>
 							<p className='text-center text-base'>
 								{cm(size.diagonalInches)} {inchesWord(size.diagonalInches)} это{' '}
 								<span className='font-mono font-medium'>
@@ -179,7 +177,10 @@ export function TvSizeCalculator({
 								<span className='text-muted-foreground'>по диагонали</span>
 							</p>
 
-							<div className='flex flex-wrap justify-center gap-x-8 gap-y-2 text-sm'>
+							<div
+								className='flex flex-wrap justify-center gap-x-8 gap-y-2 text-base'
+								aria-live='polite'
+							>
 								<span className='text-muted-foreground'>
 									Ширина{' '}
 									<span className='font-mono text-foreground'>
@@ -209,136 +210,20 @@ export function TvSizeCalculator({
 									</span>
 								</span>
 							</div>
+							<HairlineFigure
+								id='tv-size'
+								figure={TV_FIGURE}
+								dims={figureDims}
+								focusKey={diagonalFocused ? 'diag' : null}
+								onPick={focusDiagonal}
+								label={`Телевизор ${cm(size.widthCm)} на ${cm(size.heightCm)} см`}
+								className='w-full max-w-lg'
+							/>
 
 							<p className='text-center text-sm text-muted-foreground'>
-								Смотреть комфортно с расстояния {range(true)} м для 4K и{' '}
-								{range(false)} м для Full HD
+								Ориентир по расстоянию: {range(true)} м для 4K и {range(false)}{' '}
+								м для Full HD
 							</p>
-						</div>
-
-						{/* Обратный вопрос «что встанет в нишу» — ради него инструмент
-						    чаще всего и открывают, а таблицу перебирать неудобно. */}
-						<div className='border-t px-5 py-5 sm:px-6'>
-							<label className='flex flex-wrap items-center gap-2 text-sm text-muted-foreground'>
-								Ниша или тумба шириной
-								<input
-									type='text'
-									inputMode='decimal'
-									value={niche}
-									onChange={event => setNiche(event.target.value)}
-									placeholder='120'
-									aria-label='Ширина ниши в сантиметрах'
-									className='w-20 rounded-md border bg-background px-3 py-1.5 text-center font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-								/>
-								см
-							</label>
-							{niche.trim() === '' ? (
-								<p className='mt-2 text-sm text-muted-foreground'>
-									Введите ширину, и посчитаем, какая диагональ {ratio.name} в
-									неё встанет
-								</p>
-							) : !Number.isFinite(nicheValue) ? (
-								<p className='mt-2 text-sm text-destructive'>
-									Нужно число в сантиметрах, например 120
-								</p>
-							) : nicheFit ? (
-								<p className='mt-2 text-sm'>
-									Встанет экран {ratio.name} до{' '}
-									<span className='font-mono font-medium'>
-										{cm(nicheFit.max)}″
-									</span>
-									{nicheFit.common !== null && (
-										<>
-											, из ходовых это{' '}
-											<button
-												type='button'
-												onClick={() => setDiagonal(String(nicheFit.common))}
-												className='cursor-pointer font-mono font-medium text-primary hover:underline'
-											>
-												{nicheFit.common}″
-											</button>
-										</>
-									)}
-									.{' '}
-									<span className='text-muted-foreground'>
-										С запасом {BEZEL_ALLOWANCE_CM} см на рамку корпуса
-									</span>
-								</p>
-							) : (
-								<p className='mt-2 text-sm text-muted-foreground'>
-									В такую ширину телевизор не встанет: нужно больше{' '}
-									{BEZEL_ALLOWANCE_CM} см с учётом рамки
-								</p>
-							)}
-						</div>
-
-						{/* Обратный расчёт по расстоянию до дивана: тот же подход, что
-						    у ниши, только ответ сразу для 4K и Full HD. */}
-						<div className='border-t px-5 py-5 sm:px-6'>
-							<label className='flex flex-wrap items-center gap-2 text-sm text-muted-foreground'>
-								Расстояние до дивана
-								<input
-									type='text'
-									inputMode='decimal'
-									value={distance}
-									onChange={event => setDistance(event.target.value)}
-									placeholder='2,5'
-									aria-label='Расстояние до дивана в метрах'
-									className='w-20 rounded-md border bg-background px-3 py-1.5 text-center font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-								/>
-								м
-							</label>
-							{distance.trim() === '' ? (
-								<p className='mt-2 text-sm text-muted-foreground'>
-									Введите расстояние от экрана до глаз, и подберём диагональ для
-									4K и Full HD
-								</p>
-							) : !Number.isFinite(distanceValue) ? (
-								<p className='mt-2 text-sm text-destructive'>
-									Нужно число в метрах, например 2,5
-								</p>
-							) : distanceValue > MAX_DISTANCE_M ? (
-								<p className='mt-2 text-sm text-destructive'>
-									Похоже на сантиметры, а нужны метры: {cm(distanceValue)} см
-									это {cm(distanceValue / 100)} м
-								</p>
-							) : distanceFit ? (
-								<ul className='mt-2 space-y-1 text-sm'>
-									{(
-										[
-											['4K', distanceFit.k4],
-											['Full HD', distanceFit.fhd]
-										] as const
-									).map(([label, fit]) => (
-										<li key={label}>
-											{label}:{' '}
-											<span className='font-mono font-medium'>
-												{Math.round(fit.min)}–{Math.round(fit.max)}″
-											</span>
-											,{' '}
-											{fit.common.exact
-												? 'из ходовых'
-												: 'из ходовых ближе всего'}{' '}
-											{fit.common.sizes.map((d, i) => (
-												<span key={d}>
-													{i > 0 && ', '}
-													<button
-														type='button'
-														onClick={() => setDiagonal(String(d))}
-														className='cursor-pointer font-mono font-medium text-primary hover:underline'
-													>
-														{d}″
-													</button>
-												</span>
-											))}
-										</li>
-									))}
-								</ul>
-							) : (
-								<p className='mt-2 text-sm text-destructive'>
-									Расстояние должно быть больше нуля, например 2,5
-								</p>
-							)}
 						</div>
 
 						{/* Справочная таблица размеров живёт в TvSizeSeo, сразу под
@@ -355,11 +240,135 @@ export function TvSizeCalculator({
 					</p>
 				)}
 
+				{/* Обратный вопрос «что встанет в нишу» — ради него инструмент
+						    чаще всего и открывают, а таблицу перебирать неудобно. */}
+				<div className='border-t px-5 py-5 sm:px-6'>
+					<label className='flex flex-wrap items-center gap-2 text-sm text-muted-foreground'>
+						Ширина ниши
+						<input
+							type='text'
+							inputMode='decimal'
+							value={niche}
+							onChange={event => setNiche(event.target.value)}
+							placeholder='120'
+							aria-label='Ширина ниши в сантиметрах'
+							className='w-20 rounded-md border bg-background px-3 py-1.5 text-center font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+						/>
+						см
+					</label>
+					{niche.trim() === '' ? (
+						<p className='mt-2 text-sm text-muted-foreground'>
+							Введите внутреннюю ширину ниши в сантиметрах. Посчитаем диагональ
+							экрана {ratio.name} с запасом на рамку.
+						</p>
+					) : !Number.isFinite(nicheValue) ? (
+						<p className='mt-2 text-sm text-destructive'>
+							Нужно число в сантиметрах, например 120
+						</p>
+					) : nicheFit ? (
+						<p className='mt-2 text-sm'>
+							По ширине подходит экран {ratio.name} до{' '}
+							<span className='font-mono font-medium'>{cm(nicheFit.max)}″</span>
+							{nicheFit.common !== null && (
+								<>
+									, из ходовых это{' '}
+									<button
+										type='button'
+										onClick={() => setDiagonal(String(nicheFit.common))}
+										className='cursor-pointer font-mono font-medium text-primary hover:underline'
+									>
+										{nicheFit.common}″
+									</button>
+								</>
+							)}
+							.{' '}
+							<span className='text-muted-foreground'>
+								Вычтено {BEZEL_ALLOWANCE_CM} см на рамку корпуса.
+							</span>
+						</p>
+					) : (
+						<p className='mt-2 text-sm text-muted-foreground'>
+							В такую ширину телевизор не встанет: нужно больше{' '}
+							{BEZEL_ALLOWANCE_CM} см с учётом рамки
+						</p>
+					)}
+					<p className='mt-2 text-sm text-muted-foreground'>
+						Это подбор только по ширине. Проверьте габариты корпуса, высоту ниши
+						и зазоры для вентиляции по инструкции к модели.
+					</p>
+				</div>
+
+				{/* Обратный расчёт по расстоянию до дивана: тот же подход, что
+						    у ниши, только ответ сразу для 4K и Full HD. */}
+				<div className='border-t px-5 py-5 sm:px-6'>
+					<label className='flex flex-wrap items-center gap-2 text-sm text-muted-foreground'>
+						Расстояние от экрана до глаз
+						<input
+							type='text'
+							inputMode='decimal'
+							value={distance}
+							onChange={event => setDistance(event.target.value)}
+							placeholder='2,5'
+							aria-label='Расстояние от экрана до глаз в метрах'
+							className='w-20 rounded-md border bg-background px-3 py-1.5 text-center font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+						/>
+						м
+					</label>
+					{distance.trim() === '' ? (
+						<p className='mt-2 text-sm text-muted-foreground'>
+							Введите расстояние в метрах, например 2,5. Подберём диагональ для
+							4K и Full HD.
+						</p>
+					) : !Number.isFinite(distanceValue) ? (
+						<p className='mt-2 text-sm text-destructive'>
+							Нужно число в метрах, например 2,5
+						</p>
+					) : distanceValue > MAX_DISTANCE_M ? (
+						<p className='mt-2 text-sm text-destructive'>
+							Похоже на сантиметры, а нужны метры: {cm(distanceValue)} см это{' '}
+							{cm(distanceValue / 100)} м
+						</p>
+					) : distanceFit ? (
+						<ul className='mt-2 space-y-1 text-sm'>
+							{(
+								[
+									['4K', distanceFit.k4],
+									['Full HD', distanceFit.fhd]
+								] as const
+							).map(([label, fit]) => (
+								<li key={label}>
+									{label}:{' '}
+									<span className='font-mono font-medium'>
+										{Math.round(fit.min)}–{Math.round(fit.max)}″
+									</span>
+									, {fit.common.exact ? 'из ходовых' : 'из ходовых ближе всего'}{' '}
+									{fit.common.sizes.map((d, i) => (
+										<span key={d}>
+											{i > 0 && ', '}
+											<button
+												type='button'
+												onClick={() => setDiagonal(String(d))}
+												className='cursor-pointer font-mono font-medium text-primary hover:underline'
+											>
+												{d}″
+											</button>
+										</span>
+									))}
+								</li>
+							))}
+						</ul>
+					) : (
+						<p className='mt-2 text-sm text-destructive'>
+							Расстояние должно быть больше нуля, например 2,5
+						</p>
+					)}
+				</div>
+
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Размеры даны по экрану. Корпус шире и выше на рамку: обычно от
-						половины до двух сантиметров с каждой стороны, у моделей с
-						подставкой добавьте её ширину
+						Размеры даны по экрану без рамки и подставки. Для установки сверьте
+						ширину, высоту и глубину телевизора с подставкой в характеристиках
+						модели. Для тумбы проверьте расстояние между ножками.
 					</span>
 				</div>
 			</Card>

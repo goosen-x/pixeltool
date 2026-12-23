@@ -88,7 +88,9 @@ describe('размеры телевизора с иллюстрациями', ()
 	it('по расстоянию 2,5 метра предлагает диагонали и позволяет выбрать 75 дюймов', () => {
 		render(<TvSizePage />)
 		fireEvent.change(
-			screen.getByRole('textbox', { name: 'Расстояние до дивана в метрах' }),
+			screen.getByRole('textbox', {
+				name: 'Расстояние от экрана до глаз в метрах'
+			}),
 			{ target: { value: '2,5' } }
 		)
 		expect(
@@ -133,5 +135,60 @@ describe('размеры телевизора с иллюстрациями', ()
 		expect(
 			screen.getByRole('textbox', { name: 'Диагональ в дюймах' })
 		).toHaveValue('50')
+	})
+})
+
+describe('независимый подбор диагонали', () => {
+	it.each(['', '55abc', '0'])(
+		'подбирает экран по нише при диагонали «%s»',
+		value => {
+			render(<TvSizePage />)
+			const diagonal = screen.getByRole('textbox', {
+				name: 'Диагональ в дюймах'
+			})
+			fireEvent.change(diagonal, { target: { value } })
+			fireEvent.change(
+				screen.getByRole('textbox', { name: 'Ширина ниши в сантиметрах' }),
+				{ target: { value: '120' } }
+			)
+			expect(
+				screen.getByRole('textbox', {
+					name: 'Расстояние от экрана до глаз в метрах'
+				})
+			).toBeInTheDocument()
+			expect(
+				within(document.getElementById('tv-calculator')!).getByText('52,4″')
+			).toBeInTheDocument()
+			fireEvent.click(screen.getByRole('button', { name: '50″' }))
+			expect(diagonal).toHaveValue('50')
+			expect(diagonal).toHaveAttribute('aria-invalid', 'false')
+		}
+	)
+
+	it('подбирает экран по расстоянию после очистки диагонали', () => {
+		render(<TvSizePage />)
+		const diagonal = screen.getByRole('textbox', { name: 'Диагональ в дюймах' })
+		fireEvent.change(diagonal, { target: { value: '' } })
+		fireEvent.change(
+			screen.getByRole('textbox', {
+				name: 'Расстояние от экрана до глаз в метрах'
+			}),
+			{ target: { value: '2,5' } }
+		)
+		fireEvent.click(screen.getByRole('button', { name: '75″' }))
+		expect(diagonal).toHaveValue('75')
+	})
+
+	it('сохраняет введённую нишу и результат при ошибке в диагонали', () => {
+		render(<TvSizePage />)
+		const niche = screen.getByRole('textbox', {
+			name: 'Ширина ниши в сантиметрах'
+		})
+		fireEvent.change(niche, { target: { value: '120' } })
+		const diagonal = screen.getByRole('textbox', { name: 'Диагональ в дюймах' })
+		fireEvent.change(diagonal, { target: { value: 'abc' } })
+		expect(diagonal).toHaveAttribute('aria-invalid', 'true')
+		expect(niche).toHaveValue('120')
+		expect(screen.getByRole('button', { name: '50″' })).toBeInTheDocument()
 	})
 })
