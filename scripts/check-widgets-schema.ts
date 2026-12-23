@@ -3,6 +3,7 @@
 import * as fs from 'fs'
 import * as path from 'path'
 import { widgets } from '../lib/constants/widgets'
+import { getWidgetFAQs } from '../lib/constants/widget-faqs'
 
 interface SchemaCheckResult {
 	widgetId: string
@@ -114,7 +115,7 @@ function checkWidgetSchema(
 
 	// Check widget metadata
 	const hasFAQs =
-		(widget.faqs && widget.faqs.length > 0) ||
+		getWidgetFAQs(widget.id).length > 0 ||
 		pageContent.includes('faqs:') ||
 		pageContent.includes('faq:')
 

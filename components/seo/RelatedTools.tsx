@@ -1,3 +1,5 @@
+'use client'
+
 import { publicWidgets, getRecommendedWidgets } from '@/lib/constants/widgets'
 import { RelatedToolsCarousel } from '@/components/seo/RelatedToolsCarousel'
 

@@ -7,6 +7,7 @@ import {
 	TV_IMAGE_WIDTH,
 	tvSizeImage
 } from './tv-images'
+import { ToolExtras } from '@/components/widgets/ToolExtras'
 
 export const metadata: Metadata = buildWidgetMetadata('tv-size')
 
@@ -48,6 +49,7 @@ export default function ToolLayout({ children }: { children: ReactNode }) {
 				dangerouslySetInnerHTML={{ __html: JSON.stringify(imagesSchema) }}
 			/>
 			{children}
+			<ToolExtras widgetId='tv-size' />
 		</>
 	)
 }

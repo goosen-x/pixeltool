@@ -3,8 +3,6 @@
 import { usePathname } from 'next/navigation'
 
 import { WidgetWrapper, WidgetHeader } from '@/components/widgets'
-import { WidgetFAQ } from '@/components/widgets/WidgetFAQ'
-import { RelatedTools } from '@/components/seo/RelatedTools'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { WidgetStructuredData } from '@/components/seo/WidgetStructuredData'
 import { getWidgetByPath } from '@/lib/constants/widgets'
@@ -112,19 +110,12 @@ export function ProjectsLayoutWrapper({ children, toolStats }: Props) {
 							{widgetId && <WidgetHeader widgetId={widgetId} />}
 							<WidgetWrapper>
 								{children}
-								{widgetId && (
-									<>
-										<RelatedTools
-											currentTool={widgetId}
-											category={widget?.category}
-										/>
-										<WidgetFAQ widgetId={widgetId} />
-										{/* До lg правого сайдбара нет, а вместе с ним нет и
-										    формы обратной связи — здесь единственная точка
-										    входа для телефона и планшета. */}
-										<ToolFeedbackPrompt />
-									</>
-								)}
+								{/* «Похожие инструменты» и FAQ приходят в children: их выводит
+								    серверный ToolExtras из layout.tsx инструмента. */}
+								{/* До lg правого сайдбара нет, а вместе с ним нет и
+								    формы обратной связи — здесь единственная точка
+								    входа для телефона и планшета. */}
+								{widgetId && <ToolFeedbackPrompt />}
 							</WidgetWrapper>
 							<CompactFooter />
 						</div>

@@ -59,7 +59,7 @@ export function WidgetSkeleton() {
 				</div>
 			</div>
 
-			{/* FAQ — секция вне карточки, как WidgetFAQ/FaqAccordion. */}
+			{/* FAQ — секция вне карточки, как FaqAccordion. */}
 			<div>
 				<Skeleton className='h-8 w-64' />
 				<div className='mt-6 space-y-3'>

@@ -1,7 +1,7 @@
 // Схемы для страниц инструментов.
 //
 // Основную разметку (`WebApplication`, `WebPage`, `BreadcrumbList`) собирает
-// components/seo/WidgetStructuredData.tsx, FAQ отдаёт WidgetFAQ — здесь только
+// components/seo/WidgetStructuredData.tsx, FAQ отдаёт ToolExtras — здесь только
 // справочники значений для неё.
 //
 // 14.09.2026 отсюда убраны две дополнительные схемы, навешивавшиеся поверх

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { buildWidgetMetadata } from '@/lib/seo/build-widget-metadata'
+import { ToolExtras } from '@/components/widgets/ToolExtras'
 import { fetchNarrativeBlock } from './actions'
 import {
 	DestinyMatrixCalculatorSeo,
@@ -27,6 +28,7 @@ export default async function ToolLayout({
 		<>
 			{children}
 			<DestinyMatrixCalculatorSeo narrativeTexts={narrativeTexts} />
+			<ToolExtras widgetId='destiny-matrix-calculator' />
 		</>
 	)
 }

@@ -38,7 +38,8 @@ export interface Widget {
 	description?: string
 	useCase?: string
 	recommendedTools?: string[]
-	faqs?: WidgetFAQ[]
+	// Вопросы и ответы живут в lib/constants/widget-faqs.ts: этот реестр
+	// целиком уезжает в браузер, длинным текстам в нём не место.
 	tags?: string[]
 	difficulty?: 'beginner' | 'intermediate' | 'advanced'
 	metaDescription?: string
@@ -158,9 +159,3 @@ export const widgetCategories = {
 	utilities: 'Утилиты',
 	development: 'Разработка'
 } as const
-
-export const getWidgetFAQs = (widgetId: string): any[] => {
-	const widget = getWidgetById(widgetId)
-	const faqs = widget?.faqs || []
-	return faqs
-}

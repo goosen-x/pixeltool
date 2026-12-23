@@ -20,7 +20,7 @@ const MIN_RATING_COUNT_FOR_SCHEMA = 5
  * WebApplication + WebPage + доп. схемы.
  * Обычный <script> (не next/script) — JSON-LD попадает в SSR-HTML,
  * поэтому Яндекс/Google видят его сразу, без клиентской подгрузки.
- * FAQ здесь НЕ дублируем — его отдаёт FAQ.tsx (через WidgetFAQ).
+ * FAQ здесь НЕ дублируем — его отдаёт FaqAccordion (через ToolExtras).
  * Крошки — глобальный AutoBreadcrumbs / ProjectsLayoutWrapper.
  */
 export function WidgetStructuredData({
@@ -140,7 +140,7 @@ export function WidgetStructuredData({
 	// HowTo убран: Google больше не показывает rich-результат для HowTo (2023),
 	// а шаблонные шаги пользы не давали.
 
-	// FAQ разметку намеренно не создаём здесь — её отдаёт FAQ.tsx (WidgetFAQ),
+	// FAQ разметку намеренно не создаём здесь — её отдаёт FaqAccordion (ToolExtras),
 	// чтобы на странице был ровно один FAQPage.
 
 	return (

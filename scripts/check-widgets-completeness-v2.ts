@@ -8,6 +8,7 @@
  */
 
 import { widgets } from '../lib/constants/widgets'
+import { getWidgetFAQs } from '../lib/constants/widget-faqs'
 
 interface IssueWidget {
 	id: string
@@ -35,8 +36,8 @@ for (const widget of widgets) {
 		)
 	}
 
-	// Check FAQ (data is in widgets.ts, not widget-faq.ts)
-	const faqCount = widget.faqs?.length || 0
+	// Check FAQ (data is in lib/constants/widget-faqs.ts)
+	const faqCount = getWidgetFAQs(widget.id).length
 	if (faqCount < MIN_FAQ_COUNT) {
 		issues.push(
 			`❌ FAQ entries: ${faqCount}/${MIN_FAQ_COUNT} (need ${MIN_FAQ_COUNT - faqCount} more)`
