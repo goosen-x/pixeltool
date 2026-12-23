@@ -4,7 +4,8 @@ import {
 	consumptionPer100Km,
 	rangeOnLiters,
 	tripDistance,
-	costPerPerson
+	costPerPerson,
+	parseFuelNumber
 } from '@/lib/utils/fuel-calculator'
 
 describe('calculateTrip', () => {
@@ -67,4 +68,42 @@ describe('costPerPerson', () => {
 		expect(costPerPerson(3000, 0)).toBe(3000)
 		expect(costPerPerson(3000, 2.7)).toBe(1500)
 	})
+})
+
+describe('контрольные примеры по формуле л/100 км', () => {
+	it.each([
+		[100, 7.5, 60, 7.5, 450],
+		[123.4, 6.7, 58.9, 8.2678, 486.97342],
+		[1, 8, 75, 0.08, 6]
+	])('%s км, %s л/100 км, %s ₽/л', (km, rate, price, liters, cost) => {
+		const result = calculateTrip(km, rate, price)
+		expect(result.liters).toBeCloseTo(liters, 6)
+		expect(result.cost).toBeCloseTo(cost, 6)
+		expect(consumptionPer100Km(km, liters)).toBeCloseTo(rate, 6)
+	})
+})
+
+describe('parseFuelNumber', () => {
+	it.each([
+		['7,5', 7.5],
+		['7.5', 7.5],
+		['1 000', 1000],
+		['1\u00a0234,5', 1234.5],
+		['1\u202f234,5', 1234.5],
+		[' 75 ', 75],
+		['0', 0]
+	])('принимает %s', (value, expected) => {
+		expect(parseFuelNumber(value)).toBe(expected)
+	})
+	it.each([
+		'',
+		' ',
+		'8abc',
+		'8,5,2',
+		'1 00',
+		'1e3',
+		'-1',
+		'Infinity',
+		'9'.repeat(400)
+	])('отклоняет %s целиком', value => expect(parseFuelNumber(value)).toBeNull())
 })

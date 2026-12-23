@@ -63,3 +63,15 @@ export function costPerPerson(cost: number, people: number): number {
 	const count = Math.max(1, Math.floor(people))
 	return cost / count
 }
+
+/** Число целиком: десятичная запятая и пробелы между разрядами допустимы. */
+export function parseFuelNumber(value: string): number | null {
+	const trimmed = value.trim()
+	const grouped = /^\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?$/
+	const normalized = grouped.test(trimmed)
+		? trimmed.replace(/[ \u00a0\u202f]/g, '')
+		: trimmed
+	if (!/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(normalized)) return null
+	const number = Number(normalized.replace(',', '.'))
+	return Number.isFinite(number) ? number : null
+}

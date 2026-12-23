@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import {
 	toolBar,
@@ -13,7 +13,8 @@ import {
 	consumptionPer100Km,
 	costPerPerson,
 	rangeOnLiters,
-	tripDistance
+	tripDistance,
+	parseFuelNumber as toNumber
 } from '@/lib/utils/fuel-calculator'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
@@ -23,22 +24,35 @@ import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 type Mode = 'trip' | 'actual'
 
 const inputClass =
-	'w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-
-function toNumber(value: string): number | null {
-	const parsed = parseFloat(value.replace(',', '.'))
-	return Number.isFinite(parsed) && parsed >= 0 ? parsed : null
-}
+	'w-full rounded-md border bg-background min-h-11 px-3 py-2 text-base sm:text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 function Field({
 	label,
 	value,
-	onChange
+	onChange,
+	hint,
+	allowZero = false,
+	optional = false
 }: {
 	label: string
 	value: string
 	onChange: (value: string) => void
+	hint?: string
+	allowZero?: boolean
+	optional?: boolean
 }) {
+	const id = useId()
+	const number = toNumber(value)
+	const error =
+		value.trim() === ''
+			? optional
+				? null
+				: 'Введите число.'
+			: number === null || (!allowZero && number === 0)
+				? allowZero
+					? 'Введите число от 0, например 75,50.'
+					: 'Введите число больше 0, например 7,5.'
+				: null
 	return (
 		<label className='block'>
 			<span className='mb-1.5 block text-sm text-muted-foreground'>
@@ -50,8 +64,16 @@ function Field({
 				value={value}
 				onChange={event => onChange(event.target.value)}
 				aria-label={label}
+				aria-invalid={error !== null}
+				aria-describedby={`${id}-help`}
 				className={inputClass}
 			/>
+			<span
+				id={`${id}-help`}
+				className={`mt-1.5 block text-xs ${error ? 'text-destructive' : 'text-muted-foreground'}`}
+			>
+				{error || hint}
+			</span>
 		</label>
 	)
 }
@@ -67,7 +89,7 @@ export default function FuelCalculatorPage() {
 
 	const [distance, setDistance] = useState('500')
 	const [consumption, setConsumption] = useState('8')
-	// Средняя цена бензина по Росстату в ноябре 2026 года — около 75 ₽.
+	// Пример цены. Пользователь указывает цену своей заправки.
 	const [price, setPrice] = useState('75')
 	const [roundTrip, setRoundTrip] = useState(false)
 	const [people, setPeople] = useState('1')
@@ -75,16 +97,27 @@ export default function FuelCalculatorPage() {
 	const [actualDistance, setActualDistance] = useState('450')
 	const [actualLiters, setActualLiters] = useState('36')
 	const [tankVolume, setTankVolume] = useState('50')
+	const peopleNumber = toNumber(people)
+	const peopleInvalid =
+		peopleNumber === null ||
+		!Number.isSafeInteger(peopleNumber) ||
+		peopleNumber < 1
 
 	const trip = useMemo(() => {
 		const d = toNumber(distance)
 		const c = toNumber(consumption)
 		const p = toNumber(price)
-		if (d === null || c === null || p === null) return null
+		if (d === null || d === 0 || c === null || c === 0 || p === null)
+			return null
 		const km = tripDistance(d, roundTrip)
 		const n = toNumber(people)
-		const count = n !== null && n >= 1 ? Math.floor(n) : 1
+		if (n === null || n < 1 || !Number.isSafeInteger(n)) return null
+		const count = n
 		const result = calculateTrip(km, c, p)
+		if (
+			![km, result.liters, result.cost, result.costPerKm].every(Number.isFinite)
+		)
+			return null
 		return {
 			...result,
 			km,
@@ -97,12 +130,14 @@ export default function FuelCalculatorPage() {
 		const d = toNumber(actualDistance)
 		const l = toNumber(actualLiters)
 		const tank = toNumber(tankVolume)
-		if (d === null || l === null || d === 0) return null
+		if (d === null || l === null || d === 0 || l === 0) return null
 
 		const per100 = consumptionPer100Km(d, l)
+		if (!Number.isFinite(per100) || per100 <= 0) return null
+		const range = tank !== null && tank > 0 ? rangeOnLiters(tank, per100) : null
 		return {
 			per100,
-			range: tank !== null ? rangeOnLiters(tank, per100) : null
+			range: range !== null && Number.isFinite(range) ? range : null
 		}
 	}, [actualDistance, actualLiters, tankVolume])
 
@@ -132,7 +167,7 @@ export default function FuelCalculatorPage() {
 					<span className='text-sm text-muted-foreground sm:ml-auto'>
 						{mode === 'trip'
 							? 'Сколько топлива и денег уйдёт на маршрут'
-							: 'Фактический расход по одной заправке до полного'}
+							: 'Расход между двумя заправками до полного'}
 					</span>
 				</div>
 
@@ -143,13 +178,21 @@ export default function FuelCalculatorPage() {
 								label='Расстояние, км'
 								value={distance}
 								onChange={setDistance}
+								hint='В одну сторону. Для обратной дороги включите «Туда и обратно».'
 							/>
 							<Field
 								label='Расход, л на 100 км'
 								value={consumption}
 								onChange={setConsumption}
+								hint='Если расход неизвестен, рассчитайте его во вкладке «Мой расход».'
 							/>
-							<Field label='Цена литра, ₽' value={price} onChange={setPrice} />
+							<Field
+								label='Цена литра, ₽'
+								value={price}
+								onChange={setPrice}
+								allowZero
+								hint='Укажите цену на своей АЗС. 75 ₽ здесь для примера.'
+							/>
 						</div>
 
 						<div className='flex flex-wrap items-end gap-x-6 gap-y-4 border-b px-5 py-4 sm:px-6'>
@@ -170,16 +213,24 @@ export default function FuelCalculatorPage() {
 									value={people}
 									onChange={event => setPeople(event.target.value)}
 									aria-label='Сколько человек делят бензин'
+									aria-invalid={peopleInvalid}
+									aria-describedby='fuel-people-help'
 									className={`${inputClass.replace('w-full', 'w-16')} text-center`}
 								/>
 								чел.
 							</label>
+							<p
+								id='fuel-people-help'
+								className={`text-xs ${peopleInvalid ? 'text-destructive' : 'text-muted-foreground'}`}
+							>
+								Число людей, включая водителя, должно быть целым и не меньше 1.
+							</p>
 						</div>
 
 						{trip ? (
 							<>
 								<div className='px-5 py-8 text-center sm:px-6'>
-									<span className='block font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
+									<span className='block break-words font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
 										{format(trip.cost, 0)} ₽
 									</span>
 									<span className='mt-2 block text-base font-medium text-muted-foreground'>
@@ -215,8 +266,12 @@ export default function FuelCalculatorPage() {
 								</div>
 							</>
 						) : (
-							<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-								Заполните расстояние, расход и цену литра
+							<p
+								role='status'
+								className='px-5 py-8 text-center text-sm text-muted-foreground sm:px-6'
+							>
+								Проверьте поля: расстояние и расход должны быть больше 0, цена
+								от 0, число людей целым и не меньше 1.
 							</p>
 						)}
 					</>
@@ -225,16 +280,20 @@ export default function FuelCalculatorPage() {
 						<div className='grid gap-4 border-b px-5 py-6 sm:grid-cols-3 sm:px-6'>
 							<Field
 								label='Проехали, км'
+								hint='Пробег между двумя заправками до полного.'
 								value={actualDistance}
 								onChange={setActualDistance}
 							/>
 							<Field
 								label='Залили до полного, л'
+								hint='Литры из чека второй заправки. Первую заправку не учитывайте.'
 								value={actualLiters}
 								onChange={setActualLiters}
 							/>
 							<Field
 								label='Объём бака, л'
+								optional
+								hint='Необязательно. Нужен только для расчёта запаса хода.'
 								value={tankVolume}
 								onChange={setTankVolume}
 							/>
@@ -243,12 +302,22 @@ export default function FuelCalculatorPage() {
 						{actual ? (
 							<>
 								<div className='px-5 py-8 text-center sm:px-6'>
-									<span className='block font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
+									<span className='block break-words font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
 										{format(actual.per100)}
 									</span>
 									<span className='mt-2 block text-base font-medium text-muted-foreground'>
 										литров на 100 км
 									</span>
+									<button
+										type='button'
+										className='mt-4 min-h-11 cursor-pointer rounded-md border px-3 py-2 text-sm hover:bg-muted'
+										onClick={() => {
+											setConsumption(String(actual.per100))
+											setMode('trip')
+										}}
+									>
+										Рассчитать поездку с этим расходом
+									</button>
 								</div>
 
 								{actual.range !== null && actual.range > 0 && (
@@ -263,8 +332,11 @@ export default function FuelCalculatorPage() {
 								)}
 							</>
 						) : (
-							<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-								Укажите пробег и сколько литров вошло в бак
+							<p
+								role='status'
+								className='px-5 py-8 text-center text-sm text-muted-foreground sm:px-6'
+							>
+								Укажите пробег и потраченные литры числами больше 0.
 							</p>
 						)}
 					</>
@@ -273,8 +345,8 @@ export default function FuelCalculatorPage() {
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
 						{mode === 'trip'
-							? 'Паспортный расход обычно занижен: город, зима и кондиционер добавляют 10–20%'
-							: 'Мерить надо от полного бака до полного: только так объём заправки совпадает с потраченным'}
+							? 'Расчёт обновляется сразу. Учтено только топливо, без платных дорог и других расходов.'
+							: 'Заправьтесь до полного, обнулите пробег, поездите и снова заправьтесь до полного. Запас хода приблизительный, без резерва.'}
 					</span>
 				</div>
 			</Card>
