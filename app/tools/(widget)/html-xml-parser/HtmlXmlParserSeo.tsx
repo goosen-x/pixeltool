@@ -119,7 +119,7 @@ export function HtmlXmlParserSeo() {
 				<h2 className='text-2xl font-bold tracking-tight'>
 					Сколько пробелов на отступ
 				</h2>
-				<p className='leading-relaxed'>
+				<p className='mt-3 text-muted-foreground'>
 					Берите то, что уже принято в проекте: посмотрите в .editorconfig или в
 					настройках Prettier. Если правил нет, для разметки чаще ставят 2
 					пробела, при глубокой вложенности строки остаются короче. Документы
