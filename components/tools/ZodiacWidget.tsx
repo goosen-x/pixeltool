@@ -108,9 +108,7 @@ export function ZodiacWidget({
 	const [time, setTime] = useState('')
 	const [zone, setZone] = useState(3)
 
-	// Если в выбранном месяце нет такого числа (31 апреля, 29 февраля
-	// невисокосного года), подтягиваем к последнему дню месяца, а не
-	// показываем пустой результат.
+	// Ограничиваем день при смене месяца и года, сохраняя видимую дату.
 	const maxDay = daysInMonth(month, year ?? undefined)
 	const safeDay = Math.min(day, maxDay)
 	const cusp = isCuspDate(month, safeDay)
@@ -123,8 +121,8 @@ export function ZodiacWidget({
 			if (!cusp) return { signs: [tableSign] }
 			const [first, second] = getCuspSigns(month, safeDay)
 			return {
-				signs: [tableSign],
-				note: `Дата пограничная: в одни годы ${formatDay(month, safeDay)} это ${first.name}, в другие ${second.name}. Солнце переходит в следующий знак не в полночь, и момент перехода гуляет от года к году. Выберите год рождения, и знак посчитается точно.`
+				signs: [first, second],
+				note: `Дата пограничная: в одни годы ${formatDay(month, safeDay)} это ${first.name}, в другие ${second.name}. Солнце переходит в следующий знак не в полночь, и момент перехода гуляет от года к году. Выберите год рождения, чтобы уточнить знак.`
 			}
 		}
 
@@ -140,7 +138,7 @@ export function ZodiacWidget({
 				findIngress(dayStart + 24 * HOUR, dayStart + 4 * 24 * HOUR)
 			const nearestText =
 				nearest !== null
-					? ` Ближайший переход, в знак ${getSignAt(nearest).nameGenitive}, был ${formatDateTime(nearest, offset)}.`
+					? ` Ближайший переход в знак ${getSignAt(nearest).nameGenitive}: ${formatDateTime(nearest, offset)}.`
 					: ''
 			return {
 				signs: [sign],
@@ -163,8 +161,11 @@ export function ZodiacWidget({
 		const sign = birthUtc < ingressUtc ? before : after
 		const gap = Math.abs(birthUtc - ingressUtc) / 60_000
 		return {
-			signs: [sign],
-			note: `${ingressText} Вы родились ${birthUtc < ingressUtc ? 'раньше' : 'позже'}, значит, ваш знак ${sign.name}.`,
+			signs: gap < UNCERTAINTY_MINUTES ? [before, after] : [sign],
+			note:
+				gap < UNCERTAINTY_MINUTES
+					? ingressText
+					: `${ingressText} Вы родились ${birthUtc < ingressUtc ? 'раньше' : 'позже'}, значит, ваш знак ${sign.name}.`,
 			warning:
 				gap < UNCERTAINTY_MINUTES
 					? `Между рождением и переходом меньше ${UNCERTAINTY_MINUTES} минут, а погрешность расчёта около четверти часа. Тут поможет только натальная карта с точными эфемеридами и местом рождения.`
@@ -193,7 +194,13 @@ export function ZodiacWidget({
 					</ToolSelect>
 					<ToolSelect
 						value={month}
-						onChange={event => setMonth(Number(event.target.value))}
+						onChange={event => {
+							const nextMonth = Number(event.target.value)
+							setDay(
+								Math.min(safeDay, daysInMonth(nextMonth, year ?? undefined))
+							)
+							setMonth(nextMonth)
+						}}
 						aria-label='Месяц рождения'
 					>
 						{MONTHS.map((name, index) => (
@@ -204,12 +211,18 @@ export function ZodiacWidget({
 					</ToolSelect>
 					<ToolSelect
 						value={year ?? ''}
-						onChange={event =>
-							setYear(event.target.value ? Number(event.target.value) : null)
-						}
+						onChange={event => {
+							const nextYear = event.target.value
+								? Number(event.target.value)
+								: null
+							setDay(
+								Math.min(safeDay, daysInMonth(month, nextYear ?? undefined))
+							)
+							setYear(nextYear)
+						}}
 						aria-label='Год рождения'
 					>
-						<option value=''>год не важен</option>
+						<option value=''>Выберите год</option>
 						{YEARS.map(value => (
 							<option key={value} value={value}>
 								{value}
@@ -250,7 +263,9 @@ export function ZodiacWidget({
 						</ToolSelect>
 					</label>
 					<span className='w-full text-xs text-muted-foreground'>
-						Летнее время 1981–2010 и 2011–2014 годов учтено по правилам России.
+						Время рождения указывайте по местным часам. Летнее время учтено по
+						общим правилам России; исторические изменения поясов отдельных
+						городов могут отличаться.
 					</span>
 				</div>
 			)}
@@ -305,8 +320,7 @@ export function ZodiacWidget({
 						</span>
 					</span>
 					<span className='text-sm text-muted-foreground'>
-						Управитель{' '}
-						<span className='text-foreground'>{mainSign.ruler}</span>
+						Управитель <span className='text-foreground'>{mainSign.ruler}</span>
 					</span>
 				</div>
 			)}

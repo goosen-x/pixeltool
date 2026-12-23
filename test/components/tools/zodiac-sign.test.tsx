@@ -1,0 +1,57 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { ZodiacWidget } from '@/components/tools/ZodiacWidget'
+import { findIngress, localToUtc, russiaUtcOffset } from '@/lib/utils/zodiac'
+
+afterEach(cleanup)
+
+const choose = (label: string, value: string) =>
+	fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+describe('zodiac-sign: ввод даты и пограничные результаты', () => {
+	it('показывает оба возможных знака без года, затем уточняет по времени', () => {
+		render(<ZodiacWidget initialMonth={3} initialDay={20} />)
+		expect(screen.getByText('Рыбы или Овен')).toBeInTheDocument()
+		choose('Год рождения', '2025')
+		expect(screen.getByText('Рыбы или Овен')).toBeInTheDocument()
+		choose('Время рождения', '08:00')
+		expect(screen.getByText('Рыбы', { exact: true })).toBeInTheDocument()
+		choose('Время рождения', '15:00')
+		expect(screen.getByText('Овен', { exact: true })).toBeInTheDocument()
+	})
+
+	it('не выдаёт однозначный знак в пределах погрешности у перехода', () => {
+		render(<ZodiacWidget initialMonth={3} initialDay={20} />)
+		choose('Год рождения', '2025')
+		const offset = russiaUtcOffset(3, 2025, 3, 20)
+		const start = localToUtc(2025, 3, 20, 0, offset)
+		const ingress = findIngress(start, start + 86400000)!
+		const local = new Date(ingress + offset * 3600000)
+		choose(
+			'Время рождения',
+			`${String(local.getUTCHours()).padStart(2, '0')}:${String(local.getUTCMinutes()).padStart(2, '0')}`
+		)
+		expect(screen.getByText('Рыбы или Овен')).toBeInTheDocument()
+		expect(
+			screen.getByText(/Между рождением и переходом меньше 20 минут/)
+		).toBeInTheDocument()
+		expect(screen.queryByText(/значит, ваш знак/)).not.toBeInTheDocument()
+	})
+
+	it('сохраняет видимый день после перехода через короткий месяц', () => {
+		render(<ZodiacWidget initialMonth={1} initialDay={31} />)
+		choose('Месяц рождения', '2')
+		expect(screen.getByLabelText('День рождения')).toHaveValue('29')
+		choose('Месяц рождения', '3')
+		expect(screen.getByLabelText('День рождения')).toHaveValue('29')
+	})
+
+	it('после выбора невисокосного года сохраняет 28 февраля', () => {
+		render(<ZodiacWidget initialMonth={2} initialDay={29} />)
+		choose('Год рождения', '2023')
+		expect(screen.getByLabelText('День рождения')).toHaveValue('28')
+		choose('Год рождения', '2024')
+		expect(screen.getByLabelText('День рождения')).toHaveValue('28')
+		expect(screen.getByText('Рыбы', { exact: true })).toBeInTheDocument()
+	})
+})

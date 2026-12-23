@@ -21,6 +21,14 @@ export default function ZodiacSignPage() {
 			    под который страница была названа, даёт 86 — в тридцать семь раз
 			    меньше головного. Человек искал таблицу и первым экраном получал
 			    форму ввода. */}
+			<div className='mx-auto mb-6 max-w-3xl'>
+				<a
+					href='#birth-date'
+					className='inline-flex min-h-11 cursor-pointer items-center rounded-md border px-4 py-2 font-medium text-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+				>
+					Узнать свой знак по дате рождения
+				</a>
+			</div>
 			<div className='mx-auto max-w-3xl'>
 				{/* H2 под второй по величине запрос «даты знаков зодиака» (938
 				    показов на 10,8 месте, Вебмастер, неделя по 08.12.2026). */}
@@ -29,15 +37,15 @@ export default function ZodiacSignPage() {
 				</h2>
 				<p className='mt-3 text-muted-foreground'>
 					Даты, стихия, качество и управитель каждого знака. Название знака
-					ведёт на его страницу с точными границами и соседями, а ниже можно
-					определить знак по своей дате рождения.
+					ведёт на его страницу. На стыке знаков даты зависят от года и времени
+					рождения. Ниже можно определить знак по своей дате рождения.
 				</p>
 				<div className='mt-6'>
 					<ZodiacTable />
 				</div>
 			</div>
 
-			<div className='mx-auto mt-12 max-w-3xl'>
+			<div id='birth-date' className='mx-auto mt-12 max-w-3xl scroll-mt-28'>
 				<h2 className='text-2xl font-bold tracking-tight'>
 					Определить знак по дате рождения
 				</h2>
