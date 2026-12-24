@@ -1,174 +1,153 @@
-name: Deploy to Production
+name: Deploy
 
+# PR: проверки и пробная сборка образа, без выкладки.
+# Push в dev: то же самое, затем выкладка на preview.pixeltool.pro.
+# Push в main: то же самое, затем выкладка на pixeltool.pro и IndexNow.
+# Откат, превью и настройка сервера: deploy/README.md
 on:
   push:
-    branches: [main]  # dev не деплоит: прод тянет образ latest, он собирается только из main
+    branches: [main, dev]
+  pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# Выкладки одной ветки идут по очереди и не прерываются. В очереди остаётся только последний коммит:
+# ночью роботы Goose Radar пушат в main каждые несколько минут. Проверки старых коммитов PR отменяются
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  IMAGE: ghcr.io/goosen-x/pixeltool
+  DEPLOY_ENV: ${{ (github.ref == 'refs/heads/dev' || github.base_ref == 'dev') && 'preview' || 'production' }}
+  SITE_URL: ${{ (github.ref == 'refs/heads/dev' || github.base_ref == 'dev') && 'https://preview.pixeltool.pro' || 'https://pixeltool.pro' }}
+  TAG: ${{ github.ref == 'refs/heads/dev' && format('preview-{0}', github.sha) || github.sha }}
 
 jobs:
-  build-and-push:
+  check:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Типы
+            run: pnpm exec next typegen && pnpm typecheck
+          - name: Линтер
+            run: pnpm lint
+          - name: Юнит-тесты
+            run: pnpm test run
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          # Как у роботов на Mac mini. На Node 20 тест text-diff падает: Intl.Segmenter съедает всю память
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.run }}
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
+  build:
+    name: Сборка образа
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
-
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7
-
-    - name: Log in to the Container registry
-      uses: docker/login-action@v4
-      with:
-        registry: ${{ env.REGISTRY }}
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
-
-    - name: Extract metadata
-      id: meta
-      uses: docker/metadata-action@v6
-      with:
-        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-        tags: |
-          type=ref,event=branch
-          type=sha,prefix={{branch}}-
-          type=raw,value=latest,enable={{is_default_branch}}
-
-    - name: Build and push Docker image
-      uses: docker/build-push-action@v7
-      with:
-        context: .
-        push: true
-        tags: ${{ steps.meta.outputs.tags }}
-        labels: ${{ steps.meta.outputs.labels }}
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' }}
+          build-args: |
+            DEPLOY_ENV=${{ env.DEPLOY_ENV }}
+            SITE_URL=${{ env.SITE_URL }}
+          tags: |
+            ${{ env.IMAGE }}:${{ env.TAG }}
+            ${{ env.IMAGE }}:${{ env.DEPLOY_ENV == 'preview' && 'preview' || 'latest' }}
 
   deploy:
-    needs: build-and-push
+    name: Выкладка
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
+    needs: [check, build]
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
+    environment:
+      name: ${{ github.ref == 'refs/heads/dev' && 'Preview' || 'Production' }}
+      url: ${{ github.ref == 'refs/heads/dev' && 'https://preview.pixeltool.pro' || 'https://pixeltool.pro' }}
     steps:
-    - name: Deploy to server
-      uses: appleboy/ssh-action@v1.0.0
-      env:
-        REGISTRY: ${{ env.REGISTRY }}
-        IMAGE_NAME: ${{ env.IMAGE_NAME }}
-        DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        NEXT_PUBLIC_YANDEX_METRIKA_ID: ${{ secrets.NEXT_PUBLIC_YANDEX_METRIKA_ID }}
-        SMTP_HOST: ${{ secrets.SMTP_HOST }}
-        SMTP_PORT: ${{ secrets.SMTP_PORT }}
-        SMTP_USER: ${{ secrets.SMTP_USER }}
-        SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-        SMTP_FROM: ${{ secrets.SMTP_FROM }}
-        TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-        TELEGRAM_CHAT_ID: '204887498' # отчёты обратной связи — в личку владельцу, не в группу (04.12.2026); номер чата не секрет
-        TELEGRAM_PROXY_URL: ${{ secrets.TELEGRAM_PROXY_URL }}
-        TELEGRAM_LEADS_BOT_TOKEN: ${{ secrets.TELEGRAM_LEADS_BOT_TOKEN }}
-        TELEGRAM_LEADS_CHAT_ID: ${{ secrets.TELEGRAM_LEADS_CHAT_ID }}
-        KINOPOISK_API_KEY: ${{ secrets.KINOPOISK_API_KEY }}
-      with:
-        host: ${{ secrets.SERVER_HOST }}
-        username: ${{ secrets.SERVER_USER }}
-        key: ${{ secrets.SERVER_SSH_KEY }}
-        port: 22
-        envs: REGISTRY,IMAGE_NAME,DATABASE_URL,NEXT_PUBLIC_YANDEX_METRIKA_ID,SMTP_HOST,SMTP_PORT,SMTP_USER,SMTP_PASSWORD,SMTP_FROM,TELEGRAM_BOT_TOKEN,TELEGRAM_CHAT_ID,TELEGRAM_PROXY_URL,TELEGRAM_LEADS_BOT_TOKEN,TELEGRAM_LEADS_CHAT_ID,KINOPOISK_API_KEY
-        script: |
-          mkdir -p ~/pixeltool
-          cd ~/pixeltool
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-          # .env.production перезаписывается на КАЖДОМ деплое — раньше файл
-          # создавался только "если не существует", поэтому один раз записанные
-          # (сломанные) значения оставались навсегда даже после исправления
-          # секретов. Heredoc-делимитер БЕЗ кавычек (не 'ENVEOF') — только так
-          # bash подставляет ${DATABASE_URL} и остальные переменные вместо того,
-          # чтобы записать их в файл буквально как текст "${DATABASE_URL}".
-          cat > .env.production << ENVEOF
-          # Production environment variables
-          DATABASE_URL=${DATABASE_URL}
-          NEXT_PUBLIC_YANDEX_METRIKA_ID=${NEXT_PUBLIC_YANDEX_METRIKA_ID}
-          SMTP_HOST=${SMTP_HOST}
-          SMTP_PORT=${SMTP_PORT}
-          SMTP_USER=${SMTP_USER}
-          SMTP_PASSWORD=${SMTP_PASSWORD}
-          SMTP_FROM=${SMTP_FROM}
-          TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
-          TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
-          TELEGRAM_PROXY_URL=${TELEGRAM_PROXY_URL}
-          TELEGRAM_LEADS_BOT_TOKEN=${TELEGRAM_LEADS_BOT_TOKEN}
-          TELEGRAM_LEADS_CHAT_ID=${TELEGRAM_LEADS_CHAT_ID}
-          KINOPOISK_API_KEY=${KINOPOISK_API_KEY}
-          NEXT_PUBLIC_SITE_URL=https://pixeltool.pro
-          NODE_ENV=production
-          PORT=3000
-          HOSTNAME=0.0.0.0
-          ENVEOF
+      # Файл пишется заново на каждой выкладке, иначе исправленный секрет до сайта не дойдёт.
+      # У превью свой .env.preview, он лежит на сервере, секреты прода туда не попадают.
+      # TELEGRAM_CHAT_ID: личный чат владельца, отзывы идут туда, а не в группу. Номер не секрет
+      - name: .env.production из секретов
+        if: env.DEPLOY_ENV == 'production'
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          ENV_PRODUCTION: |-
+            DATABASE_URL=${{ secrets.DATABASE_URL }}
+            NEXT_PUBLIC_YANDEX_METRIKA_ID=${{ secrets.NEXT_PUBLIC_YANDEX_METRIKA_ID }}
+            SMTP_HOST=${{ secrets.SMTP_HOST }}
+            SMTP_PORT=${{ secrets.SMTP_PORT }}
+            SMTP_USER=${{ secrets.SMTP_USER }}
+            SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}
+            SMTP_FROM=${{ secrets.SMTP_FROM }}
+            TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}
+            TELEGRAM_CHAT_ID=204887498
+            TELEGRAM_PROXY_URL=${{ secrets.TELEGRAM_PROXY_URL }}
+            TELEGRAM_LEADS_BOT_TOKEN=${{ secrets.TELEGRAM_LEADS_BOT_TOKEN }}
+            TELEGRAM_LEADS_CHAT_ID=${{ secrets.TELEGRAM_LEADS_CHAT_ID }}
+            KINOPOISK_API_KEY=${{ secrets.KINOPOISK_API_KEY }}
+            NEXT_PUBLIC_SITE_URL=https://pixeltool.pro
+            NODE_ENV=production
+            PORT=3000
+            HOSTNAME=0.0.0.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: 22
+          envs: ENV_PRODUCTION
+          script: |
+            mkdir -p ~/pixeltool
+            printf '%s\n' "$ENV_PRODUCTION" > ~/pixeltool/.env.production
 
-          # Сеть с БД (pixeltool-net) создана вручную на сервере — держим
-          # создание идемпотентным здесь на случай пересоздания сервера.
-          docker network create pixeltool-net 2>/dev/null || true
+      - name: Переключение на сервере
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: 22
+          envs: DEPLOY_ENV,IMAGE,TAG
+          script_path: scripts/deploy-container.sh
 
-          # Pull latest image
-          docker pull ${REGISTRY}/${IMAGE_NAME}:latest
+      - name: Проверка сайта снаружи
+        run: node scripts/check-environment.mjs "$SITE_URL" "$DEPLOY_ENV" "$TAG"
 
-          # Хеш-файлы _next/static копим в постоянный кеш на хосте, а не
-          # оставляем только внутри контейнера, который на следующем шаге
-          # снесём — иначе записи Вебвизора Яндекс.Метрики, сделанные до
-          # этого деплоя, теряют CSS/JS сразу же (старый хеш физически
-          # исчезает вместе со старым контейнером, реальные посетители
-          # при этом ничего не замечают, они видели актуальный файл live).
-          # docker cp с /. на конце сливает, а не затирает — коллизий имён
-          # не бывает благодаря хешу в названии файла. nginx отдаёт эту
-          # директорию напрямую (см. /etc/nginx/sites-available/pixeltool.conf
-          # на сервере, location /_next/static/).
-          mkdir -p ~/pixeltool/static-cache/_next/static
-          STATIC_CID=$(docker create ${REGISTRY}/${IMAGE_NAME}:latest)
-          docker cp "$STATIC_CID:/app/.next/static/." ~/pixeltool/static-cache/_next/static/
-          docker rm "$STATIC_CID" > /dev/null
-          find ~/pixeltool/static-cache/_next/static -type f -mtime +90 -delete 2>/dev/null || true
-
-          # Stop existing container
-          docker stop pixeltool || true
-          docker rm pixeltool || true
-
-          # Start new container
-          docker run -d \
-            --name pixeltool \
-            --restart unless-stopped \
-            --network pixeltool-net \
-            --env-file ~/pixeltool/.env.production \
-            -p 3000:3000 \
-            ${REGISTRY}/${IMAGE_NAME}:latest
-          
-          # Check if container is running
-          if docker ps | grep -q pixeltool; then
-            echo "Deployment successful! Container is running."
-            docker logs pixeltool --tail 50
-          else
-            echo "Deployment failed! Container is not running."
-            docker logs pixeltool
-            exit 1
-          fi
-
-    # Отдельный шаг, не внутри SSH-скрипта: IndexNow нужен только исходящий
-    # доступ к pixeltool.pro и api.indexnow.org, серверу для этого заходить
-    # не обязательно. Покрывает Яндекс/Bing — у Google автоматизации для
-    # обычных страниц нет в принципе (см. scripts/indexnow.mjs).
-    - name: Checkout repository
-      uses: actions/checkout@v7
-
-    - name: Notify IndexNow (Яндекс/Bing)
-      # Ключи S3 нужны для общего снапшота переобхода: он хранит, какие URL с
-      # какими датами уже объявлены, и делает отправку дельтой вместо всего
-      # sitemap на каждый push. Без секретов шаг не падает, но шлёт страницы,
-      # изменённые за последнюю неделю, и состояние между запусками не живёт.
-      env:
-        # Регион и бакет не секреты — держим их здесь открытым текстом, чтобы
-        # в настройках репозитория заводить только то, что действительно
-        # секретно: две строки вместо четырёх.
-        S3_REGION: ru-1
-        S3_BUCKET: pixeltool
-        S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
-        S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
-      run: node scripts/indexnow.mjs
+      # Яндекс и Bing узнают о новых страницах, Google IndexNow не читает (scripts/indexnow.mjs).
+      # В S3 лежит список уже отправленного, поэтому уходит только разница, а не весь sitemap
+      - name: IndexNow
+        if: env.DEPLOY_ENV == 'production'
+        env:
+          S3_REGION: ru-1
+          S3_BUCKET: pixeltool
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+        run: node scripts/indexnow.mjs

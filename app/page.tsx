@@ -9,6 +9,8 @@ import { onlineToolsCountLabel, toolsCountLabel } from '@/lib/utils/pluralize'
 import { Metadata } from 'next'
 import { HomePageStructuredData } from '@/components/seo/HomePageStructuredData'
 
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://pixeltool.pro'
+
 interface Props {
 	params: Promise<{ locale: string }>
 }
@@ -34,13 +36,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		title: metadata.title,
 		description: metadata.description,
 		openGraph: {
-			url: 'https://pixeltool.pro',
+			url: BASE_URL,
 			type: 'website',
 			title: metadata.title,
 			description: metadata.description,
 			images: [
 				{
-					url: 'https://pixeltool.pro/opengraph-image',
+					url: `${BASE_URL}/opengraph-image`,
 					width: 1200,
 					height: 630,
 					alt: 'PixelTool: онлайн-инструменты для повседневных и рабочих задач'
@@ -51,10 +53,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 			card: 'summary_large_image',
 			title: metadata.title,
 			description: metadata.description,
-			images: ['https://pixeltool.pro/opengraph-image']
+			images: [`${BASE_URL}/opengraph-image`]
 		},
 		alternates: {
-			canonical: 'https://pixeltool.pro'
+			canonical: BASE_URL
 		}
 	}
 }

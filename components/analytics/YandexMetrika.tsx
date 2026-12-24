@@ -2,13 +2,14 @@
 
 import Script from 'next/script'
 import { YANDEX_METRIKA_ID } from '@/lib/analytics/metrika-id'
+import { IS_PREVIEW } from '@/lib/config/env'
 
 const YandexMetrika = () => {
 	const metrikaId = YANDEX_METRIKA_ID
 	const isDevelopment = process.env.NODE_ENV === 'development'
 
-	// Don't load Yandex Metrika in development mode
-	if (isDevelopment) {
+	// Don't load Yandex Metrika in development mode and on preview
+	if (isDevelopment || IS_PREVIEW) {
 		return null
 	}
 

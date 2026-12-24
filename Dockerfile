@@ -27,6 +27,13 @@ ENV NEXT_PUBLIC_SUPABASE_URL=https://placeholder.supabase.co
 ENV NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder_key
 ENV DATABASE_URL=postgresql://user:pass@localhost/db
 
+# preview: сборка для preview.pixeltool.pro. От этих значений зависят адреса в canonical и sitemap,
+# Метрика и реклама (lib/config/env.ts). Они вшиваются в код при сборке, .env на сервере их не меняет
+ARG DEPLOY_ENV=production
+ARG SITE_URL=https://pixeltool.pro
+ENV NEXT_PUBLIC_DEPLOY_ENV=$DEPLOY_ENV
+ENV NEXT_PUBLIC_SITE_URL=$SITE_URL
+
 # Build the application
 RUN pnpm build
 
@@ -50,5 +57,6 @@ USER nextjs
 EXPOSE 3000
 
 ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
 
 CMD ["node", "server.js"]
