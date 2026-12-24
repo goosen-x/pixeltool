@@ -38,7 +38,7 @@ export function CookieConsent() {
 		// конец body и выигрывает по порядку в DOM. Баннер ложился поверх
 		// шторки поиска на мобильном, закрывая нижнюю треть результатов, и при
 		// этом сам не нажимался — Radix глушит pointer-events на body
-		<div className='animate-fade-in fixed right-0 bottom-0 left-0 z-40 p-4'>
+		<div className='animate-fade-in fixed right-0 bottom-0 left-0 z-40 p-4 pr-[calc(1rem+var(--safe-r))] pb-[calc(1rem+var(--safe-b))] pl-[calc(1rem+var(--safe-l))]'>
 			<div className='mx-auto max-w-2xl'>
 				<div className='relative rounded-xl bg-card/95 backdrop-blur-md border shadow-lg p-4 sm:p-5'>
 					<button

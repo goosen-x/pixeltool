@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -14,6 +14,7 @@ export function ScrollToTop() {
 	// Плашка GooseLabs в футере стоит в том же правом нижнем углу. Если кнопка
 	// её задевает, она поднимается ровно настолько, чтобы не перекрывать.
 	const [lift, setLift] = useState(0)
+	const buttonRef = useRef<HTMLButtonElement>(null)
 
 	useEffect(() => {
 		const update = () => {
@@ -21,11 +22,15 @@ export function ScrollToTop() {
 
 			const vw = document.documentElement.clientWidth
 			const vh = window.innerHeight
+			// Отступы берём у самой кнопки: на iPhone к ним добавлен вырез
+			const css = buttonRef.current && getComputedStyle(buttonRef.current)
+			const edgeX = (css && parseFloat(css.right)) || EDGE
+			const edgeY = (css && parseFloat(css.bottom)) || EDGE
 			const btn = {
-				left: vw - EDGE - SIZE,
-				right: vw - EDGE,
-				top: vh - EDGE - SIZE,
-				bottom: vh - EDGE
+				left: vw - edgeX - SIZE,
+				right: vw - edgeX,
+				top: vh - edgeY - SIZE,
+				bottom: vh - edgeY
 			}
 			let need = 0
 			document.querySelectorAll('[data-gooselabs-credit]').forEach(el => {
@@ -57,9 +62,10 @@ export function ScrollToTop() {
 
 	return (
 		<button
+			ref={buttonRef}
 			onClick={scrollToTop}
 			className={cn(
-				'fixed bottom-4 right-4 z-50 cursor-pointer p-3 rounded-full bg-primary text-primary-foreground shadow-lg transition-[opacity,transform,scale] duration-300 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2',
+				'fixed right-[calc(1rem+var(--safe-r))] bottom-[calc(1rem+var(--safe-b))] z-50 cursor-pointer p-3 rounded-full bg-primary text-primary-foreground shadow-lg transition-[opacity,transform,scale] duration-300 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2',
 				!isVisible && 'pointer-events-none'
 			)}
 			style={{

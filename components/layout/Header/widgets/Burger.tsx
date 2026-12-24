@@ -110,7 +110,7 @@ export const Burger = () => {
 				{/* Выберите сторону и ширину по желанию */}
 				<SheetContent
 					side='right'
-					className={cn('z-[100] max-w-full h-full flex flex-col px-2 pt-2')}
+					className={cn('z-[100] max-w-full h-full flex flex-col pt-2 pr-[calc(0.5rem+var(--safe-r))] pb-[calc(1.5rem+var(--safe-b))] pl-2')}
 				>
 					{/* Заголовок скрыт визуально, но остаётся у Radix Dialog как
 					    доступное имя шторки для скринридера */}

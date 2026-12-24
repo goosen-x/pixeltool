@@ -12,6 +12,30 @@ body {
 	overscroll-behavior: none;
 }
 
+/* Вырез и системная полоска iPhone. viewport-fit=cover растягивает страницу
+   под них, поэтому отступы возвращаем сами. Там, где выреза нет, env() равен
+   нулю и раскладка не меняется. !important: Radix на время открытого окна
+   ставит body свой padding, без него страница прыгала бы под вырез. */
+:root {
+	--safe-l: env(safe-area-inset-left, 0px);
+	--safe-r: env(safe-area-inset-right, 0px);
+	--safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+body {
+	padding-left: var(--safe-l) !important;
+	padding-right: var(--safe-r) !important;
+}
+
+/* Шапка и футер: фон до краёв экрана, содержимое внутри безопасной зоны */
+.safe-bleed {
+	width: calc(100% + var(--safe-l) + var(--safe-r));
+	margin-left: calc(-1 * var(--safe-l));
+	margin-right: calc(-1 * var(--safe-r));
+	padding-left: var(--safe-l);
+	padding-right: var(--safe-r);
+}
+
 /* Предохранитель на случай, если у конкретной картинки классы размера не
    применились или стили вообще не догрузились (найдено 27.08.2026: аватар
    автора на странице статьи рендерился в свой настоящий пиксельный размер,
