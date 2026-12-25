@@ -9,8 +9,9 @@ import {
 	CarouselNext,
 	CarouselPrevious
 } from '@/components/ui/carousel'
+import { RecentToolsShell } from './RecentToolsShell'
 
-/** Сама секция «Ваши инструменты». Грузится отдельно: см. RecentToolsSection. */
+/** Карточки секции «Ваши инструменты». Грузятся отдельно: см. RecentToolsSection. */
 export function RecentToolsCarousel({ ids }: { ids: string[] }) {
 	const items = ids
 		.map(id => publicWidgets.find(widget => widget.id === id))
@@ -19,42 +20,31 @@ export function RecentToolsCarousel({ ids }: { ids: string[] }) {
 	if (items.length === 0) return null
 
 	return (
-		<section className='relative px-4 py-12 sm:px-6 sm:py-16 lg:px-8'>
-			<div className='mx-auto max-w-7xl'>
-				<div className='mb-8 sm:mb-10'>
-					<h2 className='mb-2 font-heading text-2xl font-bold sm:text-3xl'>
-						Ваши инструменты
-					</h2>
-					<p className='text-sm text-muted-foreground sm:text-base'>
-						Избранное и то, чем вы недавно пользовались
-					</p>
-				</div>
+		<RecentToolsShell>
+			{/* На мобильном сжатый grid-cols-2 давил карточки настолько, что
+			    текст описания и кнопка обрезались — карусель с
+			    полутора-карточками в кадре решает то же место шире, без
+			    сжатия контента, и намекает свайпом, что элементов больше. */}
+			<div className='relative sm:px-8 lg:px-0'>
+				<Carousel opts={{ align: 'start' }} className='w-full'>
+					<CarouselContent className='-ml-4'>
+						{items.map(widget => (
+							<CarouselItem
+								key={widget.id}
+								className='basis-[85%] pl-4 sm:basis-1/2 lg:basis-1/4'
+							>
+								<ToolCard widget={widget} className='h-full' />
+							</CarouselItem>
+						))}
+					</CarouselContent>
+					<CarouselPrevious className='hidden sm:flex -left-4 lg:-left-12' />
+					<CarouselNext className='hidden sm:flex -right-4 lg:-right-12' />
+				</Carousel>
 
-				{/* На мобильном сжатый grid-cols-2 давил карточки настолько, что
-				    текст описания и кнопка обрезались — карусель с
-				    полутора-карточками в кадре решает то же место шире, без
-				    сжатия контента, и намекает свайпом, что элементов больше. */}
-				<div className='relative sm:px-8 lg:px-0'>
-					<Carousel opts={{ align: 'start' }} className='w-full'>
-						<CarouselContent className='-ml-4'>
-							{items.map(widget => (
-								<CarouselItem
-									key={widget.id}
-									className='basis-[85%] pl-4 sm:basis-1/2 lg:basis-1/4'
-								>
-									<ToolCard widget={widget} className='h-full' />
-								</CarouselItem>
-							))}
-						</CarouselContent>
-						<CarouselPrevious className='hidden sm:flex -left-4 lg:-left-12' />
-						<CarouselNext className='hidden sm:flex -right-4 lg:-right-12' />
-					</Carousel>
-
-					<p className='mt-4 text-center text-xs text-muted-foreground sm:hidden'>
-						Листайте вбок, там есть ещё
-					</p>
-				</div>
+				<p className='mt-4 text-center text-xs text-muted-foreground sm:hidden'>
+					Листайте вбок, там есть ещё
+				</p>
 			</div>
-		</section>
+		</RecentToolsShell>
 	)
 }

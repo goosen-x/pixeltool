@@ -25,7 +25,9 @@ export function ToolHistoryMenu({ idle }: { idle: boolean }) {
 	// шторка снизу занимает всю ширину и не имеет этой проблемы.
 	const isDesktop = useMediaQuery('(min-width: 1024px)')
 
-	const Panel = useLazyComponent(loadPanel, idle, requested)
+	const Panel = useLazyComponent(loadPanel, idle, requested, () =>
+		setRequested(false)
+	)
 
 	if (!Panel) {
 		return (

@@ -21,7 +21,12 @@ const loadSearch = () =>
 const Header = () => {
 	const [isSearchOpen, setIsSearchOpen] = useState(false)
 	const idle = usePageIdle()
-	const GlobalWidgetSearch = useLazyComponent(loadSearch, idle, isSearchOpen)
+	const GlobalWidgetSearch = useLazyComponent(
+		loadSearch,
+		idle,
+		isSearchOpen,
+		() => setIsSearchOpen(false)
+	)
 
 	// ⌘K слушаем в шапке: пока чанк поиска не приехал, больше некому
 	useEffect(() => {

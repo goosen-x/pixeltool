@@ -3,13 +3,14 @@
 import { useState, useEffect } from 'react'
 import { Cookie, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { readStorage, writeStorage } from '@/lib/utils/safe-storage'
 
 export function CookieConsent() {
 	const [isVisible, setIsVisible] = useState(false)
 
 	useEffect(() => {
 		// Check if user has already accepted cookies
-		const hasAcceptedCookies = localStorage.getItem('cookieConsent')
+		const hasAcceptedCookies = readStorage('local', 'cookieConsent')
 		if (!hasAcceptedCookies) {
 			// Show after a small delay for better UX
 			const timer = setTimeout(() => setIsVisible(true), 1000)
@@ -18,12 +19,12 @@ export function CookieConsent() {
 	}, [])
 
 	const handleAccept = () => {
-		localStorage.setItem('cookieConsent', 'accepted')
+		writeStorage('local', 'cookieConsent', 'accepted')
 		setIsVisible(false)
 	}
 
 	const handleDecline = () => {
-		localStorage.setItem('cookieConsent', 'declined')
+		writeStorage('local', 'cookieConsent', 'declined')
 		setIsVisible(false)
 	}
 

@@ -258,6 +258,8 @@ export function HairlineFigure({
 			)
 			handle.current = h
 			h.update(latest.current.dims, latest.current.focusKey)
+		}, () => {
+			// Чертёж не приехал (обрыв связи) — калькулятор считает и без него
 		})
 		return () => {
 			cancelled = true

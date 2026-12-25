@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { YandexGoals } from '@/lib/analytics/yandex-goals'
+import { readStorage, writeStorage } from '@/lib/utils/safe-storage'
 
 export function GlobalGoalsTracker() {
 	const pathname = usePathname()
@@ -178,9 +179,9 @@ export function GlobalGoalsTracker() {
 
 		const toolName = toolMatch[1]
 		const sessionKey = `tool_usage_${toolName}`
-		const currentCount = parseInt(sessionStorage.getItem(sessionKey) || '0') + 1
+		const currentCount = parseInt(readStorage('session', sessionKey) || '0') + 1
 
-		sessionStorage.setItem(sessionKey, currentCount.toString())
+		writeStorage('session', sessionKey, currentCount.toString())
 
 		if (currentCount >= 3) {
 			YandexGoals.toolRepeatedUse(toolName, currentCount)
