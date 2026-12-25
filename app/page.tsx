@@ -1,5 +1,6 @@
 import { SectionWidgetsCarousel } from '@/components/homepage/SectionWidgetsCarousel'
 import { HeroSection } from '@/components/homepage/HeroSection'
+import { NewToolsSection } from '@/components/homepage/NewToolsSection'
 import { WhyChooseSection } from '@/components/homepage/WhyChooseSection'
 import { RecentToolsSection } from '@/components/homepage/RecentToolsSection'
 import { ArticlesSection } from '@/components/homepage/ArticlesSection'
@@ -77,6 +78,8 @@ export default async function HomePage({ params }: Props) {
 
 				{/* Widgets Carousel Section */}
 				<SectionWidgetsCarousel />
+
+				<NewToolsSection />
 
 				<WhyChooseSection />
 

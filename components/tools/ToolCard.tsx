@@ -63,7 +63,7 @@ export function ToolCard({
 				<span className='block pr-14 text-balance text-lg font-bold tracking-tight text-foreground'>
 					{searchQuery ? highlightText(title, searchQuery) : title}
 				</span>
-				<p className='mt-2 line-clamp-2 flex-1 text-sm leading-relaxed text-muted-foreground'>
+				<p className='mt-2 mb-auto line-clamp-2 text-sm leading-relaxed text-muted-foreground'>
 					{searchQuery ? highlightText(description, searchQuery) : description}
 				</p>
 				{/* Контейнер зарезервирован всегда (min-h под реальную высоту строки
