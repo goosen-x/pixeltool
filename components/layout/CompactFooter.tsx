@@ -21,7 +21,9 @@ export function CompactFooter() {
 		<footer className='mt-16 border-t pt-6 pb-4'>
 			<div className='flex flex-col items-center justify-between gap-3 text-sm text-muted-foreground sm:flex-row'>
 				<div className='flex flex-col items-center gap-3 sm:items-start'>
-					<span>© {year} PixelTool</span>
+					{/* После Нового года сборка ещё помнит прошлый: расхождение с браузером
+					    безобидно, а без пометки React рисовал бы страницу заново */}
+					<span suppressHydrationWarning>© {year} PixelTool</span>
 					{/* От lg плашка живёт в правом сайдбаре (ProjectsRightSidebar). */}
 					<div className='lg:hidden'>
 						<GooseLabsCredit placement='tool_footer' />

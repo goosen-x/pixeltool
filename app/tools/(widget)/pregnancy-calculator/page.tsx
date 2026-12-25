@@ -9,6 +9,7 @@ import {
 	toolToggleOption,
 	toolToggleTrack
 } from '@/lib/ui/tool-pill'
+import { useToday } from '@/lib/hooks/useToday'
 import {
 	calculatePregnancy,
 	lastPeriodFromConception,
@@ -31,12 +32,6 @@ const METHODS: [Method, string][] = [
 
 const stepButton =
 	'flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border bg-background text-lg text-foreground transition-colors hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40'
-
-function todayIso(): string {
-	const now = new Date()
-	const offset = now.getTimezoneOffset() * 60000
-	return new Date(now.getTime() - offset).toISOString().slice(0, 10)
-}
 
 function parseIso(value: string): Date | null {
 	if (!value) return null
@@ -63,6 +58,7 @@ function formatShortDate(date: Date): string {
 
 export default function PregnancyCalculatorPage() {
 	const widget = getWidgetById('pregnancy-calculator')!
+	const today = useToday()
 
 	const [lastPeriod, setLastPeriod] = useState('')
 	const [conception, setConception] = useState('')
@@ -76,27 +72,27 @@ export default function PregnancyCalculatorPage() {
 		)
 
 	const result = useMemo(() => {
-		const today = parseIso(todayIso())!
+		const now = parseIso(today)!
 		if (method === 'conception') {
 			const date = parseIso(conception)
 			if (!date) return null
 			return calculatePregnancy(
 				lastPeriodFromConception(date),
-				today,
+				now,
 				REFERENCE_CYCLE_DAYS,
 				multiple
 			)
 		}
 		const start = parseIso(lastPeriod)
 		if (!start) return null
-		return calculatePregnancy(start, today, cycle, multiple)
-	}, [method, lastPeriod, conception, cycle, multiple])
+		return calculatePregnancy(start, now, cycle, multiple)
+	}, [method, lastPeriod, conception, cycle, multiple, today])
 
 	const dateLabel =
 		method === 'period' ? 'Первый день последней менструации' : 'Дата зачатия'
 
 	const selectedDate = method === 'period' ? lastPeriod : conception
-	const futureDate = selectedDate > todayIso()
+	const futureDate = selectedDate > today
 	const outOfRange = result !== null && result.trimester === null
 	const dateError = futureDate
 		? 'Дата не может быть позже сегодняшней. Проверьте день, месяц и год.'
@@ -153,7 +149,7 @@ export default function PregnancyCalculatorPage() {
 							type='date'
 							key={method}
 							value={method === 'period' ? lastPeriod : conception}
-							max={todayIso()}
+							max={today}
 							onChange={event =>
 								(method === 'period' ? setLastPeriod : setConception)(
 									event.target.value
@@ -239,7 +235,7 @@ export default function PregnancyCalculatorPage() {
 							aria-atomic='true'
 						>
 							<p className='mb-3 text-sm text-muted-foreground'>
-								Расчёт на {formatDate(parseIso(todayIso())!)}
+								Расчёт на {formatDate(parseIso(today)!)}
 							</p>
 							<div className='mb-6'>
 								<span className='block font-mono text-3xl font-semibold text-foreground'>

@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { DatePicker } from '@/components/ui/date-picker'
 import { toolBar, toolFooterBar } from '@/lib/ui/tool-pill'
+import { useToday } from '@/lib/hooks/useToday'
 import {
 	birthdayNumber,
 	digitSum,
@@ -44,7 +45,7 @@ export default function NumerologyCalculatorPage() {
 
 	const [birthDate, setBirthDate] = useState('1990-04-15')
 
-	const currentYear = useMemo(() => new Date().getFullYear(), [])
+	const currentYear = Number(useToday().slice(0, 4))
 
 	const result = useMemo(() => {
 		const parsed = parseIso(birthDate)
