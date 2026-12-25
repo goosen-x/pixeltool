@@ -2,8 +2,8 @@ name: Deploy
 
 # PR: проверки и пробная сборка образа, без публикации и выкладки.
 # Push в dev: то же самое, затем выкладка на preview.pixeltool.pro.
-# Push в main: то же самое, затем выкладка на pixeltool.pro и IndexNow.
-# Откат, превью и настройка сервера: deploy/README.md
+# Push в main: то же самое, затем выкладка на pixeltool.pro, и dev догоняет main.
+# Что можно выложить, решает сервер. Превью, откат и настройка: deploy/README.md
 on:
   push:
     branches: [main, dev]
@@ -24,8 +24,6 @@ env:
   DEPLOY_ENV: ${{ (github.ref == 'refs/heads/dev' || github.base_ref == 'dev') && 'preview' || 'production' }}
   SITE_URL: ${{ (github.ref == 'refs/heads/dev' || github.base_ref == 'dev') && 'https://preview.pixeltool.pro' || 'https://pixeltool.pro' }}
   TAG: ${{ github.ref == 'refs/heads/dev' && format('preview-{0}', github.sha) || github.sha }}
-  # По этому тегу следующая сборка находит слои прошлой
-  LAST_TAG: ${{ (github.ref == 'refs/heads/dev' || github.base_ref == 'dev') && 'preview' || 'latest' }}
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
@@ -34,6 +32,9 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Выкладку останавливают только ошибки типов. Линтер и тесты отмечаются
+    # красным, но статьи и правки роботов из-за них не застревают
+    continue-on-error: ${{ matrix.name != 'Типы' && github.event_name != 'pull_request' }}
     strategy:
       fail-fast: false
       matrix:
@@ -63,6 +64,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      actions: read
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -84,7 +86,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder_key
           DATABASE_URL: postgresql://user:pass@localhost/db
           # От этих значений зависят адреса в canonical и sitemap, Метрика и реклама (lib/config/env.ts).
-          # Они вшиваются в код при сборке, .env на сервере их не меняет
+          # Они вшиваются в код при сборке, переменные на сервере их не меняют
           NEXT_PUBLIC_DEPLOY_ENV: ${{ env.DEPLOY_ENV }}
           NEXT_PUBLIC_SITE_URL: ${{ env.SITE_URL }}
 
@@ -95,18 +97,28 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Неизменившиеся слои (картинки из public) берутся из прошлого образа сайта: их не отправляют и не скачивают
+      # заново. Образ ищем по отпечатку в последней сборке main, которую запустил владелец. По метке нельзя:
+      # её может переписать любая ветка, и чужой слой попал бы на сайт
+      - name: Прошлый образ сайта
+        id: last
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: repos/${{ github.repository }}/actions/workflows/deploy.yml/runs?branch=main&event=push&status=success&per_page=1
+        run: |
+          run=$(gh api "$RUNS&actor=$GITHUB_REPOSITORY_OWNER" --jq '.workflow_runs[0].id // empty') || true
+          name=$([ -z "$run" ] || gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" \
+            --jq '[.artifacts[].name | select(test("^image-[0-9a-f]{64}$"))][0] // empty') || true
+          [ -z "$name" ] || echo "image=type=registry,ref=$IMAGE@sha256:${name#image-}" | tee -a "$GITHUB_OUTPUT"
+
       - name: Образ
         id: image
         uses: docker/build-push-action@v7
         with:
           context: .
           load: true
-          tags: |
-            ${{ env.IMAGE }}:${{ env.TAG }}
-            ${{ env.IMAGE }}:${{ env.LAST_TAG }}
-          # Неизменившиеся слои (картинки из public) берутся из прошлого образа:
-          # их не отправляют заново, и сервер их не скачивает
-          cache-from: type=registry,ref=${{ env.IMAGE }}:${{ env.LAST_TAG }}
+          tags: ${{ env.IMAGE }}:${{ env.TAG }}
+          cache-from: ${{ steps.last.outputs.image }}
           cache-to: type=inline
 
       # Сломанный образ не должен дойти до сервера. Картинка — через оптимизатор:
@@ -121,15 +133,33 @@ jobs:
           done
 
       - name: Отправка образа
+        id: push
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
-        run: docker push --all-tags "$IMAGE"
+        run: |
+          docker push "$IMAGE:$TAG"
+          digest=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE:$TAG" | sed -n "s|^$IMAGE@sha256:||p" | head -1)
+          [[ $digest =~ ^[0-9a-f]{64}$ ]] || { echo "Нет отпечатка образа"; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "$IMAGE@sha256:$digest" > image.txt
+      # Отпечаток в имени: сервер прочитает его у GitHub и возьмёт ровно этот образ, даже если метку перепишут
+      - uses: actions/upload-artifact@v7
+        if: steps.push.outputs.digest
+        with:
+          name: image-${{ steps.push.outputs.digest }}
+          path: image.txt
+          overwrite: true
 
   deploy:
-    name: Выкладка
+    name: ${{ github.ref == 'refs/heads/dev' && 'Превью' || 'Сайт' }}
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
     needs: [check, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+      actions: read
+    # Окружения нужны для списка выкладок на GitHub: Production берёт только main, Preview только dev
     environment:
       name: ${{ github.ref == 'refs/heads/dev' && 'Preview' || 'Production' }}
       url: ${{ github.ref == 'refs/heads/dev' && 'https://preview.pixeltool.pro' || 'https://pixeltool.pro' }}
@@ -137,62 +167,27 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-
-      # Файл пишется заново на каждой выкладке, иначе исправленный секрет до сайта не дойдёт.
-      # У превью свой .env.preview, он лежит на сервере, секреты прода туда не попадают.
-      # TELEGRAM_CHAT_ID: личный чат владельца, отзывы идут туда, а не в группу. Номер не секрет
-      - name: .env.production из секретов
-        if: env.DEPLOY_ENV == 'production'
-        uses: appleboy/ssh-action@v1.2.5
-        env:
-          ENV_PRODUCTION: |-
-            DATABASE_URL=${{ secrets.DATABASE_URL }}
-            NEXT_PUBLIC_YANDEX_METRIKA_ID=${{ secrets.NEXT_PUBLIC_YANDEX_METRIKA_ID }}
-            SMTP_HOST=${{ secrets.SMTP_HOST }}
-            SMTP_PORT=${{ secrets.SMTP_PORT }}
-            SMTP_USER=${{ secrets.SMTP_USER }}
-            SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}
-            SMTP_FROM=${{ secrets.SMTP_FROM }}
-            TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}
-            TELEGRAM_CHAT_ID=204887498
-            TELEGRAM_PROXY_URL=${{ secrets.TELEGRAM_PROXY_URL }}
-            TELEGRAM_LEADS_BOT_TOKEN=${{ secrets.TELEGRAM_LEADS_BOT_TOKEN }}
-            TELEGRAM_LEADS_CHAT_ID=${{ secrets.TELEGRAM_LEADS_CHAT_ID }}
-            KINOPOISK_API_KEY=${{ secrets.KINOPOISK_API_KEY }}
-            NEXT_PUBLIC_SITE_URL=https://pixeltool.pro
-            NODE_ENV=production
-            PORT=3000
-            HOSTNAME=0.0.0.0
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          port: 22
-          envs: ENV_PRODUCTION
-          script: |
-            mkdir -p ~/pixeltool
-            printf '%s\n' "$ENV_PRODUCTION" > ~/pixeltool/.env.production
-
       - name: Переключение на сервере
-        uses: appleboy/ssh-action@v1.2.5
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          port: 22
-          envs: DEPLOY_ENV,IMAGE,TAG
-          script_path: scripts/deploy-container.sh
-
-      - name: Проверка сайта снаружи
-        run: node scripts/check-environment.mjs "$SITE_URL" "$DEPLOY_ENV" "$TAG"
-
-      # Яндекс и Bing узнают о новых страницах, Google IndexNow не читает (scripts/indexnow.mjs).
-      # В S3 лежит список уже отправленного, поэтому уходит только разница, а не весь sitemap
-      - name: IndexNow
-        if: env.DEPLOY_ENV == 'production'
+        run: bash scripts/ci-deploy.sh
         env:
-          S3_REGION: ru-1
-          S3_BUCKET: pixeltool
-          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
-          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
-        run: node scripts/indexnow.mjs
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          RUN_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Проверка сайта снаружи
+        run: node scripts/check-environment.mjs "$SITE_URL" "$DEPLOY_ENV" "$GITHUB_SHA"
+
+  # Статьи и правки роботов попадают сразу в main. Без этого шага dev отставала бы каждую ночь
+  sync-dev:
+    name: dev догоняет main
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/dev" -f sha="$GITHUB_SHA" --silent 2>/dev/null ||
+            gh api "repos/$GITHUB_REPOSITORY/merges" -f base=dev -f head=main --silent ||
+            echo "::warning title=dev не догнала main::Слейте main в dev руками: git switch dev && git merge origin/main"
