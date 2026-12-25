@@ -5,6 +5,7 @@ import {
 	parseSwimTime,
 	formatSwimTime
 } from '@/lib/utils/world-aquatics-points'
+import { BASE_TIMES } from '@/lib/constants/world-aquatics-points'
 
 describe('calculatePoints', () => {
 	it('время равно базовому — ровно 1000 очков', () => {
@@ -29,6 +30,14 @@ describe('calculatePoints', () => {
 	it('нулевое или отрицательное время — 0 очков (некорректный ввод)', () => {
 		expect(calculatePoints(100, 0)).toBe(0)
 		expect(calculatePoints(100, -5)).toBe(0)
+	})
+})
+
+describe('таблица SCM 2026/27', () => {
+	it('женщины, 400 м вольным стилем за 4:30,00 в бассейне 25 м дают 620 очков', () => {
+		expect(calculatePoints(BASE_TIMES.SCM.female.freestyle![400]!, 270)).toBe(
+			620
+		)
 	})
 })
 

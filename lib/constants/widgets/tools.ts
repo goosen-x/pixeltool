@@ -1499,9 +1499,9 @@ export const toolWidgets: Widget[] = [
 		translationKey: 'worldAquaticsPointsCalculator',
 		path: 'world-aquatics-points-calculator',
 		gradient: 'from-sky-500 to-blue-600',
-		title: 'Калькулятор очков World Aquatics',
+		title: 'Калькулятор очков ФИНА (World Aquatics)',
 		description:
-			'Переведите время в плавании в очки World Aquatics (FINA) и обратно по официальным таблицам базовых времён.',
+			'Переведите время в плавании в очки ФИНА (сейчас World Aquatics) и обратно по официальным таблицам базовых времён.',
 		useCase:
 			'Узнать, сколько очков World Aquatics стоит результат в плавании, или какое время нужно показать для заданного числа очков',
 		recommendedTools: ['ab-test-calculator', 'percent-calculator'],
@@ -1515,10 +1515,10 @@ export const toolWidgets: Widget[] = [
 			'lcm',
 			'scm'
 		],
-		metaTitle: 'Калькулятор очков World Aquatics - время в плавании',
-		updatedAt: '2026-08-20',
+		metaTitle: 'Калькулятор очков ФИНА по плаванию 2026/27 (World Aquatics)',
+		updatedAt: '2026-12-25',
 		metaDescription:
-			'Калькулятор очков World Aquatics (бывш. FINA): переведите время в плавании в очки по официальным базовым временам, или узнайте время для заданных очков.'
+			'Калькулятор очков ФИНА (World Aquatics): переведите время в плавании в очки по официальным таблицам 2026/27 или узнайте время для нужных очков.'
 	},
 	{
 		id: 'photo-color-picker',
