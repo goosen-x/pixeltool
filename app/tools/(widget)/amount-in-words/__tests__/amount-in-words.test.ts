@@ -1,9 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { amountToWords, parseAmount, type FormatOptions } from '../amount-in-words'
+import {
+	amountToWords,
+	parseAmount,
+	type FormatOptions
+} from '../amount-in-words'
 
 const RUB = {
 	major: ['рубль', 'рубля', 'рублей'] as [string, string, string],
-	minor: ['копейка', 'копейки', 'копеек'] as [string, string, string]
+	minor: ['копейка', 'копейки', 'копеек'] as [string, string, string],
+	minorFeminine: true
 }
 
 const rub: FormatOptions = {
@@ -110,7 +115,10 @@ describe('просто число', () => {
 		['21.5', 'Двадцать одна целая пять десятых'],
 		['2.05', 'Две целых пять сотых'],
 		['0,001', 'Ноль целых одна тысячная'],
-		['3.14159', 'Три целых четырнадцать тысяч сто пятьдесят девять стотысячных'],
+		[
+			'3.14159',
+			'Три целых четырнадцать тысяч сто пятьдесят девять стотысячных'
+		],
 		['12.50', 'Двенадцать целых пять десятых'],
 		['1000', 'Одна тысяча'],
 		['-2,5', 'Минус две целых пять десятых']
@@ -126,5 +134,49 @@ describe('просто число', () => {
 
 	it('больше шести знаков после запятой — понятная ошибка', () => {
 		expect(amountToWords('0.1234567', plain).ok).toBe(false)
+	})
+})
+
+describe('проверочные примеры и границы округления', () => {
+	it('1234,56 совпадает с примером ПРОПИСЬРУБ из справочника АЙТИДА', () => {
+		expect(text('1234,56', rub)).toBe(
+			'Одна тысяча двести тридцать четыре рубля 56 копеек'
+		)
+	})
+
+	it.each(['доллар', 'евро'])('центы мужского рода для валюты %s', unit => {
+		const options: FormatOptions = {
+			...rub,
+			kopecksAsDigits: false,
+			currency: {
+				major:
+					unit === 'евро'
+						? ['евро', 'евро', 'евро']
+						: ['доллар', 'доллара', 'долларов'],
+				minor: ['цент', 'цента', 'центов'],
+				minorFeminine: false
+			}
+		}
+		expect(text('2,21', options)).toBe(
+			`Два ${unit === 'евро' ? 'евро' : 'доллара'} двадцать один цент`
+		)
+		expect(text('0,02', options)).toBe(
+			`Ноль ${unit === 'евро' ? 'евро' : 'долларов'} два цента`
+		)
+	})
+
+	it('1,2 читается как одна целая две десятых', () => {
+		expect(text('1,2', plain)).toBe('Одна целая две десятых')
+	})
+
+	it('перенос в неподдерживаемый разряд даёт ошибку', () => {
+		expect(amountToWords('999999999999999,995', rub).ok).toBe(false)
+		expect(amountToWords('-999999999999999,999', rub).ok).toBe(false)
+		expect(amountToWords('999999999999999,994', rub).ok).toBe(true)
+	})
+
+	it('примечание об округлении сохраняет знак', () => {
+		const result = amountToWords('-99,995', rub)
+		expect(result.ok && result.note).toBe('Округлено до копеек: −100,00')
 	})
 })
