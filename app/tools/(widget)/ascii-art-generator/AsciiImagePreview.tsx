@@ -3,6 +3,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { toolPill } from '@/lib/ui/tool-pill'
 
+/**
+ * В моноширинном шрифте сайта нет знаков ░▒▓█: браузер берёт их из другого
+ * шрифта, они шире пробела, и рисунок перекашивается. В системных шрифтах
+ * ширина у них одна.
+ */
+export const ASCII_FONT =
+	'Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace'
+
+/** «Крупнее» должно быть крупнее «Целиком» и на широком экране. */
+const ZOOM_FONT_SIZE = 14
+
 export function AsciiImagePreview({
 	ascii,
 	color,
@@ -78,11 +89,12 @@ export function AsciiImagePreview({
 				ref={previewRef}
 				aria-label='ASCII-рисунок'
 				tabIndex={0}
-				className='overflow-auto whitespace-pre rounded-lg p-3 font-mono'
+				className='overflow-auto whitespace-pre rounded-lg p-3'
 				style={{
 					color,
 					backgroundColor: background,
-					fontSize: fit ? fontSize : 10,
+					fontFamily: ASCII_FONT,
+					fontSize: fit ? fontSize : ZOOM_FONT_SIZE,
 					lineHeight: 1.2,
 					fontVariantLigatures: 'none'
 				}}

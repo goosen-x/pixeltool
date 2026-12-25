@@ -318,7 +318,7 @@ export default function LatinCyrillicCheckerPage() {
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
 						{unfixable > 0
-							? `${unfixable} ${pluralizeRu(unfixable, ['букву', 'буквы', 'букв'])} оставили без замены. В автопоиске причина может быть в неоднозначном алфавите слова; в явном режиме у буквы нет двойника`
+							? `${unfixable} ${pluralizeRu(unfixable, ['букву', 'буквы', 'букв'])} автоматически не заменить: ${mode === 'auto' ? 'нет похожей буквы в другом алфавите или неясно, каким алфавитом набрано слово' : 'похожей буквы в другом алфавите нет'}`
 							: 'Проверка обновляется при вводе. Замена меняет текст в поле сверху; её можно отменить.'}
 					</span>
 				</div>

@@ -12,6 +12,7 @@ vi.mock('@/app/tools/(widget)/regex-tester/RegexGuide', () => ({
 
 afterEach(() => {
 	cleanup()
+	vi.useRealTimers()
 	vi.unstubAllGlobals()
 })
 
@@ -23,7 +24,8 @@ function setPattern(value: string) {
 }
 
 describe('интерфейс regex-тестера', () => {
-	it('убирает прежний результат на время поиска и останавливает воркер при сбросе', () => {
+	it('убирает прежний результат, если поиск затянулся, и останавливает воркер при сбросе', () => {
+		vi.useFakeTimers()
 		const workers: MockWorker[] = []
 		class MockWorker {
 			onmessage:
@@ -51,6 +53,9 @@ describe('интерфейс regex-тестера', () => {
 		)
 		expect(screen.getByTitle('Пустое совпадение')).toBeInTheDocument()
 		setPattern('x')
+		// Первые 200 мс держим прежний результат, чтобы он не мигал при вводе.
+		expect(screen.queryByText('Ищем совпадения…')).not.toBeInTheDocument()
+		act(() => vi.advanceTimersByTime(200))
 		expect(screen.getByText('Ищем совпадения…')).toBeInTheDocument()
 		expect(screen.queryByTitle('Пустое совпадение')).not.toBeInTheDocument()
 		fireEvent.click(screen.getByRole('button', { name: 'Сбросить' }))
@@ -95,5 +100,14 @@ describe('интерфейс regex-тестера', () => {
 		expect(
 			screen.getByLabelText('Регулярное выражение, без слэшей по краям')
 		).toHaveValue('foo')
+	})
+
+	it('не принимает путь за выражение с флагами', () => {
+		render(<RegexTesterPage />)
+		fireEvent.paste(
+			screen.getByLabelText('Регулярное выражение, без слэшей по краям'),
+			{ clipboardData: { getData: () => '/usr/local/bin' } }
+		)
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 	})
 })

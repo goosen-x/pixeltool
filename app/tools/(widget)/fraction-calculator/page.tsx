@@ -54,7 +54,7 @@ function FractionInput({
 	onChange: (value: FractionFields) => void
 }) {
 	const fieldClass =
-		'w-16 bg-transparent text-center font-mono text-2xl text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md'
+		'w-16 bg-transparent text-center font-mono text-2xl text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md'
 
 	return (
 		<div className='flex flex-col items-center gap-2'>

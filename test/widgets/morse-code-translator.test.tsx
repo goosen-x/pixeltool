@@ -69,6 +69,11 @@ describe('переводчик Морзе', () => {
 		expect(screen.getByRole('status')).toHaveTextContent(
 			'Не распознаны группы: --------'
 		)
+		// Слитный сигнал вроде «...---...» в таблице не найти, но послушать можно.
+		expect(screen.getByRole('button', { name: 'Прослушать' })).toBeEnabled()
+		fireEvent.change(screen.getByLabelText('Код Морзе'), {
+			target: { value: 'Привет.' }
+		})
 		expect(screen.getByRole('button', { name: 'Прослушать' })).toBeDisabled()
 		fireEvent.change(screen.getByLabelText('Код Морзе'), {
 			target: { value: '..--..' }

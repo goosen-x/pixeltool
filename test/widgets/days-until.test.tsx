@@ -67,6 +67,20 @@ describe('счётчик до даты', () => {
 		)
 	})
 
+	it('согласует глагол с числом и не пишет «0 недель»', () => {
+		render(<DaysUntilWidget />)
+		const input = screen.getByLabelText('Дата, до которой считаем')
+		fireEvent.change(input, { target: { value: '2027-01-02' } })
+		expect(screen.getByText('день остался')).toBeInTheDocument()
+		fireEvent.change(input, { target: { value: '2027-01-07' } })
+		expect(screen.getByText('дней осталось')).toBeInTheDocument()
+		expect(screen.getByRole('status')).not.toHaveTextContent('недел')
+		fireEvent.change(input, { target: { value: '2027-01-22' } })
+		expect(screen.getByRole('status')).toHaveTextContent(
+			'21день осталсяэто 3 недели, из них'
+		)
+	})
+
 	it('отклоняет слишком большой год вместо долгого расчёта', () => {
 		render(<DaysUntilWidget />)
 		fireEvent.change(screen.getByLabelText('Дата, до которой считаем'), {

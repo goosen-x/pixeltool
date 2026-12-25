@@ -58,6 +58,13 @@ function NumberField({
 					'h-11 w-full min-w-0 rounded-md border bg-background px-2 py-1.5 text-center font-mono text-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-2xl',
 					isResult &&
 						'border-primary text-primary placeholder:font-semibold placeholder:text-primary',
+					// Длинный ответ мельче, иначе поле молча обрезает последние цифры
+					isResult &&
+						resultText &&
+						resultText.length > 8 &&
+						(resultText.length > 14
+							? 'placeholder:text-xs'
+							: 'placeholder:text-sm'),
 					invalid && 'border-destructive text-destructive',
 					!isResult && !invalid && 'text-foreground'
 				)}

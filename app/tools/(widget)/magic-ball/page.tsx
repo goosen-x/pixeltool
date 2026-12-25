@@ -151,7 +151,6 @@ export default function MagicBallPage() {
 						type='button'
 						onClick={ask}
 						aria-label='Встряхнуть шар и получить ответ'
-						disabled={shaking}
 						data-corner='round'
 						className={cn(
 							'group relative aspect-square w-48 cursor-pointer rounded-full transition-transform sm:w-64',
@@ -217,14 +216,15 @@ export default function MagicBallPage() {
 						<Input
 							id='magic-ball-question'
 							aria-describedby='magic-ball-hint'
-							disabled={shaking}
+							/* Не disabled: поле потеряло бы фокус, и второй Enter
+							   подряд уже не спрашивал бы шар. */
+							readOnly={shaking}
 							value={question}
 							onChange={event => setQuestion(event.target.value)}
 							onKeyDown={event => {
 								if (event.key === 'Enter') ask()
 							}}
 							placeholder='Например: стоит ли соглашаться?'
-							aria-label='Ваш вопрос'
 							className='text-center'
 						/>
 						<p

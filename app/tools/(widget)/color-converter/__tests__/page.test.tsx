@@ -30,6 +30,14 @@ describe('интерфейс конвертера', () => {
 		expect(input()).toHaveValue('#FE000000')
 	})
 
+	it('пишет прозрачность без лишних нулей', () => {
+		render(<ColorConverterPage />)
+		expect(screen.getByText('rgba(255, 107, 157, 1)')).toBeInTheDocument()
+		fireEvent.change(input(), { target: { value: '#2563eb80' } })
+		expect(screen.getByText('rgba(37, 99, 235, 0.502)')).toBeInTheDocument()
+		expect(screen.getByText('hsla(221, 83%, 53%, 0.502)')).toBeInTheDocument()
+	})
+
 	it('объясняет пустой и ошибочный ввод', () => {
 		render(<ColorConverterPage />)
 		fireEvent.change(input(), { target: { value: '' } })

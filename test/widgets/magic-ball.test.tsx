@@ -43,7 +43,8 @@ describe('магический шар', () => {
 		fireEvent.keyDown(input, { key: 'Enter' })
 		const binary = screen.getByRole('button', { name: 'Только да или нет' })
 		expect(binary).toBeDisabled()
-		expect(input).toBeDisabled()
+		expect(input).toHaveAttribute('readonly')
+		expect(input).toBeEnabled()
 		fireEvent.click(binary)
 		act(() => vi.advanceTimersByTime(900))
 		expect(

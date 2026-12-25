@@ -142,6 +142,20 @@ describe('Калькулятор срока годности', () => {
 		period('1,5')
 		expect(result()).toHaveTextContent('Месяцы: только целым числом')
 	})
+	it.each(['1 000', '1\u00a0000'])('принимает число с пробелом %s', value => {
+		render(<Page />)
+		date('15.12.2026')
+		period(value, 'days')
+		expect(result()).toHaveTextContent('10 сентября 2029')
+	})
+	it('для часов говорит о времени, если изготовление позже сегодня', () => {
+		vi.useFakeTimers()
+		vi.setSystemTime(new Date(2026, 11, 15, 7))
+		render(<Page />)
+		date('15.12.2026')
+		period('72', 'hours')
+		expect(result()).toHaveTextContent('Время изготовления ещё не наступило')
+	})
 	it('показывает будущее производство без статуса годности', () => {
 		vi.useFakeTimers()
 		vi.setSystemTime(new Date(2026, 11, 15, 12))

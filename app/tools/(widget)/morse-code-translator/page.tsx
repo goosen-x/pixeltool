@@ -73,7 +73,9 @@ export default function MorseCodeTranslatorPage() {
 		() => (direction === 'decode' ? findUnknownMorseCodes(input, lang) : []),
 		[input, direction, lang]
 	)
-	const canPlay = Boolean(morseToPlay.trim()) && unknownCodes.length === 0
+	// Группу вне таблицы всё равно можно прослушать: слитный сигнал SOS
+	// «...---...» пишут именно так. Обычный текст проигрывать нечем.
+	const canPlay = /[.-]/.test(morseToPlay) && !decodeGotText
 
 	useEffect(
 		() => () => {
@@ -374,7 +376,7 @@ export default function MorseCodeTranslatorPage() {
 					unknownCodes.length > 0) && (
 					<p
 						role='status'
-						className='border-t px-5 py-3 text-sm text-amber-700 sm:px-6 dark:text-amber-400'
+						className='border-t px-5 py-3 text-sm break-words text-amber-700 sm:px-6 dark:text-amber-400'
 					>
 						{decodeGotText ? (
 							<>
@@ -389,8 +391,8 @@ export default function MorseCodeTranslatorPage() {
 							</>
 						) : unknownCodes.length > 0 ? (
 							<>
-								Не распознаны группы: {unknownCodes.join(' ')}. Они отмечены
-								знаком «?». Проверьте пробелы между буквами и выбранный язык.
+								Не распознаны группы: {unknownCodes.join(' ')} (отмечены знаком
+								«?»). Проверьте пробелы между буквами и выбранный язык.
 							</>
 						) : (
 							<>Нет кода Морзе, пропущено: {unsupported.join(' ')}</>

@@ -82,6 +82,8 @@ export function UnitConverterWidget({
 			'Здесь метрическая чайная ложка 5 мл. Объём обычной кухонной ложки может отличаться.',
 		'volume:tbsp':
 			'Здесь метрическая столовая ложка 15 мл. В рецептах из других стран объём ложки может отличаться.',
+		'volume:gallon':
+			'Здесь жидкий галлон США 3,785411784 л. Британский галлон составляет 4,54609 л.',
 		'power:hp':
 			'Здесь метрическая лошадиная сила 735,49875 Вт. Английская hp составляет около 745,7 Вт.'
 	}
@@ -121,6 +123,16 @@ export function UnitConverterWidget({
 						Исходное значение
 					</span>
 					<div className='flex flex-col gap-2'>
+						<input
+							type='text'
+							inputMode='decimal'
+							value={fromValue}
+							onChange={event => setFromValue(event.target.value)}
+							aria-label='Исходное значение'
+							aria-invalid={isInvalid || isOverflow}
+							placeholder='Например, 12,5'
+							className='w-full min-w-0 rounded-md border bg-background px-3 py-2 font-mono text-lg text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+						/>
 						<ToolSelect
 							value={fromId}
 							onChange={event => setFromId(event.target.value)}
@@ -135,16 +147,6 @@ export function UnitConverterWidget({
 								</option>
 							))}
 						</ToolSelect>
-						<input
-							type='text'
-							inputMode='decimal'
-							value={fromValue}
-							onChange={event => setFromValue(event.target.value)}
-							aria-label='Исходное значение'
-							aria-invalid={isInvalid || isOverflow}
-							placeholder='Например, 12,5'
-							className='w-full min-w-0 rounded-md border bg-background px-3 py-2 font-mono text-lg text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-						/>
 					</div>
 				</div>
 
@@ -154,7 +156,7 @@ export function UnitConverterWidget({
 					onClick={swap}
 					title='Поменять местами'
 					aria-label='Поменять местами'
-					disabled={isInvalid || isEmpty || isOverflow}
+					disabled={isOverflow}
 					className={`${toolIconButton} justify-self-center`}
 				>
 					<ArrowLeftRight className='h-4 w-4' />
@@ -165,6 +167,13 @@ export function UnitConverterWidget({
 						Результат
 					</span>
 					<div className='flex flex-col gap-2'>
+						<input
+							type='text'
+							readOnly
+							value={toValue === null ? '' : formatUnitResult(toValue)}
+							aria-label='Результат'
+							className='w-full min-w-0 rounded-md border bg-muted/30 px-3 py-2 font-mono text-lg text-foreground focus:outline-none'
+						/>
 						<ToolSelect
 							value={toId}
 							onChange={event => setToId(event.target.value)}
@@ -179,13 +188,6 @@ export function UnitConverterWidget({
 								</option>
 							))}
 						</ToolSelect>
-						<input
-							type='text'
-							readOnly
-							value={toValue === null ? '' : formatUnitResult(toValue)}
-							aria-label='Результат'
-							className='w-full min-w-0 rounded-md border bg-muted/30 px-3 py-2 font-mono text-lg text-foreground focus:outline-none'
-						/>
 					</div>
 				</div>
 			</div>

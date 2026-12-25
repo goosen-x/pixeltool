@@ -27,19 +27,25 @@ describe('Калькулятор НДС', () => {
 		})
 	})
 
-	it.each([
-		'120000 рублей',
-		'100,25,50',
-		'1e6',
-		'-1',
-		'Infinity',
-		'0.001',
-		'.'
-	])('отклоняет ошибочную сумму %s целиком', amount => {
-		const calculation = calculateVat(amount, 22, 'extract')
-		expect(calculation.result).toBeNull()
-		expect(calculation.error).toBeTruthy()
-	})
+	it.each(['120 000 ₽', '120 000 руб.', '120000 рублей', '120000,', '120000р'])(
+		'понимает сумму из документа или недописанную: %s',
+		amount => {
+			expect(calculateVat(amount, 22, 'extract').result).toEqual({
+				net: 98360.66,
+				vat: 21639.34,
+				gross: 120000
+			})
+		}
+	)
+
+	it.each(['120000 штук', '100,25,50', '1e6', '-1', 'Infinity', '0.001', '.'])(
+		'отклоняет ошибочную сумму %s целиком',
+		amount => {
+			const calculation = calculateVat(amount, 22, 'extract')
+			expect(calculation.result).toBeNull()
+			expect(calculation.error).toBeTruthy()
+		}
+	)
 
 	it('различает пустое поле и нулевую сумму', () => {
 		expect(calculateVat(' ', 22, 'add')).toEqual({ error: null, result: null })

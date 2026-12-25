@@ -152,10 +152,30 @@ describe('ограничения раскладки и торцевые замк
 		expect(r.boards).toBe(16)
 	})
 
-	it('сообщает, если 30 см между стыками обеспечить не удалось', () => {
-		expect(() =>
-			layoutLaminate({ ...room, roomLength: 1, boardLength: 600 })
-		).toThrow('Не удалось подобрать раскладку')
+	it.each([
+		[604, 280],
+		[624, 624],
+		[800, 400]
+	])('короткая доска %s × %s мм: куски и сдвиг от трети доски', (bl, bw) => {
+		const min = bl / 3000 - 1e-6
+		for (const offset of ['free', 'half', 'third'] as const)
+			for (let l = 1; l <= 6; l += 0.07) {
+				const { rows } = layoutLaminate({
+					...room,
+					offset,
+					roomLength: l,
+					boardLength: bl,
+					boardWidth: bw
+				})
+				rows.forEach((row, i) => {
+					if (row.pieces.length > 1)
+						for (const p of row.pieces)
+							expect(p.length).toBeGreaterThanOrEqual(min)
+					for (const p of row.pieces.slice(1))
+						for (const q of i ? rows[i - 1].pieces.slice(1) : [])
+							expect(Math.abs(p.x - q.x)).toBeGreaterThanOrEqual(min)
+				})
+			}
 	})
 
 	it.each([

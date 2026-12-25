@@ -23,7 +23,7 @@ describe('Форма калькулятора НДС', () => {
 	it('показывает ошибку, скрывает результат и запрещает копировать неверную сумму', () => {
 		render(<VatCalculatorPage />)
 		const input = screen.getByRole('textbox', { name: 'Сумма с НДС, ₽' })
-		fireEvent.change(input, { target: { value: '120000 рублей' } })
+		fireEvent.change(input, { target: { value: '120000 штук' } })
 		expect(input).toHaveAttribute('aria-invalid', 'true')
 		expect(screen.getByRole('alert')).toHaveTextContent('Введите сумму от нуля')
 		expect(

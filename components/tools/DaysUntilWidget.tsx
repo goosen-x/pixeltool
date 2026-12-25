@@ -163,28 +163,37 @@ export function DaysUntilWidget({ initialSlug }: DaysUntilWidgetProps) {
 							{result.countdown.days}
 						</span>
 						<span className='mt-2 block text-lg text-muted-foreground'>
-							{pluralizeRu(result.countdown.days, ['день', 'дня', 'дней'])}{' '}
-							осталось
+							{pluralizeRu(result.countdown.days, [
+								'день остался',
+								'дня осталось',
+								'дней осталось'
+							])}
 						</span>
 						<span className='mt-4 block text-sm text-muted-foreground'>
-							это {result.countdown.weeks}{' '}
-							{pluralizeRu(result.countdown.weeks, [
-								'неделя',
-								'недели',
-								'недель'
-							])}
-							{result.countdown.daysAfterWeeks > 0 && (
+							{/* Меньше недели: «0 недель и 6 дней» повторяло бы число выше. */}
+							{result.countdown.weeks > 0 && (
 								<>
-									{' '}
-									и {result.countdown.daysAfterWeeks}{' '}
-									{pluralizeRu(result.countdown.daysAfterWeeks, [
-										'день',
-										'дня',
-										'дней'
+									это {result.countdown.weeks}{' '}
+									{pluralizeRu(result.countdown.weeks, [
+										'неделя',
+										'недели',
+										'недель'
 									])}
+									{result.countdown.daysAfterWeeks > 0 && (
+										<>
+											{' '}
+											и {result.countdown.daysAfterWeeks}{' '}
+											{pluralizeRu(result.countdown.daysAfterWeeks, [
+												'день',
+												'дня',
+												'дней'
+											])}
+										</>
+									)}
+									,{' '}
 								</>
 							)}
-							, из них {result.countdown.workdays}{' '}
+							из них {result.countdown.workdays}{' '}
 							{pluralizeRu(result.countdown.workdays, [
 								'рабочий',
 								'рабочих',

@@ -45,7 +45,7 @@ const inputClass =
 	'w-full rounded-md border bg-background px-3 py-2 text-base text-foreground sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 function toNumber(value: string): number | null {
-	const text = value.trim().replace(',', '.')
+	const text = value.replace(/\s/g, '').replace(',', '.')
 	const parsed = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) ? Number(text) : NaN
 	return Number.isFinite(parsed) && parsed > 0 ? parsed : null
 }
@@ -117,7 +117,7 @@ export default function LaminateCalculatorPage() {
 		const bl = toNumber(boardLength)
 		const bw = toNumber(boardWidth)
 		const pack = toNumber(perPack)
-		const door = doorWidth.trim().replace(',', '.')
+		const door = doorWidth.replace(/\s/g, '').replace(',', '.')
 		const input = {
 			roomLength: rl ?? NaN,
 			roomWidth: rw ?? NaN,
@@ -190,7 +190,7 @@ export default function LaminateCalculatorPage() {
 							className='mx-auto w-full max-w-sm'
 						/>
 					)}
-					<div className='order-first grid items-end gap-4 sm:grid-cols-2 md:order-none'>
+					<div className='order-first grid items-end gap-4 sm:grid-cols-2 md:order-none md:col-start-2'>
 						<Field
 							label='Длина комнаты, м'
 							value={roomLength}
@@ -226,9 +226,9 @@ export default function LaminateCalculatorPage() {
 							onChange={setDoorWidth}
 						/>
 						<p className='text-sm text-muted-foreground sm:col-span-2'>
-							Размер доски и число досок возьмите с упаковки. Дверь учитывается
-							в короткой стене. Если её нет, введите 0. Результат обновляется
-							при вводе.
+							Размер доски и число досок возьмите с упаковки. Ширина двери
+							вычитается из длины плинтуса. Если двери нет, введите 0. Результат
+							обновляется при вводе.
 						</p>
 					</div>
 				</div>

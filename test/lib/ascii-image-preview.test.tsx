@@ -38,7 +38,7 @@ describe('просмотр ASCII-картинки', () => {
 		const preview = screen.getByLabelText('ASCII-рисунок')
 		expect(preview).toHaveStyle({ fontSize: '5px', lineHeight: '1.2' })
 		fireEvent.click(screen.getByRole('button', { name: 'Крупнее' }))
-		expect(preview).toHaveStyle({ fontSize: '10px' })
+		expect(preview).toHaveStyle({ fontSize: '14px' })
 		fireEvent.click(screen.getByRole('button', { name: 'Целиком' }))
 		availableWidth = 504
 		act(() => resize())

@@ -46,7 +46,9 @@ export default function ColorConverterPage() {
 	const [copiedFormat, setCopiedFormat] = useState<string | null>(null)
 	const [copyError, setCopyError] = useState('')
 
-	const rgba: RGBA = { ...rgbValue, a: alpha }
+	// Трёх знаков хватает на все 256 значений альфы, лишних нулей не пишем.
+	const shownAlpha = Number(alpha.toFixed(3))
+	const rgba: RGBA = { ...rgbValue, a: shownAlpha }
 	const cmykValue = rgbToCmyk(rgbValue)
 	const hsbValue = rgbToHsb(rgbValue)
 	const labValue = rgbToLab(rgbValue)
@@ -78,7 +80,7 @@ export default function ColorConverterPage() {
 		} catch {
 			setCopiedFormat(null)
 			setCopyError(
-				'Не удалось скопировать. Выделите значение и скопируйте вручную.'
+				'Не удалось скопировать: браузер не дал доступ к буферу обмена.'
 			)
 		}
 	}
@@ -107,9 +109,9 @@ export default function ColorConverterPage() {
 				]
 			: []),
 		{ title: 'RGB', value: formatRgb(rgbValue) },
-		{ title: 'RGBA', value: formatRgba(rgba, 4), hint: 'с прозрачностью' },
+		{ title: 'RGBA', value: formatRgba(rgba), hint: 'с прозрачностью' },
 		{ title: 'HSL', value: formatHsl(hslValue) },
-		{ title: 'HSLA', value: formatHsla({ ...hslValue, a: alpha }, 4) },
+		{ title: 'HSLA', value: formatHsla({ ...hslValue, a: shownAlpha }) },
 		{ title: 'HSB / HSV', value: formatHsb(hsbValue) },
 		{ title: 'CMYK', value: formatCmyk(cmykValue), hint: 'без ICC-профиля' },
 		{ title: 'LAB', value: formatLab(labValue), hint: 'D65, не CSS lab()' },

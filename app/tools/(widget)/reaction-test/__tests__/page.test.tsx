@@ -47,15 +47,16 @@ function round(ms: number) {
 
 describe('reaction-test', () => {
 	it.each([
-		[[200, 220, 240, 260, 280], 240, 200],
-		[[250, 250, 250, 250, 250], 250, 250],
-		[[200, 220, 240, 260, 1000], 384, 200],
-		[[100, 101, 102, 103, 104], 102, 100]
-	])('считает среднее и минимум серии %j', (attempts, average, best) => {
+		[[200, 220, 240, 260, 280], 240, 200, 'Быстрее большинства'],
+		[[250, 250, 250, 250, 250], 250, 250, 'Обычный результат'],
+		[[200, 220, 240, 260, 1000], 384, 200, 'Чуть медленнее среднего'],
+		[[100, 101, 102, 103, 104], 102, 100, 'Очень быстро']
+	])('считает среднее и минимум серии %j', (attempts, average, best, text) => {
 		render(<Page />)
 		for (const ms of attempts as number[]) round(ms)
 		expect(zone()).toHaveTextContent(`${average} мс`)
 		expect(zone()).toHaveTextContent(`средняя за 5 раундов, лучшая ${best} мс`)
+		expect(zone()).toHaveTextContent(text as string)
 	})
 
 	it.each(['waiting', 'ready'])(

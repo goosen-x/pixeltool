@@ -35,15 +35,25 @@ export function solveProportion(
 		((unknown === 'b' || unknown === 'd') && result === 0)
 	)
 		return null
-	return result
+	// Без этого 3 × 0 ÷ (-4) показывалось бы как «-0»
+	return result === 0 ? 0 : result
 }
 
 /**
  * Разбирает ввод поля. Пустая строка — null (поле искомое), всё, что не
  * получилось прочитать как число, — NaN, чтобы отличить опечатку от пустоты.
- * Понимает запятую, пробелы между разрядами («1 000») и простую дробь «3/4».
+ * Понимает запятую, пробелы между разрядами («1 000»), простую дробь «3/4»
+ * и смешанную «1 1/2».
  */
 export function parseProportionInput(value: string): number | null {
+	// Смешанную дробь ловим до удаления пробелов, иначе «1 1/2» станет 11/2.
+	// Три цифры после пробела это разряды: «1 000/3»
+	const mixed = value.trim().match(/^([-−–]?)(\d+)\s+(\d{1,2})\/(\d+)$/)
+	if (mixed && Number(mixed[4]) !== 0) {
+		const amount = Number(mixed[2]) + Number(mixed[3]) / Number(mixed[4])
+		return mixed[1] ? -amount : amount
+	}
+
 	const cleaned = value
 		.trim()
 		.replace(/[\s  ]/g, '')

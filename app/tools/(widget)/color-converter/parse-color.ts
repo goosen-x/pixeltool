@@ -15,7 +15,7 @@ import {
  */
 export interface ParsedColor {
 	rgb: RGB
-	/** HSL как ввели, чтобы не терять точность на пересчёте через RGB */
+	/** HSL как ввели, до целых: пересчёт через RGB сдвигал бы его на единицу */
 	hsl?: HSL
 	/** Прозрачность 0–1, если она была во вводе */
 	alpha?: number
@@ -127,8 +127,13 @@ export function parseColor(input: string): ParsedColor | null {
 			l: clamp(nums[2].value, 0, 100)
 		}
 		return {
+			// Цвет считаем по точным числам, а показываем целые, как у всех форматов.
 			rgb: hslToRgb(hsl),
-			hsl,
+			hsl: {
+				h: Math.round(hsl.h),
+				s: Math.round(hsl.s),
+				l: Math.round(hsl.l)
+			},
 			alpha: parseAlpha(nums[3]),
 			format: 'hsl'
 		}

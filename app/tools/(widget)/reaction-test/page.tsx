@@ -32,6 +32,14 @@ type Phase =
 	| 'interrupted'
 	| 'finished'
 
+function verdict(ms: number) {
+	if (ms < 200) return 'Очень быстро, уровень тренированных игроков'
+	if (ms < 250) return 'Быстрее большинства'
+	if (ms < 300) return 'Обычный результат для теста с мышью или пальцем'
+	if (ms < 400) return 'Чуть медленнее среднего'
+	return 'Медленно: возможно, отвлеклись или устали'
+}
+
 export default function ReactionTestPage() {
 	const widget = getWidgetById('reaction-test')!
 
@@ -174,8 +182,11 @@ export default function ReactionTestPage() {
 					id='reaction-instructions'
 					className='border-b px-5 py-3 text-sm text-muted-foreground sm:px-6'
 				>
-					Дождитесь зелёного сигнала и сразу нажмите на поле. Можно использовать
-					пробел или Enter, когда поле в фокусе. Всего 5 раундов.
+					Дождитесь зелёного сигнала и сразу нажмите на поле.
+					<span className='hidden sm:inline'>
+						{' '}
+						Можно использовать пробел или Enter, когда поле в фокусе.
+					</span>
 				</p>
 				<div
 					role='button'
@@ -208,7 +219,7 @@ export default function ReactionTestPage() {
 								средняя за {ROUNDS} раундов, лучшая {best} мс
 							</span>
 							<span className='mt-1 block text-base font-medium'>
-								Меньше миллисекунд, быстрее реакция
+								{verdict(average)}
 							</span>
 							<span className='mt-4 block text-sm font-normal text-muted-foreground'>
 								Нажмите, чтобы пройти ещё раз

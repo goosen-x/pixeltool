@@ -69,10 +69,10 @@ function parseIso(value: string): Date | null {
 /** «1,5» и «1.5» — одно и то же: на русской раскладке десятичный
  *  разделитель запятая. */
 function parseAmount(raw: string): number | null {
-	const value = Number(raw.trim().replace(',', '.'))
-	return /^\d+(?:[.,]\d+)?$/.test(raw.trim()) &&
-		Number.isFinite(value) &&
-		value >= 0
+	// «1 000» вставляют с пробелом, часто неразрывным.
+	const text = raw.replace(/\s/g, '')
+	const value = Number(text.replace(',', '.'))
+	return /^\d+(?:[.,]\d+)?$/.test(text) && Number.isFinite(value) && value >= 0
 		? value
 		: null
 }
@@ -404,7 +404,9 @@ function ExpiryStatus({
 	if (producedAt.getTime() > (withTime ? now : startOfDay(now)).getTime()) {
 		return (
 			<p className='text-sm text-muted-foreground'>
-				Дата изготовления ещё не наступила
+				{withTime
+					? 'Время изготовления ещё не наступило'
+					: 'Дата изготовления ещё не наступила'}
 			</p>
 		)
 	}

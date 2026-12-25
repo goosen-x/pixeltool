@@ -116,6 +116,17 @@ describe('регрессии расчёта', () => {
 		expect(isProportionTrue({ a: Infinity, b: 1, c: 1, d: 1 })).toBe(false)
 	})
 
+	it('читает смешанную дробь и не путает её с разрядами', () => {
+		expect(parseProportionInput('1 1/2')).toBe(1.5)
+		expect(parseProportionInput('−2 3/4')).toBe(-2.75)
+		expect(parseProportionInput('1 000/4')).toBe(250)
+		expect(parseProportionInput('1 1/0')).toBeNaN()
+	})
+
+	it('нулевой ответ не получает минус', () => {
+		expect(solveProportion({ a: null, b: 3, c: 0, d: -4 }, 'a')).toBe(0)
+	})
+
 	it('отклоняет числа вне диапазона вместо бесконечности и ложного нуля', () => {
 		expect(parseProportionInput('1e309')).toBeNaN()
 		expect(parseProportionInput('1e-999')).toBeNaN()

@@ -63,6 +63,8 @@ export interface LaminateResult {
 export const EXPANSION_GAP = 0.01
 /** Принятая минимальная длина куска и смещение стыков, м. */
 export const MIN_PIECE = 0.3
+/** У досок короче 90 см (форматы «под плитку») вместо 30 см берём треть доски. */
+export const minPiece = (board: number) => Math.min(MIN_PIECE, board / 3)
 export const PLINTH_LENGTH = 2.5
 
 /**
@@ -102,7 +104,7 @@ function cutter(full: number, min: number) {
 }
 
 /** У обрезка для начала и конца ряда должны сохраниться разные торцевые замки. */
-function laminateCutter(full: number) {
+function laminateCutter(full: number, min: number) {
 	const pool: { length: number; side: 'start' | 'end' }[] = []
 	let used = 0
 	return {
@@ -123,12 +125,12 @@ function laminateCutter(full: number) {
 			if (best >= 0) {
 				const source = pool.splice(best, 1)[0]
 				// В одиночном куске оба торца у стен, замок можно сохранить на остатке.
-				if (side === 'single' && source.length - length >= MIN_PIECE - 1e-9)
+				if (side === 'single' && source.length - length >= min - 1e-9)
 					pool.push({ ...source, length: source.length - length })
 				return
 			}
 			used++
-			if (full - length >= MIN_PIECE - 1e-9)
+			if (full - length >= min - 1e-9)
 				pool.push({
 					length: full - length,
 					side: side === 'start' ? 'end' : 'start'
@@ -159,8 +161,8 @@ export function validateLaminate(input: LaminateInput): string | null {
 		return 'Размеры комнаты должны быть от 0,1 до 50 м.'
 	if (bl < 100 || bw < 50)
 		return 'Размер доски вводится в миллиметрах: например, 1380 и 193.'
-	if (bl > 3000 || bw > 1000 || bw >= bl)
-		return 'Проверьте размер доски: длина до 3000 мм, ширина до 1000 мм и меньше длины.'
+	if (bl > 3000 || bw > 1000 || bw > bl)
+		return 'Проверьте размер доски: длина до 3000 мм, ширина до 1000 мм и не больше длины.'
 	if (!Number.isInteger(pack) || pack < 1 || pack > 100)
 		return 'В упаковке должно быть целое число досок от 1 до 100.'
 	if (door < 0 || door > w)
@@ -183,7 +185,8 @@ export function layoutLaminate(input: LaminateInput): {
 	const bl = input.boardLength / 1000
 	const bw = input.boardWidth / 1000
 	const rowCount = Math.ceil(W / bw - 1e-9)
-	const cut = laminateCutter(bl)
+	const min = minPiece(bl)
+	const cut = laminateCutter(bl, min)
 	const rows: LaminateRow[] = []
 	let prevEnd = 0
 	let prevJoints: number[] = []
@@ -194,23 +197,17 @@ export function layoutLaminate(input: LaminateInput): {
 		for (let x = start; x < L - 1e-6; x += bl) out.push(x)
 		return out
 	}
-	// стыки соседних рядов должны расходиться хотя бы на 30 см
+	// стыки соседних рядов должны расходиться хотя бы на min (обычно 30 см)
 	const staggered = (joints: number[]) =>
-		joints.every(j =>
-			prevJoints.every(p => Math.abs(j - p) >= MIN_PIECE - 1e-9)
-		)
+		joints.every(j => prevJoints.every(p => Math.abs(j - p) >= min - 1e-9))
 
 	// ряд, если начать его куском start: укорачиваем начало, когда конец
-	// ряда выходит короче 30 см
+	// ряда выходит короче min
 	const plan = (raw: number) => {
 		let start = Math.min(raw, L)
 		let end = (L - start) % bl
-		if (
-			end > 1e-9 &&
-			end < MIN_PIECE &&
-			start - (MIN_PIECE - end) >= MIN_PIECE
-		) {
-			start -= MIN_PIECE - end
+		if (end > 1e-9 && end < min && start - (min - end) >= min) {
+			start -= min - end
 			end = (L - start) % bl
 		}
 		if (bl - end < 1e-9) end = 0
@@ -218,8 +215,8 @@ export function layoutLaminate(input: LaminateInput): {
 		return { start, full, end }
 	}
 	const valid = (p: ReturnType<typeof plan>) =>
-		p.start >= Math.min(MIN_PIECE, L) - 1e-9 &&
-		(p.end <= 1e-9 || p.end >= MIN_PIECE - 1e-9) &&
+		p.start >= Math.min(min, L) - 1e-9 &&
+		(p.end <= 1e-9 || p.end >= min - 1e-9) &&
 		staggered(jointsFor(p.start))
 
 	for (let i = 0; i < rowCount; i++) {
@@ -240,20 +237,17 @@ export function layoutLaminate(input: LaminateInput): {
 			(bl * 2) / 3,
 			bl / 2,
 			bl / 3,
-			MIN_PIECE,
+			min,
 			L % bl,
-			(((L - MIN_PIECE) % bl) + bl) % bl,
+			(((L - min) % bl) + bl) % bl,
 			...prevJoints
 				.slice(0, 2)
-				.flatMap(j => [
-					(((j - MIN_PIECE) % bl) + bl) % bl,
-					(j + MIN_PIECE) % bl
-				])
-		].filter(c => c >= MIN_PIECE - 1e-9 || c === L)
+				.flatMap(j => [(((j - min) % bl) + bl) % bl, (j + min) % bl])
+		].filter(c => c >= min - 1e-9 || c === L)
 		const chosen = candidates.map(plan).find(valid)
 		if (!chosen)
 			throw new RangeError(
-				'Не удалось подобрать раскладку с кусками и смещением стыков от 30 см. Попробуйте другое смещение или направление досок.'
+				'Не удалось подобрать раскладку с допустимым смещением стыков. Попробуйте другое смещение или направление досок.'
 			)
 		const { start, full, end } = chosen
 

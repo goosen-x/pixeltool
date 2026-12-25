@@ -50,6 +50,8 @@ describe('UnitConverterWidget', () => {
 		})
 		expect(screen.getByLabelText('Результат')).toHaveValue('')
 		expect(screen.getByText(/Введите исходное значение/)).toBeInTheDocument()
+		fireEvent.click(screen.getByRole('button', { name: 'Поменять местами' }))
+		expect(screen.getByLabelText('Исходная единица')).toHaveValue('cm')
 		fireEvent.change(screen.getByLabelText('Исходное значение'), {
 			target: { value: '12abc' }
 		})

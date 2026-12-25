@@ -47,6 +47,8 @@ import type { RegexJob } from './regex.worker'
 
 /** Сколько ждём воркер, прежде чем признать выражение зависшим. */
 const TIMEOUT_MS = 1500
+/** Быстрый поиск не показываем как ожидание: результат мигал бы на каждой букве. */
+const PENDING_DELAY_MS = 200
 
 const FLAVORS: { id: RegexFlavor; label: string }[] = [
 	{ id: 'javascript', label: 'JavaScript' },
@@ -124,7 +126,11 @@ export default function RegexTesterPage() {
 		}
 		workerRef.current = worker
 		busyRef.current = true
-		setRun({ kind: 'pending' })
+		setRun(prev => (prev.kind === 'done' ? prev : { kind: 'pending' }))
+		const pendingTimer = window.setTimeout(
+			() => setRun({ kind: 'pending' }),
+			PENDING_DELAY_MS
+		)
 
 		const timer = window.setTimeout(() => {
 			if (jobRef.current !== id) return
@@ -139,6 +145,7 @@ export default function RegexTesterPage() {
 		) => {
 			if (event.data.id !== jobRef.current) return
 			window.clearTimeout(timer)
+			window.clearTimeout(pendingTimer)
 			busyRef.current = false
 			setRun({ kind: 'done', result: event.data.result })
 		}
@@ -152,7 +159,10 @@ export default function RegexTesterPage() {
 		}
 		worker.postMessage(job)
 
-		return () => window.clearTimeout(timer)
+		return () => {
+			window.clearTimeout(timer)
+			window.clearTimeout(pendingTimer)
+		}
 	}, [pattern, testText, flags, flavor, replacePattern, showReplace])
 
 	// Ошибку синтаксиса показываем, даже пока текста нет.
@@ -209,7 +219,11 @@ export default function RegexTesterPage() {
 	const onPatternPaste = (e: ClipboardEvent<HTMLInputElement>) => {
 		const parsed = parseRegexLiteral(e.clipboardData.getData('text'))
 		if (!parsed) {
-			if (/^\/[\s\S]+\/[a-z]*$/.test(e.clipboardData.getData('text').trim())) {
+			// Только буквы настоящих флагов JS и PHP: путь вроде /usr/local/bin
+			// вставляется как обычный текст.
+			if (
+				/^\/[\s\S]+\/[dgimsuvxy]+$/.test(e.clipboardData.getData('text').trim())
+			) {
 				e.preventDefault()
 				setPasteError(
 					'Не удалось вставить выражение. Поддерживаются флаги g, i, m, s, u без повторений. Другие флаги тестер не применяет.'
@@ -420,6 +434,9 @@ export default function RegexTesterPage() {
 											? `больше ${matches.length}`
 											: matches.length}
 									</span>
+									{!testText && matches.length === 0 && (
+										<span>, текст для проверки пока пустой</span>
+									)}
 									{!flags.includes('g') && matches.length > 0 && (
 										<span>
 											{' '}

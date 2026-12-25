@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { ToolSelect } from '@/components/ui/tool-select'
 import { cn } from '@/lib/utils'
+import { pluralizeRu } from '@/lib/utils/pluralize'
 import {
 	toolBar,
 	toolFooterBar,
@@ -37,7 +38,7 @@ import {
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { AsciiArtGeneratorSeo } from './AsciiArtGeneratorSeo'
-import { AsciiImagePreview } from './AsciiImagePreview'
+import { ASCII_FONT, AsciiImagePreview } from './AsciiImagePreview'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
 type Mode = 'text' | 'image' | 'patterns'
@@ -189,6 +190,8 @@ export default function AsciiArtGeneratorPage() {
 			toast.error('Браузер не дал доступ к буферу обмена')
 		}
 	}
+
+	const lineCount = asciiOutput.replace(/\n$/, '').split('\n').length
 
 	const cyrillicInFiglet = isFigletFont(font) && CYRILLIC.test(text)
 
@@ -355,7 +358,7 @@ export default function AsciiArtGeneratorPage() {
 									alt='Исходное изображение'
 									width={240}
 									height={160}
-									className='h-40 w-auto max-w-full rounded-xl border object-contain'
+									className='h-40! w-auto max-w-full rounded-xl border object-contain'
 								/>
 							</button>
 						) : (
@@ -488,7 +491,8 @@ export default function AsciiArtGeneratorPage() {
 							<span className='text-sm font-medium'>Результат</span>
 							<div className='flex items-center gap-3'>
 								<span className='text-xs text-muted-foreground'>
-									{asciiOutput.replace(/\n$/, '').split('\n').length} строк
+									{lineCount}{' '}
+									{pluralizeRu(lineCount, ['строка', 'строки', 'строк'])}
 								</span>
 								<Button
 									size='sm'
@@ -527,7 +531,8 @@ export default function AsciiArtGeneratorPage() {
 							<pre
 								onClick={handleCopyAscii}
 								title='Нажмите, чтобы скопировать'
-								className='max-h-[28rem] cursor-pointer overflow-auto px-5 pt-2 pb-5 font-mono text-[0.625rem] leading-none whitespace-pre sm:px-6'
+								className='max-h-[28rem] cursor-pointer overflow-auto px-5 pt-2 pb-5 text-[0.625rem] leading-none whitespace-pre sm:px-6'
+								style={{ fontFamily: ASCII_FONT }}
 							>
 								{asciiOutput}
 							</pre>

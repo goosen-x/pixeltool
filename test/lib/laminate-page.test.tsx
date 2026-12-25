@@ -48,16 +48,19 @@ describe('ввод в калькуляторе ламината', () => {
 		expect(screen.getByText('13,5')).toBeInTheDocument()
 	})
 
-	it('сообщает о раскладке с невозможным смещением вместо недостоверного результата', () => {
+	it('считает короткие доски и принимает пробелы в числах', () => {
 		render(<LaminateCalculatorPage />)
 		fireEvent.change(screen.getByLabelText('Длина доски, мм'), {
-			target: { value: '600' }
+			target: { value: '1 380' }
 		})
-		fireEvent.change(screen.getByLabelText('Длина комнаты, м'), {
-			target: { value: '1' }
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+		fireEvent.change(screen.getByLabelText('Длина доски, мм'), {
+			target: { value: '604' }
 		})
-		expect(screen.getByRole('alert')).toHaveTextContent(
-			'Не удалось подобрать раскладку'
-		)
+		fireEvent.change(screen.getByLabelText('Ширина доски, мм'), {
+			target: { value: '280' }
+		})
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+		expect(screen.getByTestId('layout')).toBeInTheDocument()
 	})
 })

@@ -166,7 +166,7 @@ export default function AmountInWordsPage() {
 								: 'Сумма цифрами'}
 					</label>
 					<p id='amount-hint' className='mb-3 text-sm text-muted-foreground'>
-						Точка или запятая отделяет дробную часть: 1 234,56.
+						Дробь через запятую или точку: 1 234,56
 					</p>
 					{batch ? (
 						<textarea

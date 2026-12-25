@@ -192,7 +192,7 @@ export default function MockDataGeneratorPage() {
 	return (
 		<WidgetSEOWrapper widget={widget}>
 			<Card className='overflow-hidden p-0'>
-				<p className='px-5 pt-4 text-sm text-muted-foreground sm:px-6'>
+				<p className='border-b px-5 py-4 text-sm text-muted-foreground sm:px-6'>
 					Выберите API, чтобы получить JSON и скопировать его или скачать файл.
 					Поля и количество записей заданы источником. Запрос идёт напрямую к
 					внешнему сервису.

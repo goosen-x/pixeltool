@@ -7,11 +7,13 @@ const MAX_AMOUNT = 999_999_999_999.99
 
 export function calculateVat(amount: string, rate: number, mode: Mode) {
 	const normalized = amount
-		.trim()
 		.replace(/[\s\u00a0\u202f]/g, '')
+		// Сумму часто вставляют из документа вместе с валютой: «120 000 руб.»
+		.replace(/(руб(лей|ля|ль)?\.?|р\.?|₽)$/i, '')
 		.replace(',', '.')
 	if (!normalized) return { error: null, result: null }
-	if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) {
+	// «1000,» пропускаем: это ещё не ошибка, человек дописывает копейки
+	if (!/^(?:\d+\.?\d{0,2}|\.\d{1,2})$/.test(normalized)) {
 		return {
 			error:
 				'Введите сумму от нуля, не более двух знаков после запятой. Например, 12 345,67.',
