@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import QRCode from 'qrcode'
+import { GooseLabsLogo } from '@/components/telegram/GooseLabsLogo'
+import { TelegramIcon } from '@/components/telegram/TelegramIcon'
 import { OpenAppButton } from '@/components/telegram/OpenAppButton'
 import {
 	CHANNEL_USERNAME,
@@ -27,8 +29,12 @@ export default async function TelegramPage({
 		<main className='bg-background'>
 			<div className='mx-auto grid max-w-4xl items-center gap-10 px-5 py-16 md:grid-cols-[1fr_auto] md:py-24'>
 				<div>
-					<h1 className='text-4xl font-bold text-foreground md:text-5xl'>
-						GooseLabs в Telegram
+					<div className='flex items-center gap-4'>
+						<TelegramIcon className='size-12' />
+						<GooseLabsLogo className='h-7 md:h-8' />
+					</div>
+					<h1 className='mt-6 text-4xl font-bold text-foreground md:text-5xl'>
+						Телеграм-канал
 					</h1>
 					<p className='mt-4 max-w-md text-lg text-muted-foreground'>
 						Канал студии, которая сделала PixelTool.
