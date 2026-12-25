@@ -6,6 +6,7 @@
 import {
 	layoutLaminate,
 	EXPANSION_GAP,
+	type LaminateRow,
 	type LaminateOffset
 } from '@/lib/laminate'
 import {
@@ -56,15 +57,22 @@ export function laminateFigure(offset: LaminateOffset): FigureDef {
 			const sy = W / d.realWidth
 			const bl = Math.max(d.boardLength, 100)
 			const bw = Math.max(d.boardWidth, 50)
-			const { rows } = layoutLaminate({
-				roomLength: d.realLength,
-				roomWidth: d.realWidth,
-				boardLength: bl,
-				boardWidth: bw,
-				boardsPerPack: 1,
-				offset,
-				doorWidth: 0
-			})
+			let rows: LaminateRow[] = []
+			try {
+				rows = layoutLaminate({
+					roomLength: d.realLength,
+					roomWidth: d.realWidth,
+					boardLength: bl,
+					boardWidth: bw,
+					boardsPerPack: 1,
+					offset,
+					doorWidth: 0
+				}).rows
+			} catch (error) {
+				// Промежуточные размеры при анимации могут не допускать раскладку.
+				if (!(error instanceof RangeError)) throw error
+			}
+
 			const g = EXPANSION_GAP
 			const C = (x: number, y: number) => Q([(g + x) * sx, (g + y) * sy, FLOOR])
 

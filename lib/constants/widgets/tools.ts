@@ -1817,7 +1817,7 @@ export const toolWidgets: Widget[] = [
 		difficulty: 'beginner',
 		tags: ['laminate', 'floor', 'calculator', 'flooring', 'layout', 'room'],
 		metaTitle: 'Калькулятор ламината на комнату со схемой раскладки',
-		updatedAt: '2026-11-17',
+		updatedAt: '2026-12-25',
 		metaDescription:
 			'Сколько ламината нужно на комнату: доски и упаковки с учётом подрезки, смещение рядов 1/2, 1/3 или свободное, схема раскладки, плинтус и подложка.'
 	},
