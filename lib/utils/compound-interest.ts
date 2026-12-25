@@ -49,6 +49,9 @@ export interface SimulationInput {
 	capitalizationsPerYear: Capitalization
 }
 
+/** Самый длинный срок расчёта. */
+export const MAX_YEARS = 100
+
 export function simulate({
 	principal,
 	annualRatePercent,
@@ -56,8 +59,19 @@ export function simulate({
 	monthlyContribution,
 	capitalizationsPerYear
 }: SimulationInput): SimulationResult | null {
+	if (
+		![principal, annualRatePercent, years, monthlyContribution].every(
+			Number.isFinite
+		) ||
+		principal < 0 ||
+		monthlyContribution < 0 ||
+		annualRatePercent < 0 ||
+		years > MAX_YEARS ||
+		![365, 12, 4, 1].includes(capitalizationsPerYear)
+	)
+		return null
 	const totalDays = Math.round(years * 365)
-	if (totalDays <= 0 || principal < 0 || monthlyContribution < 0) return null
+	if (totalDays <= 0) return null
 
 	const dailyRate = annualRatePercent / 100 / 365
 
@@ -76,6 +90,7 @@ export function simulate({
 	const months: MonthRow[] = []
 	let previousContributed = principal
 	let previousInterest = 0
+	let lastRowDay = 0
 
 	const pushRow = (dayOfRow: number) => {
 		const onAccount = balance + pendingInterest
@@ -93,7 +108,7 @@ export function simulate({
 
 		previousContributed = totalContributed
 		previousInterest = totalInterest
-		void dayOfRow
+		lastRowDay = dayOfRow
 	}
 
 	for (let day = 1; day <= totalDays; day++) {
@@ -113,6 +128,12 @@ export function simulate({
 			nextCapDay = Math.round((capIndex * 365) / capitalizationsPerYear)
 		}
 
+		if (
+			!Number.isFinite(balance + pendingInterest) ||
+			!Number.isFinite(totalContributed)
+		)
+			return null
+
 		// Снимок делается после пополнения и капитализации того же дня, чтобы
 		// строка таблицы совпадала с тем, что человек увидел бы на выписке на
 		// конец месяца, а не с промежуточным состоянием внутри дня.
@@ -125,9 +146,8 @@ export function simulate({
 
 	// Хвост неполного месяца: при сроке вроде 2,5 лет последние дни иначе не
 	// попали бы ни в одну строку, и таблица не сошлась бы с итогом.
-	const lastRow = months[months.length - 1]
 	const finalAmount = balance + pendingInterest
-	if (!lastRow || Math.abs(lastRow.balance - finalAmount) > 1e-9) {
+	if (lastRowDay !== totalDays) {
 		pushRow(totalDays)
 	}
 
@@ -165,9 +185,6 @@ export function toYearRows(months: MonthRow[]): MonthRow[] {
 		})
 }
 
-/** Самый длинный срок, который считаем: дальше таблица и график теряют смысл. */
-export const MAX_YEARS = 100
-
 /**
  * Разбор числа так, как его пишут по-русски: «1 000 000», «5,5», «18 %»,
  * «100 000 ₽». Раньше поле читалось через parseFloat, и тот обрывался на
@@ -183,5 +200,6 @@ export function parseAmount(value: string): number | null {
 		.replace(/(₽|руб\.?|р\.?|%)$/i, '')
 		.replace(',', '.')
 	if (cleaned === '' || !/^-?(\d+\.?\d*|\.\d+)$/.test(cleaned)) return null
-	return Number(cleaned)
+	const parsed = Number(cleaned)
+	return Number.isFinite(parsed) ? parsed : null
 }

@@ -27,6 +27,53 @@ describe('simulate', () => {
 		expect(simulate({ ...base, monthlyContribution: -1 })).toBeNull()
 	})
 
+	it.each([NaN, Infinity, -Infinity])(
+		'отклоняет нечисловые параметры %s',
+		value => {
+			for (const field of [
+				'principal',
+				'annualRatePercent',
+				'years',
+				'monthlyContribution'
+			] as const) {
+				expect(simulate({ ...base, [field]: value })).toBeNull()
+			}
+		}
+	)
+
+	it('отклоняет неподдерживаемые параметры и переполнение', () => {
+		expect(simulate({ ...base, years: 101 })).toBeNull()
+		expect(simulate({ ...base, annualRatePercent: -1 })).toBeNull()
+		expect(simulate({ ...base, capitalizationsPerYear: 0 as never })).toBeNull()
+		expect(
+			simulate({ ...base, annualRatePercent: Number.MAX_VALUE })
+		).toBeNull()
+	})
+
+	it.each([
+		[1, 1, 110000],
+		[1, 2, 121000],
+		[365, 1, 110515.57816162326],
+		[12, 1, 110471.30674412969]
+	] as const)(
+		'сверка с формулой сложного процента: %s капитализаций, %s лет',
+		(frequency, years, expected) => {
+			// A = P(1 + r/n)^(nt), OpenStax, Precalculus 2e, §4.1.
+			// При месячном шаге модель округляет дни, расхождение меньше 2 копеек.
+			const result = run({
+				annualRatePercent: 10,
+				years,
+				monthlyContribution: 0,
+				capitalizationsPerYear: frequency
+			})
+			expect(Math.abs(result.finalAmount - expected)).toBeLessThan(0.02)
+		}
+	)
+
+	it('нулевая ставка и 12 пополнений дают ровно 220 000', () => {
+		expect(run({ years: 1, annualRatePercent: 0 }).finalAmount).toBe(220000)
+	})
+
 	it('при нулевой ставке итог равен сумме взносов', () => {
 		const result = run({ annualRatePercent: 0 })
 		expect(result.interestEarned).toBeCloseTo(0, 6)
@@ -127,6 +174,22 @@ describe('помесячная разбивка', () => {
 		expect(rows[35].year).toBe(3)
 	})
 
+	it('неполный месяц сохраняется и без роста баланса', () => {
+		const result = run({
+			years: 1.01,
+			annualRatePercent: 0,
+			monthlyContribution: 0
+		})
+		expect(result.months).toHaveLength(13)
+		expect(result.months[12]).toMatchObject({
+			month: 13,
+			year: 2,
+			contributed: 0,
+			interest: 0,
+			balance: 100000
+		})
+	})
+
 	it('неполный срок закрывается хвостовой строкой, сходящейся с итогом', () => {
 		const result = run({ years: 2.5 })
 		const last = result.months[result.months.length - 1]
@@ -180,6 +243,10 @@ describe('parseAmount', () => {
 		expect(parseAmount('abc')).toBeNull()
 		expect(parseAmount('1.000.000')).toBeNull()
 		expect(parseAmount('10 тысяч')).toBeNull()
+	})
+
+	it('отклоняет переполнение при разборе числа', () => {
+		expect(parseAmount('9'.repeat(400))).toBeNull()
 	})
 
 	it('минус сохраняет, чтобы его можно было отклонить отдельно', () => {
