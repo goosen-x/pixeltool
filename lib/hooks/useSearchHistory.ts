@@ -1,7 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { readStorage, writeStorage } from '@/lib/utils/safe-storage'
+import {
+	readStorage,
+	removeStorage,
+	writeStorage
+} from '@/lib/utils/safe-storage'
 
 const SEARCH_HISTORY_KEY = 'pixeltool_search_history'
 const MAX_HISTORY_ITEMS = 10
@@ -34,7 +38,7 @@ export function useSearchHistory() {
 
 	const clearHistory = () => {
 		setHistory([])
-		writeStorage('local', SEARCH_HISTORY_KEY, '[]')
+		removeStorage('local', SEARCH_HISTORY_KEY)
 	}
 
 	const removeFromHistory = (query: string) => {

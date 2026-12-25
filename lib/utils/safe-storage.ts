@@ -23,3 +23,11 @@ export function writeStorage(kind: Kind, key: string, value: string): boolean {
 		return false
 	}
 }
+
+export function removeStorage(kind: Kind, key: string): void {
+	try {
+		storage(kind).removeItem(key)
+	} catch {
+		// хранилище запрещено — удалять нечего
+	}
+}

@@ -15,6 +15,7 @@ import {
 	Trash2
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { readStorage, writeStorage } from '@/lib/utils/safe-storage'
 import {
 	toolBar,
 	toolFooterBar,
@@ -50,7 +51,7 @@ export default function TextCaseConverterPage() {
 
 	useEffect(() => {
 		// Load favorites from localStorage
-		const savedFavorites = localStorage.getItem('textCaseConverterFavorites')
+		const savedFavorites = readStorage('local', 'textCaseConverterFavorites')
 		if (savedFavorites) {
 			try {
 				setFavorites(new Set(JSON.parse(savedFavorites)))
@@ -69,7 +70,8 @@ export default function TextCaseConverterPage() {
 				newFavorites.add(caseType)
 			}
 			// Save to localStorage
-			localStorage.setItem(
+			writeStorage(
+				'local',
 				'textCaseConverterFavorites',
 				JSON.stringify(Array.from(newFavorites))
 			)

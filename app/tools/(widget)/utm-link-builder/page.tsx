@@ -22,6 +22,11 @@ import {
 } from 'react-icons/fa'
 import { cn } from '@/lib/utils'
 import {
+	readStorage,
+	removeStorage,
+	writeStorage
+} from '@/lib/utils/safe-storage'
+import {
 	toolBar,
 	toolFooterBar,
 	toolIconButton,
@@ -184,7 +189,7 @@ export default function UTMBuilderPage() {
 
 	// Load history from localStorage
 	useEffect(() => {
-		const savedHistory = localStorage.getItem('utm-history')
+		const savedHistory = readStorage('local', 'utm-history')
 		if (savedHistory) {
 			const parsed = JSON.parse(savedHistory)
 			setHistory(
@@ -269,12 +274,12 @@ export default function UTMBuilderPage() {
 
 		const newHistory = [newLink, ...history].slice(0, 50)
 		setHistory(newHistory)
-		localStorage.setItem('utm-history', JSON.stringify(newHistory))
+		writeStorage('local', 'utm-history', JSON.stringify(newHistory))
 	}
 
 	const clearHistory = () => {
 		setHistory([])
-		localStorage.removeItem('utm-history')
+		removeStorage('local', 'utm-history')
 	}
 
 	const downloadHistory = () => {
