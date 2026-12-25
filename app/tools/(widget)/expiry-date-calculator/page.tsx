@@ -14,6 +14,7 @@ import {
 	toolIconButton,
 	toolPill
 } from '@/lib/ui/tool-pill'
+import { useToday } from '@/lib/hooks/useToday'
 import { addPeriod, type PeriodUnit } from '@/lib/utils/date-difference'
 import { pluralizeRu } from '@/lib/utils/pluralize'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
@@ -52,12 +53,6 @@ const HOURS: [string, string, string] = ['час', 'часа', 'часов']
 
 const inputClass =
 	'w-full min-w-0 rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-
-function todayIso(): string {
-	const now = new Date()
-	const offset = now.getTimezoneOffset() * 60000
-	return new Date(now.getTime() - offset).toISOString().slice(0, 10)
-}
 
 function parseIso(value: string): Date | null {
 	if (!value) return null
@@ -118,7 +113,10 @@ function plural(count: number, forms: [string, string, string]): string {
 export default function ExpiryDateCalculatorPage() {
 	const widget = getWidgetById('expiry-date-calculator')!
 
-	const [productionDate, setProductionDate] = useState(todayIso())
+	const today = useToday()
+	// null, пока дату не меняли: считаем от сегодняшней
+	const [chosenDate, setChosenDate] = useState<string | null>(null)
+	const productionDate = chosenDate ?? today
 	const [productionTime, setProductionTime] = useState('08:00')
 	const [amount, setAmount] = useState('6')
 	const [unit, setUnit] = useState<Unit>('months')
@@ -178,7 +176,7 @@ export default function ExpiryDateCalculatorPage() {
 	}
 
 	const reset = () => {
-		setProductionDate(todayIso())
+		setChosenDate(null)
 		setProductionTime('08:00')
 		setAmount('6')
 		setUnit('months')
@@ -217,7 +215,7 @@ export default function ExpiryDateCalculatorPage() {
 							<div className='min-w-0 flex-1'>
 								<DatePicker
 									value={productionDate}
-									onChange={setProductionDate}
+									onChange={setChosenDate}
 									ariaLabel='Дата производства'
 									className={cn(inputClass, 'cursor-pointer')}
 								/>

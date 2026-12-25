@@ -6,16 +6,11 @@ import { DatePicker } from '@/components/ui/date-picker'
 import { toolBar, toolFooterBar } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
+import { useToday } from '@/lib/hooks/useToday'
 import { calculateAge, weekdayNameRu } from '@/lib/utils/age-calculator'
 import { pluralizeRu } from '@/lib/utils/pluralize'
 import { AgeCalculatorSeo } from './AgeCalculatorSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
-
-function todayInputValue(): string {
-	const now = new Date()
-	const offset = now.getTimezoneOffset()
-	return new Date(now.getTime() - offset * 60000).toISOString().slice(0, 10)
-}
 
 function parseInputDate(value: string): Date | null {
 	if (!value) return null
@@ -39,7 +34,10 @@ export default function AgeCalculatorPage() {
 	const widget = getWidgetById('age-calculator')!
 
 	const [birthValue, setBirthValue] = useState('1995-06-15')
-	const [onValue, setOnValue] = useState(todayInputValue())
+	const today = useToday()
+	// null, пока дату не меняли: считаем на сегодня
+	const [chosenDate, setChosenDate] = useState<string | null>(null)
+	const onValue = chosenDate ?? today
 
 	const birth = parseInputDate(birthValue)
 	const on = parseInputDate(onValue)
@@ -77,7 +75,7 @@ export default function AgeCalculatorPage() {
 						</span>
 						<DatePicker
 							value={onValue}
-							onChange={setOnValue}
+							onChange={setChosenDate}
 							ariaLabel='Дата, на которую считать возраст'
 							className={inputClass}
 						/>

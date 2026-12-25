@@ -1,23 +1,23 @@
-import { parseISO, format } from 'date-fns'
-import { ru } from 'date-fns/locale'
-
 type Props = {
 	dateString: string
 }
 
-/**
- * Дата публикации по-русски: «19 мая 2026 года» вместо «May 19, 2026».
- * Без locale date-fns форматирует по-английски, и на русскоязычном блоге
- * это выглядело как недоперевод.
- */
-const DateFormatter = ({ dateString }: Props) => {
-	const date = parseISO(dateString)
+// Часовой пояс задан явно. Сайт собирается по UTC, браузер читателя живёт по
+// своему времени: статья, вышедшая около полуночи, получала две разные даты, и
+// React из-за этого рисовал всю страницу заново.
+const dateFormat = new Intl.DateTimeFormat('ru-RU', {
+	day: 'numeric',
+	month: 'long',
+	year: 'numeric',
+	timeZone: 'Europe/Moscow'
+})
 
-	return (
-		<time dateTime={dateString}>
-			{format(date, 'd MMMM yyyy', { locale: ru })} года
-		</time>
-	)
+/** Дата публикации: «19 мая 2026 года». */
+const DateFormatter = ({ dateString }: Props) => {
+	// Intl сам дописывает « г.», нам нужно слово целиком
+	const date = dateFormat.format(new Date(dateString)).replace(/\s*г\.$/, '')
+
+	return <time dateTime={dateString}>{date} года</time>
 }
 
 export default DateFormatter

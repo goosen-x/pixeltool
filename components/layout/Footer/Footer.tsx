@@ -176,7 +176,8 @@ export const Footer = () => {
 				<div className='pt-8 border-t border-border/50'>
 					<div className='flex flex-col items-center justify-between gap-2 text-sm text-muted-foreground sm:flex-row'>
 						<div className='flex items-center gap-2'>
-							<span>© {year} PixelTool.</span>
+							{/* suppressHydrationWarning: см. CompactFooter */}
+							<span suppressHydrationWarning>© {year} PixelTool.</span>
 							<span className='hidden sm:inline'>Все права защищены.</span>
 						</div>
 						<GooseLabsCredit />

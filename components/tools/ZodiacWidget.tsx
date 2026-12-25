@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { ToolSelect } from '@/components/ui/tool-select'
 import { toolBar, toolFooterBar } from '@/lib/ui/tool-pill'
+import { useToday } from '@/lib/hooks/useToday'
 import {
 	daysInMonth,
 	ELEMENT_NAMES,
@@ -52,11 +53,12 @@ const ZONES = [
 	{ offset: 12, label: 'Камчатка, UTC+12' }
 ]
 
-const CURRENT_YEAR = new Date().getFullYear()
-const YEARS = Array.from(
-	{ length: CURRENT_YEAR - 1900 + 1 },
-	(_, index) => CURRENT_YEAR - index
-)
+/** Годы рождения от текущего до 1900-го. */
+const yearsUntil = (currentYear: number) =>
+	Array.from(
+		{ length: currentYear - 1900 + 1 },
+		(_, index) => currentYear - index
+	)
 
 /** Погрешность расчёта момента перехода — см. sunLongitude. */
 const UNCERTAINTY_MINUTES = 20
@@ -102,6 +104,7 @@ export function ZodiacWidget({
 	initialDay = 1,
 	expectedSign
 }: ZodiacWidgetProps) {
+	const currentYear = Number(useToday().slice(0, 4))
 	const [month, setMonth] = useState(initialMonth)
 	const [day, setDay] = useState(initialDay)
 	const [year, setYear] = useState<number | null>(null)
@@ -223,7 +226,7 @@ export function ZodiacWidget({
 						aria-label='Год рождения'
 					>
 						<option value=''>Выберите год</option>
-						{YEARS.map(value => (
+						{yearsUntil(currentYear).map(value => (
 							<option key={value} value={value}>
 								{value}
 							</option>

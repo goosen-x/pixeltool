@@ -4,6 +4,8 @@ import { SEO_REDIRECTS } from './lib/seo/seo-redirects.mjs'
 
 const nextConfig = {
 	output: 'standalone',
+	// Дата сборки, одна и та же в HTML и в браузере: см. lib/hooks/useToday.ts
+	env: { BUILD_DATE: new Date().toISOString().slice(0, 10) },
 	// В GitHub Actions типы проверяет соседнее задание (deploy.yml, check)
 	typescript: { ignoreBuildErrors: process.env.SKIP_TYPE_CHECK === '1' },
 	images: {
