@@ -1580,7 +1580,7 @@ export const toolWidgets: Widget[] = [
 		gradient: 'from-pink-500 to-purple-600',
 		title: 'Определить цвет по фото',
 		description:
-			'Узнайте HEX, RGB и HSL любого пикселя на фото: загрузите картинку и нажмите на нужную точку',
+			'Узнайте название, HEX, RGB и HSL любого пикселя на фото: загрузите картинку и нажмите на нужную точку',
 		useCase: 'Подобрать точный код цвета с фотографии для дизайна или вёрстки',
 		recommendedTools: [
 			'color-converter',
@@ -1592,8 +1592,8 @@ export const toolWidgets: Widget[] = [
 		tags: ['color', 'picker', 'eyedropper', 'photo', 'image', 'hex', 'rgb'],
 		metaTitle: 'Определить цвет по фото онлайн: HEX и RGB',
 		metaDescription:
-			'Загрузите фото и нажмите на нужную точку, чтобы получить код цвета в HEX, RGB и HSL. Обработка в браузере, файлы не уходят на сервер.',
-		updatedAt: '2026-12-17'
+			'Загрузите фото и нажмите на нужную точку: получите название цвета по-русски и код в HEX, RGB и HSL. Файлы не уходят на сервер.',
+		updatedAt: '2026-12-25'
 	},
 	{
 		id: 'fraction-calculator',

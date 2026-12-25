@@ -158,7 +158,7 @@ export const cssWidgets: Widget[] = [
 		title: 'Конвертер цветов',
 		metaTitle: 'Конвертер цветов онлайн - hex в rgb, hsl, cmyk',
 		description:
-			'Переводите цвет между HEX, RGB, HSL, CMYK и LAB: вставьте значение в любом формате, и остальные посчитаются сами.',
+			'Переводите цвет между HEX, RGB, HSL, CMYK и LAB: вставьте значение в любом формате, остальные посчитаются сами, а рядом появится название цвета.',
 		useCase:
 			'Перевести цвет из макета в нужный формат: HEX для CSS, RGB или HSL для подстройки, CMYK для печати',
 		recommendedTools: ['svg-encoder', 'bezier-curve', 'css-clamp-calculator'],

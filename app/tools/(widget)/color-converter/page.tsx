@@ -27,6 +27,7 @@ import {
 	type HSL
 } from '@/lib/utils/color-converter'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+import { colorName } from '@/lib/utils/color-name'
 import { parseColor, toHex8 } from './parse-color'
 
 const EXAMPLES = [
@@ -98,6 +99,11 @@ export default function ColorConverterPage() {
 	// («Основные», «Продвинутые», «Web»), и человек, пришедший за CMYK, сначала
 	// видел экран без CMYK. Форматов всего десяток — они помещаются целиком.
 	const FORMATS: { title: string; value: string; hint?: string }[] = [
+		{
+			title: 'Название',
+			value: colorName(rgbValue),
+			hint: 'ближайшее по-русски'
+		},
 		{ title: 'HEX', value: hexValue.toUpperCase() },
 		...(alpha < 1
 			? [
