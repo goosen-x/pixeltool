@@ -1,31 +1,34 @@
 #!/usr/bin/env python3
-"""Проверка deploy/goosen-deploy.sh на поддельных docker и GitHub: python3 deploy/goosen-deploy.test.py
+"""Проверка deploy/goosen-deploy.sh на поддельных docker и GitHub: python3 deploy/goosen-deploy.test.py [скрипт] [часть названия]
 
 Запускать после каждой правки скрипта, до того как ставить его на сервер. Настоящий docker и сеть не нужны.
+У каждого случая свой поддельный сервер в отдельной папке, поэтому они идут одновременно.
 """
+import concurrent.futures
 import json
 import os
 import pathlib
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import traceback
 
-SCRIPT = pathlib.Path(__file__).with_name("goosen-deploy.sh").read_text()
-H = pathlib.Path(tempfile.mkdtemp(prefix="pt-gate-"))
+SCRIPT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else __file__.replace("test.py", "sh")).read_text()
+ROOT = pathlib.Path(tempfile.mkdtemp(prefix="pt-gate-"))
 REPO = "goosen-x/pixeltool"
+SITE, PREVIEW = "127.0.0.1:3000", "172.25.0.10:3000"
 OLD, NEW, DEV = "1" * 40, "a" * 40, "b" * 40
-DIGEST = {OLD: "1" * 64, NEW: "a" * 64, DEV: "b" * 64}
-SECRET = "пароль-из-журнала-сайта"
+LOG = "строка-из-журнала"
+OWNER, GUEST = "goosen-x", "evgenborisen"
 
 CURL = r'''#!/usr/bin/env python3
 import json, os, re, sys
 H = os.environ["HARNESS"]; a = sys.argv[1:]; u = next(x for x in a if x.startswith("http"))
-m = re.match(r"http://127\.0\.0\.1:(\d+)(/.*)$", u)
+m = re.match(r"http://([\d.]+:\d+)(/.*)$", u)
 if m:
-    st = json.load(open(H + "/state.json"))
-    c = next((c for c in st.values() if c["run"] and c["port"] == m[1]), None)
+    c = next((c for c in json.load(open(H + "/state.json"))["containers"].values() if c["run"] and c["at"] == m[1]), None)
     if not c or c["bad"] == "dead":
         print("000" if "-w" in a else "", end=""); sys.exit(7)
     if m[2] == "/api/health":
@@ -34,192 +37,411 @@ if m:
 open(H + "/github.log", "a").write(u + "\n")
 assert "-K" in a and "ghs_" not in " ".join(a), "токен виден в списке процессов"
 assert "Bearer ghs_" in sys.stdin.read()
-d = json.load(open(H + "/gh.json")); path = u.split("/repos/goosen-x/pixeltool/")[1]
-if path not in d: sys.exit(22)
-print(json.dumps(d[path]))
+path = u.split("/repos/goosen-x/pixeltool/")[1]; answers = json.load(open(H + "/github.json"))
+if path not in answers: sys.exit(22)
+asked = open(H + "/github.log").read().split("\n").count(u) # второй ответ нужен там, где запуск меняется по ходу дела
+print(json.dumps(answers[path][min(asked, len(answers[path])) - 1]))
 '''
 DOCKER = r'''#!/usr/bin/env python3
-# контейнеры лежат в state.json: порт, версия, образ, метка, сеть, ограничения
-import json, os, sys
-H = os.environ["HARNESS"]; F = H + "/state.json"; st = json.load(open(F)); a = sys.argv[1:]
-open(H + "/docker.log", "a").write(" ".join(a) + "\n")
-def save(): json.dump(st, open(F, "w"))
+# Контейнеры и образы лежат в state.json. На незнакомую команду ответ всегда ошибка: иначе стенд молчал бы о том, чего не умеет
+import fcntl, fnmatch, json, os, sys, time
+H = os.environ["HARNESS"]; a = sys.argv[1:]; said = " ".join(a) + " "
+open(H + "/docker.log", "a").write(said.strip() + "\n")
+if any(x and said.startswith(x + " ") for x in os.environ.get("HANG", "").split(",")): time.sleep(30)
+if any(x and said.startswith(x + " ") for x in os.environ.get("FAIL", "").split(",")): sys.exit(1)
+lock = open(H + "/state.lock", "w"); fcntl.flock(lock, fcntl.LOCK_EX)
+F = H + "/state.json"; st = json.load(open(F)); box, images = st["containers"], st["images"]
+def save(): open(F + ".new", "w").write(json.dumps(st)); os.replace(F + ".new", F)
 def opt(name): return a[a.index(name) + 1] if name in a else ""
+def image(ref): return next((i for i in images if ref == i["id"] or ref.split("@")[-1] == i["id"] or ref in i["tags"]), None)
+def busy(at, but=""): return any(c["run"] and c["at"] == at for n, c in box.items() if n != but)
 if a[0] == "run":
-    n = opt("--name")
-    if n in st: sys.exit(125)
+    n = opt("--name"); at = opt("-p").rpartition(":")[0] or opt("--ip") + ":3000"
+    if n in box or not image(a[-1]) or busy(at): sys.exit(125)
     where, _, bad = os.environ.get("BAD", "").partition("=")
     mine = where == "candidate" and n.endswith("candidate") or where == "switch" and not n.endswith("candidate")
-    st[n] = {"run": True, "port": opt("-p").split(":")[1], "release": opt("-e").split("=")[1], "image": a[-1], "bad": bad if mine else "",
-             "label": opt("--label"), "net": opt("--network"), "vars": opt("--env-file"), "args": " ".join(a)}
+    box[n] = {"run": True, "at": at, "release": opt("-e").split("=")[1], "image": image(a[-1])["id"], "bad": bad if mine else "", "args": " ".join(a)}
     save()
-elif a[:2] == ["container", "inspect"]: sys.exit(a[2] not in st)
+elif a[:2] == ["container", "inspect"]:
+    if a[-1] not in box: sys.exit(1)
+    if "-f" in a: print(str(box[a[-1]]["run"]).lower())
+elif a[:2] == ["network", "inspect"]: print(os.environ.get("INTERNAL", "true"))
+elif a[:2] == ["image", "inspect"]: print(os.environ.get("VOLUMES", "0"))
 elif a[0] == "rm":
-    ok = st.pop(a[-1], None); save(); sys.exit(not ok)
+    if not box.pop(a[-1], None): sys.exit(1)
+    save()
 elif a[0] == "stop":
-    if a[1] not in st: sys.exit(1)
-    st[a[1]]["run"] = False; save()
+    if a[1] not in box: sys.exit(1)
+    box[a[1]]["run"] = False; save()
 elif a[0] == "start":
     if a[1] == "pixeltool-preview-db": sys.exit("DBDOWN" in os.environ)
-    st[a[1]]["run"] = True; save()
+    if a[1] not in box or busy(box[a[1]]["at"], a[1]): sys.exit(1)
+    box[a[1]]["run"] = True; save()
 elif a[0] == "rename":
-    if a[2] in st or a[1] not in st: sys.exit(1)
-    st[a[2]] = st.pop(a[1]); save()
-elif a[0] == "login": sys.stdin.read(); sys.exit("NOLOGIN" in os.environ)
-elif a[0] == "pull": sys.exit("NOPULL" in os.environ)
-elif a[0] == "logs": print("ошибка запуска, ''' + SECRET + r'''")
-elif a[0] == "cp":
-    if "NOCP" in os.environ: sys.exit(1)
-    open(a[-1] + "/new.js", "w").write("x")
+    if a[2] in box or a[1] not in box: sys.exit(1)
+    box[a[2]] = box.pop(a[1]); save()
+elif a[0] == "login": sys.stdin.read()
+elif a[0] == "pull":
+    if "HUGE" in os.environ: open(H + "/free", "w").write("20"); fcntl.flock(lock, fcntl.LOCK_UN); time.sleep(float(os.environ["HUGE"]))
+    if not image(a[-1]): images.insert(0, {"id": a[-1].split("@")[1], "tags": []}); save()
+elif a[0] == "tag": image(a[1])["tags"].append(a[2]); save()
+elif a[0] == "images":
+    for i in images:
+        if ":" not in a[1] or any(fnmatch.fnmatchcase(t, a[1]) for t in i["tags"]): print(i["id"])
+elif a[0] == "rmi":
+    used = {c["image"] for c in box.values()}
+    st["images"] = [i for i in images if i["id"] not in a[1:] or i["id"] in used]; save(); sys.exit(bool(used & set(a[1:])))
+elif a[0] == "logs": print("ошибка запуска, ''' + LOG + r'''")
+elif a[0] == "cp": open(a[-1] + "/new.js", "w").write("x")
+else: open(H + "/unknown", "a").write(said + "\n"); sys.exit(64)
 '''
-
-fails = 0
-
-
-def ok(name, cond, info=""):
-    global fails
-    fails += not cond
-    print("ok  " if cond else "СБОЙ", name, "" if cond else info)
-
-
-def reset():
-    for x in H.iterdir():
-        shutil.rmtree(x) if x.is_dir() else x.unlink()
-    (H / "bin").mkdir()
-    for name, text in (("curl", CURL), ("docker", DOCKER), ("sleep", "#!/bin/sh\n")):
-        (H / "bin" / name).write_text(text)
-        (H / "bin" / name).chmod(0o755)
-    (H / "site/ci").mkdir(parents=True)
-    (H / "site/static-cache/_next/static").mkdir(parents=True)
-    (H / "preview").mkdir()
-    s = SCRIPT.replace("HOME_DIR=/root/pixeltool\n", f"HOME_DIR={H}/site\n").replace("PREVIEW_DIR=/root/pixeltool-preview\n", f"PREVIEW_DIR={H}/preview\n")
-    assert s.count(str(H)) == 2 and "SECONDS + 60" in s
-    (H / "deploy.sh").write_text(s.replace("SECONDS + 60", "SECONDS + 1"))
-    put({"pixeltool": old()})
-
-
-def old(port="3000", release=OLD, image="old"):
-    return {"run": True, "port": port, "release": release, "image": image, "bad": "", "label": "", "net": "", "vars": "", "args": ""}
-
-
-def put(state):
-    (H / "state.json").write_text(json.dumps(state))
-
-
-def state():
-    return json.loads((H / "state.json").read_text())
-
-
+DF = '#!/bin/sh\necho Avail; echo " $(cat "$HARNESS/free")G"\n'
 RULE = {"type": "pull_request", "parameters": {"required_approving_review_count": 1, "require_code_owner_review": True}}
 
 
-def world(sha=NEW, actor="goosen-x", trigger=None, event="push", branch="main", status="in_progress", art=(), run=7,
-          path=".github/workflows/deploy.yml", repo=REPO, head=REPO, rules=(RULE,), real=None):
-    arts = art if isinstance(art, list) else [{"name": "image-" + DIGEST[sha], "expired": False, "created_at": "2"}]
-    gh = {f"actions/runs/{run}": {"repository": {"full_name": repo}, "head_repository": {"full_name": head}, "head_sha": real or sha,
-                                  "head_branch": branch, "event": event, "path": path, "status": status,
-                                  "actor": {"login": actor}, "triggering_actor": {"login": trigger or actor}},
-          f"actions/runs/{run}/artifacts?per_page=100": {"artifacts": arts}}
-    if rules is not None:
-        gh["rules/branches/main?per_page=100"] = list(rules)
-    (H / "gh.json").write_text(json.dumps(gh))
+def digest(sha):
+    return "sha256:" + sha[0] * 64
 
 
-def go(sha=NEW, run=7, said=None, token="ghs_testtesttesttesttest\n", **env):
-    r = subprocess.run(["bash", str(H / "deploy.sh")], input=token, capture_output=True, text=True, timeout=60,
-                       env={"PATH": f"{H}/bin:{os.environ['PATH']}", "HARNESS": str(H),
-                            "SSH_ORIGINAL_COMMAND": f"{sha} {run}" if said is None else said, **env})
-    return r.returncode, r.stdout + r.stderr
+def old(at=SITE, sha=OLD, **more):
+    return {"run": True, "at": at, "release": sha, "image": digest(sha), "bad": "", "args": "", **more}
 
 
-def same(r):
-    """Отказ: сайт не тронут, ни один контейнер не запускался."""
-    log = (H / "docker.log").read_text() if (H / "docker.log").exists() else ""
-    return r[0] == 1 and state() == {"pixeltool": old()} and "run " not in log and "pull" not in log
+def stamp(tail, created="2", expired=False):
+    return {"name": "image-" + tail, "expired": expired, "created_at": created}
 
 
-def clean():
-    return not [x for x in (H / "site/ci").iterdir() if x.name.startswith("work")]
+def answers(sha=NEW, actor=OWNER, trigger=None, event="push", branch="main", status="in_progress", then=None, art=None, run=7, real=None,
+            path=".github/workflows/deploy.yml", repo=REPO, head=REPO, rules=(RULE,), others=({"type": "creation"},),
+            tags=({"target": "tag", "enforcement": "active"},)):
+    """Что GitHub отвечает на вопросы скрипта. None: не отвечает."""
+    info = {"repository": {"full_name": repo}, "head_repository": {"full_name": head}, "head_sha": real or sha, "head_branch": branch,
+            "event": event, "path": path, "status": status, "actor": {"login": actor}, "triggering_actor": {"login": trigger or actor}}
+    art = [stamp(sha[0] * 64)] if art is None else art
+    said = {f"actions/runs/{run}": [info, {**info, **(then or {})}], f"actions/runs/{run}/artifacts?per_page=100": [{"artifacts": art}]}
+    for key, value in (("rules/branches/main", rules), ("rules/branches/Main", others), ("rulesets", tags)):
+        if value is not None:
+            said[key + "?per_page=100"] = [list(value)]
+    return said
 
 
-pin = lambda s: f"ghcr.io/{REPO}@sha256:{DIGEST[s]}"  # noqa: E731
+class Server:
+    """Поддельный goosen: по умолчанию работает прошлая версия сайта, свободно 66 ГБ."""
+
+    def __init__(self, containers=None, free=66, **run):
+        self.dir = pathlib.Path(tempfile.mkdtemp(dir=ROOT))
+        (self.dir / "bin").mkdir()
+        (self.dir / "preview").mkdir()
+        (self.dir / "site/ci").mkdir(parents=True)
+        for name, text in (("curl", CURL), ("docker", DOCKER), ("df", DF), ("sleep", "#!/bin/sh\n")):
+            (self.dir / "bin" / name).write_text(text)
+            (self.dir / "bin" / name).chmod(0o755)
+        s = SCRIPT.replace("HOME_DIR=/root/pixeltool\n", f"HOME_DIR={self.dir}/site\n").replace("PREVIEW_DIR=/root/pixeltool-preview\n", f"PREVIEW_DIR={self.dir}/preview\n")
+        assert s.count(str(self.dir)) == 2 and "SECONDS + 60" in s and "timeout -k 5 60 docker" in s
+        (self.dir / "deploy.sh").write_text(s.replace("SECONDS + 60", "SECONDS + 1").replace("timeout -k 5 60 docker", "timeout -k 1 3 docker"))
+        (self.dir / "free").write_text(str(free))
+        self.before = {"pixeltool": old()} if containers is None else containers
+        images = [{"id": x, "tags": []} for x in dict.fromkeys(c["image"] for c in self.before.values())]
+        (self.dir / "state.json").write_text(json.dumps({"containers": self.before, "images": images}))
+        self.github(**run)
+
+    def github(self, **run):
+        self.said = f"{run.get('sha', NEW)} {run.get('run', 7)}"
+        (self.dir / "github.json").write_text(json.dumps(answers(**run)))
+        (self.dir / "github.log").unlink(missing_ok=True)
+
+    def start(self, said=None, token="ghs_testtesttesttesttest\n", out=subprocess.PIPE, **env):
+        (self.dir / "token").write_text(token)
+        return subprocess.Popen(["bash", str(self.dir / "deploy.sh")], stdin=open(self.dir / "token"), stdout=out, stderr=subprocess.STDOUT, text=True,
+                                env={"PATH": f"{self.dir}/bin:{os.environ['PATH']}", "HARNESS": str(self.dir),
+                                     "SSH_ORIGINAL_COMMAND": self.said if said is None else said, **env})
+
+    def go(self, **kw):
+        p = self.start(**kw)
+        self.out = p.communicate(timeout=60)[0]
+        self.code = p.returncode
+        return self
+
+    @property
+    def state(self):
+        return json.loads((self.dir / "state.json").read_text())["containers"]
+
+    @property
+    def images(self):
+        """Первые знаки отпечатков образов на сервере, новые сверху."""
+        return "".join(x["id"][7] for x in json.loads((self.dir / "state.json").read_text())["images"])
+
+    @property
+    def docker(self):
+        return (self.dir / "docker.log").read_text().splitlines() if (self.dir / "docker.log").exists() else []
+
+    def clean(self):
+        return not list((self.dir / "site/ci").glob("work*"))
+
+    def refused(self):
+        """Отказ до выкладки: ни один контейнер не тронут, образ не скачан."""
+        return self.code == 1 and self.state == self.before and not [x for x in self.docker if x.startswith(("run ", "pull ", "stop ", "rename "))]
+
+    def __str__(self):
+        return f"код {getattr(self, 'code', '?')} · {getattr(self, 'out', '')!r} · {json.dumps(self.state, ensure_ascii=False)} · образы {self.images}"
+
+
+cases = []
+
+
+def case(name):
+    return lambda f: cases.append((name, f))
+
 
 # ── сайт ────────────────────────────────────────────────────────────────────
-reset(); world(); r = go(); s = state()
-ok("слияние владельца выкладывается, образ по отпечатку", r[0] == 0 and "ВЫЛОЖЕНО" in r[1] and set(s) == {"pixeltool"} and s["pixeltool"]["image"] == pin(NEW), (r, s))
-ok("  порт только на этой машине, своя сеть, свои переменные, метка с коммитом",
-   "-p 127.0.0.1:3000:3000" in s["pixeltool"]["args"] and s["pixeltool"]["net"] == "pixeltool-net"
-   and s["pixeltool"]["vars"].endswith("/site/.env.production") and s["pixeltool"]["label"] == "pixeltool.commit=" + NEW, s)
-ok("  файлы сборки скопированы и читаются веб-сервером", (H / "site/static-cache/_next/static/new.js").stat().st_mode & 0o044 == 0o044)
-ok("  временные папки убраны", clean())
-r = go(); ok("повтор той же версии проходит", r[0] == 0 and state()["pixeltool"]["image"] == pin(NEW), r)
-reset(); world(event="workflow_dispatch"); r = go(); ok("кнопка Run workflow владельца на main выкладывает", r[0] == 0, r)
+@case("слияние владельца выкладывается, образ по отпечатку")
+def _():
+    s = Server().go()
+    c = s.state["pixeltool"]
+    assert s.code == 0 and "ВЫЛОЖЕНО" in s.out and set(s.state) == {"pixeltool"} and c["image"] == digest(NEW), s
+    for x in ("-p 127.0.0.1:3000:3000", "--network pixeltool-net", "/site/.env.production", "--label pixeltool.commit=" + NEW, "max-size=10m", "@" + digest(NEW)):
+        assert x in c["args"], (x, c)
+    assert (s.dir / "site/static-cache/_next/static/new.js").stat().st_mode & 0o044 == 0o044, "файлы сборки не читаются веб-сервером"
+    assert s.clean(), "остались временные папки"
+    assert s.go().code == 0 and s.state["pixeltool"]["image"] == digest(NEW), f"повтор той же версии: {s}"
+
+
+@case("кнопка Run workflow владельца на main выкладывает")
+def _():
+    s = Server(event="workflow_dispatch").go()
+    assert s.code == 0, s
+
+
 for name, kw in {
-    "push Евгения в main": dict(actor="evgenborisen"),
-    "Евгений повторил запуск владельца": dict(trigger="evgenborisen"),
-    "владелец повторил запуск Евгения": dict(actor="evgenborisen", trigger="goosen-x"),
+    "push Евгения в main": dict(actor=GUEST),
+    "Евгений повторил запуск владельца": dict(trigger=GUEST),
+    "владелец повторил запуск Евгения": dict(actor=GUEST, trigger=OWNER),
     "запуск от имени GitHub Actions": dict(actor="github-actions[bot]"),
     "запуск другой ветки": dict(branch="feat/x"),
+    "ветка Main с большой буквы": dict(branch="Main"),
     "запуск без ветки": dict(branch=None),
     "чужой файл запуска": dict(path=".github/workflows/evil.yml"),
     "запрос на слияние": dict(event="pull_request"),
-    "запуск из копии репозитория": dict(head="evgenborisen/pixeltool"),
-    "запуск другого репозитория": dict(repo="evgenborisen/pixeltool"),
+    "запуск из копии репозитория": dict(head=GUEST + "/pixeltool"),
+    "запуск другого репозитория": dict(repo=GUEST + "/pixeltool"),
     "завершённый запуск": dict(status="completed"),
+    "запуск отменили, пока ждали очередь": dict(then={"status": "completed"}),
     "запуск другого коммита": dict(real=DEV),
     "защита main выключена": dict(rules=[]),
     "GitHub не ответил про защиту": dict(rules=None),
     "защита без согласия владельца": dict(rules=[{"type": "pull_request", "parameters": {"required_approving_review_count": 0, "require_code_owner_review": True}}]),
     "защита без владельца кода": dict(rules=[{"type": "pull_request", "parameters": {"required_approving_review_count": 1, "require_code_owner_review": False}}]),
     "другое правило": dict(rules=[{"type": "deletion"}, {"type": "non_fast_forward"}]),
+    "ветку Main может создать кто угодно": dict(others=[{"type": "deletion"}]),
+    "GitHub не ответил про чужие ветки": dict(others=None),
+    "нет правила про метки": dict(tags=[{"target": "branch", "enforcement": "active"}]),
+    "правило про метки выключено": dict(tags=[{"target": "tag", "enforcement": "disabled"}]),
+    "GitHub не ответил про метки": dict(tags=None),
     "нет отпечатка образа": dict(art=[]),
-    "отпечаток просрочен": dict(art=[{"name": "image-" + "a" * 64, "expired": True, "created_at": "2"}]),
-    "отпечаток с лишними знаками": dict(art=[{"name": "image-" + "a" * 64 + "; reboot", "expired": False, "created_at": "2"}]),
-    "отпечаток с переводом строки": dict(art=[{"name": "image-" + "a" * 64 + "\n--privileged", "expired": False, "created_at": "2"}]),
+    "отпечаток просрочен": dict(art=[stamp("a" * 64, expired=True)]),
+    "отпечаток с лишними знаками": dict(art=[stamp("a" * 64 + "; reboot")]),
+    "отпечаток с переводом строки": dict(art=[stamp("a" * 64 + "\n--privileged")]),
 }.items():
-    reset(); world(**kw); r = go(); ok(f"отказ: {name}", same(r), r)
+    @case(f"отказ: {name}")
+    def _(kw=kw):
+        s = Server(**kw).go()
+        assert s.refused(), s
+
 for name, kw in {
     "в команде названа цель": dict(said=f"production {NEW} 7"), "лишнее слово": dict(said=f"{NEW} 7 bash"), "пустая команда": dict(said=""),
-    "не коммит": dict(said="main 7"), "подстановка": dict(said=f"$(id) 7"), "номер запуска с путём": dict(said=f"{NEW} 7/../8"),
+    "не коммит": dict(said="main 7"), "подстановка": dict(said="$(id) 7"), "номер запуска с путём": dict(said=f"{NEW} 7/../8"),
     "нет токена": dict(token=""), "мусор вместо токена": dict(token='x" url = "http://evil\n'),
 }.items():
-    reset(); world(); r = go(**kw); ok(f"отказ, GitHub даже не спрошен: {name}", same(r) and not (H / "github.log").exists(), r)
-reset(); world(art=[{"name": "image-" + "c" * 64, "expired": False, "created_at": "1"}, {"name": "image-" + "a" * 64, "expired": False, "created_at": "2"}])
-r = go(); ok("после повтора сборки берётся последний отпечаток", state()["pixeltool"]["image"] == pin(NEW), r)
+    @case(f"отказ, GitHub даже не спрошен: {name}")
+    def _(kw=kw):
+        s = Server().go(**kw)
+        assert s.refused() and not (s.dir / "github.log").exists(), s
+
+
+@case("после повтора сборки берётся последний отпечаток")
+def _():
+    s = Server(art=[stamp("c" * 64, "1"), stamp("a" * 64, "2")]).go()
+    assert s.state["pixeltool"]["image"] == digest(NEW), s
+
 
 # ── поломки ─────────────────────────────────────────────────────────────────
-for name, bad in (("не запускается", "candidate=dead"), ("не открывает блог", "candidate=/blog"), ("называет не тот коммит", "candidate=release")):
-    reset(); world(); r = go(BAD=bad)
-    ok(f"новая версия {name}: сайт на старой", r[0] == 1 and state() == {"pixeltool": old()} and clean(), (r, state()))
-    ok("  журнал сайта остаётся на сервере и не попадает в открытый вывод", SECRET not in r[1] and SECRET in (H / "site/ci/failed.log").read_text(), r)
-for bad in ("switch=dead", "switch=/tools"):
-    reset(); world(); r = go(BAD=bad)
-    ok(f"не поднялась после переключения ({bad}): вернулась старая", r[0] == 1 and "Вернул старую" in r[1] and state() == {"pixeltool": old()} and SECRET not in r[1], (r, state()))
-for name, env in (("реестр не пустил", "NOLOGIN"), ("образ не скачался", "NOPULL"), ("файлы сборки не скопировались", "NOCP")):
-    reset(); world(); r = go(**{env: "1"}); ok(f"{name}: сайт на старой", r[0] == 1 and state() == {"pixeltool": old()} and clean(), (r, state()))
-reset(); world(); put({"pixeltool-previous": {**old(), "run": False}}); r = go()
-ok("сервер упал посреди переключения: чинится", r[0] == 0 and set(state()) == {"pixeltool"} and state()["pixeltool"]["image"] == pin(NEW), (r, state()))
-reset(); world(); put({"pixeltool": old(), "pixeltool-previous": {**old(image="older"), "run": False}}); r = go(BAD="switch=dead")
-ok("остаток прошлой выкладки: возвращается рабочая, а не позапрошлая", state() == {"pixeltool": old()}, (r, state()))
-reset(); world(); put({"pixeltool": {**old(image="broken"), "bad": "dead"}, "pixeltool-previous": {**old(image="good"), "run": False}}); r = go(BAD="switch=dead")
-ok("остаток, а текущая сломана: возвращается рабочая из остатка", state()["pixeltool"]["image"] == "good" and state()["pixeltool"]["run"], (r, state()))
+for bad in ("dead", "/blog", "release"):
+    @case(f"новая версия сломана ({bad}): сайт на старой, журнал не попадает в открытый вывод")
+    def _(bad=bad):
+        s = Server().go(BAD="candidate=" + bad)
+        assert s.code == 1 and s.state == s.before and s.clean() and s.images == "1", s
+        assert LOG not in s.out and LOG in (s.dir / "site/ci/failed.log").read_text(), s
+
+for bad in ("dead", "/tools"):
+    @case(f"не поднялась после переключения ({bad}): вернулась старая")
+    def _(bad=bad):
+        s = Server().go(BAD="switch=" + bad)
+        assert s.code == 1 and "Вернул старую" in s.out and s.state == s.before and LOG not in s.out, s
+
+for name, env in {
+    "реестр не пустил": dict(FAIL="login"), "образ не скачался": dict(FAIL="pull"), "файлы сборки не скопировались": dict(FAIL="cp"),
+    "контейнер не переименовался": dict(FAIL="rename pixeltool pixeltool-previous"), "docker run завис": dict(HANG="run -d --name pixeltool-candidate"),
+    "старая не остановилась": dict(HANG="stop pixeltool-previous"),
+}.items():
+    @case(f"{name}: сайт на старой")
+    def _(env=env):
+        s = Server().go(**env)
+        assert s.code == 1 and s.state == s.before and s.clean() and s.out.strip(), s
+
+
+@case("Docker не удалил сломанную новую: сайт поднят на старой, следующая выкладка чинит остальное")
+def _():
+    s = Server().go(BAD="switch=dead", FAIL="rm -fv pixeltool")
+    assert s.code == 1 and s.state["pixeltool-previous"] == old() and not s.state["pixeltool"]["run"] and "Вернул старую" in s.out, s
+    s.go(BAD="switch=dead")
+    assert s.code == 1 and s.state == s.before, s
+    s.go()
+    assert s.code == 0 and set(s.state) == {"pixeltool"} and s.state["pixeltool"]["image"] == digest(NEW), s
+
+
+@case("старая не поднялась: в выводе сказано, что нужны руки")
+def _():
+    s = Server().go(BAD="switch=dead", FAIL="start pixeltool-previous")
+    assert s.code == 1 and "нужны руки" in s.out, s
+
+
+@case("сервер упал посреди переключения: чинится")
+def _():
+    s = Server({"pixeltool-previous": old(run=False)}).go()
+    assert s.code == 0 and set(s.state) == {"pixeltool"} and s.state["pixeltool"]["image"] == digest(NEW), s
+
+
+@case("остаток прошлой выкладки: возвращается рабочая, а не позапрошлая")
+def _():
+    s = Server({"pixeltool": old(), "pixeltool-previous": old(sha="0" * 40, run=False)}).go(BAD="switch=dead")
+    assert s.state == {"pixeltool": old()}, s
+
+
+@case("остаток, а текущая сломана: возвращается рабочая из остатка")
+def _():
+    s = Server({"pixeltool": old(sha="0" * 40, bad="dead"), "pixeltool-previous": old(run=False)}).go(BAD="switch=dead")
+    assert s.state == {"pixeltool": old()}, s
+
+
+for bad in ("", "candidate=dead", "switch=dead", "switch=/tools"):
+    @case(f"GitHub отключился посреди выкладки ({bad or 'удачной'}): сайт в порядке")
+    def _(bad=bad):
+        s = Server()
+        r, w = os.pipe()
+        p = s.start(out=w, BAD=bad)
+        os.close(w)
+        os.close(r)
+        p.wait(60)
+        assert s.state == s.before if bad else s.state["pixeltool"]["image"] == digest(NEW), s
+        assert set(s.state) == {"pixeltool"} and s.clean(), s
+
+
+@case("мало места: ничего не меняется")
+def _():
+    s = Server(free=14).go()
+    assert s.refused() and "14 ГБ" in s.out, s
+
+
+for wait in ("0", "30"):
+    @case(f"образ съедает диск ({'уже скачан' if wait == '0' else 'ещё качается'}): отказ, образ удалён")
+    def _(wait=wait):
+        since = time.monotonic()
+        s = Server().go(HUGE=wait)
+        assert s.code == 1 and s.state == s.before and "больше 4 ГБ" in s.out and s.images == "1", s
+        assert time.monotonic() - since < 20, "скачивание не остановлено"
+
 
 # ── превью ──────────────────────────────────────────────────────────────────
-reset(); world(DEV, "evgenborisen", branch="dev", rules=None); r = go(DEV); s = state()
-ok("push Евгения в dev выходит на превью, сайт не тронут", r[0] == 0 and s["pixeltool"] == old() and s["pixeltool-preview"]["image"] == pin(DEV), (r, s))
-a = s.get("pixeltool-preview", {}).get("args", "")
-ok("  своя сеть, без ключей сайта, урезанные права, порт только на этой машине",
-   s["pixeltool-preview"]["net"] == "pixeltool-preview" and s["pixeltool-preview"]["vars"].endswith("/preview/.env")
-   and all(x in a for x in ("--cap-drop ALL", "no-new-privileges", "--memory 512m", "--pids-limit 256", "127.0.0.1:3002:3000")) and " -v " not in a, a)
-ok("  в накопленные файлы сайта превью ничего не пишет", not list((H / "site/static-cache/_next/static").iterdir()))
-reset(); world(NEW, branch="dev"); r = go(); s = state()
-ok("запуск dev выходит только на превью, даже если его отправил владелец", r[0] == 0 and s["pixeltool"] == old() and "pixeltool-preview" in s, (r, s))
-reset(); world(DEV, "evgenborisen", branch="dev"); r = go(DEV, DBDOWN="1"); ok("база превью не запустилась: отказ до скачивания", same(r), r)
-reset(); world(DEV, "evgenborisen", branch="dev"); r = go(DEV, BAD="candidate=dead")
-ok("превью сломано: журнал виден автору правки, сайт цел", r[0] == 1 and SECRET in r[1] and state() == {"pixeltool": old()}, (r, state()))
-log = [x for x in (H / "docker.log").read_text().splitlines() if x.startswith("run ")]
-ok("журналы контейнеров ограничены", log and all("max-size=10m" in x for x in log), log)
+@case("push Евгения в dev выходит на превью, сайт не тронут")
+def _():
+    s = Server(sha=DEV, actor=GUEST, branch="dev", rules=None, others=None, tags=None).go()
+    c = s.state["pixeltool-preview"]
+    assert s.code == 0 and s.state["pixeltool"] == old() and c["image"] == digest(DEV), s
+    for x in ("--network pixeltool-preview", "--ip 172.25.0.10", "--cap-drop ALL", "no-new-privileges", "--read-only", "--memory 512m", "--memory-swap 512m",
+              "--oom-score-adj 800", "--pids-limit 256", "--cpus 1", "max-size=10m", "/preview/.env"):
+        assert x in c["args"], (x, c)
+    assert " -v " not in c["args"] and " -p " not in c["args"] and ".env.production" not in c["args"], c
+    assert not (s.dir / "site/static-cache").exists(), "превью написало в файлы сайта"
+    assert len([x for x in s.docker if x.startswith("run ")]) == 1, "рядом запускался второй экземпляр превью"
 
-shutil.rmtree(H)
-print("сбоев:", fails)
-sys.exit(bool(fails))
+
+@case("запуск dev выходит только на превью, даже если его отправил владелец")
+def _():
+    s = Server(branch="dev").go()
+    assert s.code == 0 and s.state["pixeltool"] == old() and "pixeltool-preview" in s.state, s
+
+
+for name, env in {"база превью не запустилась": dict(DBDOWN="1"), "сеть превью открыта наружу": dict(INTERNAL="false"),
+                  "Docker не ответил про сеть": dict(FAIL="network inspect")}.items():
+    @case(f"отказ: {name}")
+    def _(env=env):
+        s = Server(sha=DEV, actor=GUEST, branch="dev").go(**env)
+        assert s.refused(), s
+
+
+@case("отказ: в образе превью объявлен том")
+def _():
+    s = Server(sha=DEV, actor=GUEST, branch="dev").go(VOLUMES="1")
+    assert s.code == 1 and "VOLUME" in s.out and s.state == s.before and s.images == "1", s
+
+
+@case("первое превью сломано: журнал виден автору правки, сайт цел")
+def _():
+    s = Server(sha=DEV, actor=GUEST, branch="dev").go(BAD="switch=dead")
+    assert s.code == 1 and LOG in s.out and s.state == s.before, s
+
+
+@case("превью сломано: возвращается прошлое")
+def _():
+    s = Server({"pixeltool": old(), "pixeltool-preview": old(PREVIEW, "0" * 40)}, sha=DEV, actor=GUEST, branch="dev").go(BAD="switch=/blog")
+    assert s.code == 1 and "Вернул старую" in s.out and s.state == s.before, s
+
+
+@case("сайт и превью выкладываются одновременно")
+def _():
+    s = Server()
+    (s.dir / "github.json").write_text(json.dumps({**answers(), **answers(sha=DEV, actor=GUEST, branch="dev", run=8)}))
+    both = s.start(), s.start(said=f"{DEV} 8")
+    out = [p.communicate(timeout=60)[0] for p in both]
+    assert [p.returncode for p in both] == [0, 0], (out, str(s))
+    assert {n: c["image"] for n, c in s.state.items()} == {"pixeltool": digest(NEW), "pixeltool-preview": digest(DEV)}, s
+
+
+# ── какие образы остаются на сервере ────────────────────────────────────────
+@case("остаются по три последние версии сайта и превью, откат их не удаляет")
+def _():
+    s = Server()
+    for n in "2345":
+        s.github(sha=n * 40)
+        assert s.go().code == 0, s
+    for n in "6789":
+        s.github(sha=n * 40, actor=GUEST, branch="dev")
+        assert s.go().code == 0, s
+    assert s.images == "987543", s
+    s.github(sha="4" * 40)
+    assert s.go().code == 0 and s.images == "987543", s
+
+
+def check(one):
+    name, f = one
+    try:
+        f()
+    except AssertionError as e:
+        return name, str(e) or "не сошлось"
+    except Exception:  # noqa: BLE001 — сбой одного случая остальным не мешает
+        return name, traceback.format_exc()
+    return name, None
+
+
+picked = [c for c in cases if not sys.argv[2:] or any(x in c[0] for x in sys.argv[2:])]
+with concurrent.futures.ThreadPoolExecutor(6) as pool:
+    results = list(pool.map(check, picked))
+for name, error in results:
+    print("ok  " if error is None else "СБОЙ", name, "" if error is None else error)
+unknown = sorted({x for f in ROOT.glob("*/unknown") for x in f.read_text().splitlines()})
+if unknown:
+    print("СБОЙ стенд не знает команд docker:", unknown)
+shutil.rmtree(ROOT)
+fails = sum(error is not None for _, error in results) + bool(unknown)
+print(f"случаев: {len(results)}, сбоев: {fails}")
+sys.exit(bool(fails or not results))

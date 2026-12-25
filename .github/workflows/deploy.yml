@@ -150,11 +150,12 @@ jobs:
           overwrite: true
 
   deploy:
-    name: ${{ github.ref == 'refs/heads/dev' && 'Превью' || 'Сайт' }}
+    name: Выкладка
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
     needs: [check, build]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Сервер может 10 минут ждать соседнюю выкладку и ещё 5 качать образ
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: read
