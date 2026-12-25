@@ -219,6 +219,7 @@ function PokemonCard({ name, sprite }) {
 								className='mx-auto h-20 w-20'
 								width={80}
 								height={80}
+								loading='lazy'
 							/>
 							<p className='mt-2 text-sm text-foreground capitalize'>
 								{p.name}

@@ -17,6 +17,7 @@ import {
 	formatHsl,
 	type RGB
 } from '@/lib/utils/color-converter'
+import { colorName } from '@/lib/utils/color-name'
 import { PhotoColorPickerSeo } from './PhotoColorPickerSeo'
 import { decodeTiff, TiffTooLargeError } from './decode-tiff'
 import { sourcePoint } from './sampling'
@@ -605,6 +606,7 @@ export default function PhotoColorPickerPage() {
 
 	const FORMATS = picked
 		? [
+				{ title: 'Цвет', value: colorName(picked) },
 				{ title: 'HEX', value: hex!.toUpperCase() },
 				{ title: 'RGB', value: rgbText! },
 				{ title: 'HSL', value: hsl! }
@@ -851,7 +853,8 @@ export default function PhotoColorPickerPage() {
 									key={`${colorHex}-${index}`}
 									type='button'
 									onClick={() => setPicked(color)}
-									title={colorHex.toUpperCase()}
+									title={`${colorName(color)}, ${colorHex.toUpperCase()}`}
+									aria-label={`${colorName(color)}, ${colorHex.toUpperCase()}`}
 									className='h-6 w-6 cursor-pointer rounded-full border transition-transform hover:scale-110'
 									style={{ backgroundColor: colorHex }}
 								/>

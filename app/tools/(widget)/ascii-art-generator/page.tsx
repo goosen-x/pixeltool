@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { ToolSelect } from '@/components/ui/tool-select'
 import { cn } from '@/lib/utils'
+import { pluralizeRu } from '@/lib/utils/pluralize'
 import {
 	toolBar,
 	toolFooterBar,
@@ -37,6 +38,7 @@ import {
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { AsciiArtGeneratorSeo } from './AsciiArtGeneratorSeo'
+import { ASCII_FONT, AsciiImagePreview } from './AsciiImagePreview'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
 type Mode = 'text' | 'image' | 'patterns'
@@ -86,6 +88,7 @@ export default function AsciiArtGeneratorPage() {
 	const [width, setWidth] = useState(80)
 	const [charset, setCharset] = useState<AsciiCharset>('basic')
 	const [invert, setInvert] = useState(false)
+	const [imageError, setImageError] = useState('')
 	const fileInputRef = useRef<HTMLInputElement>(null)
 
 	const [selectedPattern, setSelectedPattern] = useState('')
@@ -119,26 +122,52 @@ export default function AsciiArtGeneratorPage() {
 	useEffect(() => {
 		if (mode !== 'image' || !imagePreview) return
 
+		let cancelled = false
 		const img = new window.Image()
 		img.onload = () => {
-			const canvas = document.createElement('canvas')
-			const ctx = canvas.getContext('2d')!
-			canvas.width = img.width
-			canvas.height = img.height
-			ctx.drawImage(img, 0, 0)
+			if (cancelled) return
+			try {
+				const canvas = document.createElement('canvas')
+				const ctx = canvas.getContext('2d')!
+				canvas.width = img.width
+				canvas.height = img.height
+				ctx.drawImage(img, 0, 0)
 
-			const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
-			setAsciiOutput(imageToAscii(imageData, { width, charset, invert }))
+				const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
+				setAsciiOutput(imageToAscii(imageData, { width, charset, invert }))
+			} catch {
+				showError()
+			}
 		}
+		const showError = () => {
+			if (cancelled) return
+			setImageError(
+				'Не удалось прочитать изображение. Попробуйте другой файл в формате JPG, PNG или WebP.'
+			)
+			setImagePreview(null)
+			setAsciiOutput('')
+		}
+		img.onerror = showError
 		img.src = imagePreview
+		return () => {
+			cancelled = true
+		}
 	}, [mode, imagePreview, width, charset, invert])
 
 	const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
 		const file = event.target.files?.[0]
 		if (!file) return
+		event.target.value = ''
+		setImageError('')
+		if (!file.type.startsWith('image/')) {
+			setImageError('Выберите изображение в формате JPG, PNG, GIF или WebP.')
+			return
+		}
 
 		const reader = new FileReader()
 		reader.onload = e => setImagePreview(e.target?.result as string)
+		reader.onerror = () =>
+			setImageError('Не удалось открыть файл. Выберите изображение ещё раз.')
 		reader.readAsDataURL(file)
 	}
 
@@ -162,6 +191,8 @@ export default function AsciiArtGeneratorPage() {
 		}
 	}
 
+	const lineCount = asciiOutput.replace(/\n$/, '').split('\n').length
+
 	const cyrillicInFiglet = isFigletFont(font) && CYRILLIC.test(text)
 
 	// Картинка переводится в «тёмные символы на светлом фоне» (см.
@@ -175,6 +206,7 @@ export default function AsciiArtGeneratorPage() {
 		setText('')
 		setImagePreview(null)
 		setSelectedPattern('')
+		setImageError('')
 		setAsciiOutput('')
 	}
 
@@ -195,7 +227,16 @@ export default function AsciiArtGeneratorPage() {
 							<button
 								key={value}
 								type='button'
-								onClick={() => setMode(value)}
+								onClick={() => {
+									if (value === mode) return
+									setMode(value)
+									setAsciiOutput(
+										value === 'patterns'
+											? (asciiPatterns.find(p => p.id === selectedPattern)
+													?.pattern ?? '')
+											: ''
+									)
+								}}
 								aria-pressed={mode === value}
 								className={toolPill(mode === value)}
 							>
@@ -295,6 +336,16 @@ export default function AsciiArtGeneratorPage() {
 							className='hidden'
 						/>
 
+						<p className='text-sm text-muted-foreground'>
+							Фото превратится в рисунок из символов. Для более подробного
+							рисунка увеличьте ширину до 150–200 символов. Часть мелких деталей
+							всё равно потеряется.
+						</p>
+						{imageError && (
+							<p role='alert' className='text-sm text-destructive'>
+								{imageError}
+							</p>
+						)}
 						{imagePreview ? (
 							<button
 								type='button'
@@ -307,7 +358,7 @@ export default function AsciiArtGeneratorPage() {
 									alt='Исходное изображение'
 									width={240}
 									height={160}
-									className='h-40 w-auto rounded-xl border object-contain'
+									className='h-40! w-auto max-w-full rounded-xl border object-contain'
 								/>
 							</button>
 						) : (
@@ -371,9 +422,10 @@ export default function AsciiArtGeneratorPage() {
 				    привычных toolPill (как «Символы» в режиме «Из картинки»). */}
 				{mode === 'text' && (
 					<div className={toolFooterBar}>
-						<label className='flex items-center gap-2 text-sm text-muted-foreground'>
+						<label className='flex max-w-full min-w-0 items-center gap-2 text-sm text-muted-foreground'>
 							<span>Шрифт</span>
 							<ToolSelect
+								className='min-w-0'
 								value={font}
 								onChange={event => setFont(event.target.value as TextFont)}
 							>
@@ -440,7 +492,8 @@ export default function AsciiArtGeneratorPage() {
 							<span className='text-sm font-medium'>Результат</span>
 							<div className='flex items-center gap-3'>
 								<span className='text-xs text-muted-foreground'>
-									{asciiOutput.split('\n').length} строк
+									{lineCount}{' '}
+									{pluralizeRu(lineCount, ['строка', 'строки', 'строк'])}
 								</span>
 								<Button
 									size='sm'
@@ -457,24 +510,34 @@ export default function AsciiArtGeneratorPage() {
 								</Button>
 							</div>
 						</div>
-						<pre
-							onClick={handleCopyAscii}
-							title='Нажмите, чтобы скопировать'
-							className={cn(
-								'max-h-[28rem] cursor-pointer overflow-auto px-5 pt-2 pb-5 font-mono text-[0.625rem] leading-none whitespace-pre sm:px-6',
-								mode === 'image' && 'mx-5 mb-5 rounded-lg p-3 sm:mx-6 sm:px-3'
-							)}
-							style={
-								mode === 'image'
-									? {
-											color: imageColors.color,
-											backgroundColor: imageColors.background
+						{mode === 'image' ? (
+							<>
+								<div className='px-5 pt-3 sm:px-6'>
+									<Button
+										variant='outline'
+										onClick={() =>
+											downloadAsciiAsImage(asciiOutput, 'ascii-art.png', {
+												fontSize: 12,
+												...imageColors
+											})
 										}
-									: undefined
-							}
-						>
-							{asciiOutput}
-						</pre>
+										className='cursor-pointer gap-2'
+									>
+										<Download className='h-4 w-4' /> Скачать PNG
+									</Button>
+								</div>
+								<AsciiImagePreview ascii={asciiOutput} {...imageColors} />
+							</>
+						) : (
+							<pre
+								onClick={handleCopyAscii}
+								title='Нажмите, чтобы скопировать'
+								className='max-h-[28rem] cursor-pointer overflow-auto px-5 pt-2 pb-5 text-[0.625rem] leading-none whitespace-pre sm:px-6'
+								style={{ fontFamily: ASCII_FONT }}
+							>
+								{asciiOutput}
+							</pre>
+						)}
 					</div>
 				)}
 			</Card>

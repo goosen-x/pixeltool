@@ -8,6 +8,10 @@
  * ними всегда целое число суток без хвостов от часовых поясов.
  */
 
+import { hasProductionCalendar, isWorkday } from './production-calendar'
+
+export { hasProductionCalendar, isWorkday }
+
 export interface Countdown {
 	/** Полных дней до цели. Отрицательное, если дата уже прошла. */
 	days: number
@@ -26,7 +30,33 @@ export interface Countdown {
 
 /** Полночь локального дня — общий знаменатель для всех расчётов. */
 export function startOfDay(date: Date): Date {
-	return new Date(date.getFullYear(), date.getMonth(), date.getDate())
+	const result = new Date(date)
+	result.setHours(0, 0, 0, 0)
+	return result
+}
+
+/** Строгий разбор значения поля даты без автозамены 31 февраля на март. */
+export function parseCountdownDate(value: string): Date | null {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+	const [year, month, day] = value.split('-').map(Number)
+	if (
+		year < 1 ||
+		year > 9999 ||
+		month < 1 ||
+		month > 12 ||
+		day < 1 ||
+		day > 31
+	) {
+		return null
+	}
+	const date = new Date(0)
+	date.setFullYear(year, month - 1, day)
+	date.setHours(0, 0, 0, 0)
+	return date.getFullYear() === year &&
+		date.getMonth() === month - 1 &&
+		date.getDate() === day
+		? date
+		: null
 }
 
 const DAY_MS = 86_400_000
@@ -34,75 +64,13 @@ const DAY_MS = 86_400_000
 /**
  * Число календарных дней между днями.
  *
- * Считается по разнице полуночей, а не делением миллисекунд: при переходе
- * на летнее время сутки бывают длиной 23 или 25 часов, и деление дало бы
- * дробь. Округление её скрывает, но на длинных промежутках ошибка копится.
+ * Разница локальных полуночей округляется до целых суток, чтобы переход
+ * на летнее или зимнее время не давал дробное число дней.
  */
 export function daysBetween(from: Date, to: Date): number {
 	const a = startOfDay(from)
 	const b = startOfDay(to)
 	return Math.round((b.getTime() - a.getTime()) / DAY_MS)
-}
-
-/**
- * Производственный календарь РФ на годы, по которым вышло постановление.
- *
- * `off` — будни, которые не работают (праздники и перенесённые выходные),
- * `work` — субботы и воскресенья, ставшие рабочими. Для 2026 года это
- * постановление № 1466 от 24.09.2025, для 2027 — № 1187 от 17.09.2026.
- * Сверено с итогом: 247 рабочих дней в каждом из двух лет. Новый год
- * добавляется сюда, когда правительство утвердит переносы (обычно в сентябре).
- */
-const PRODUCTION_CALENDAR: Record<number, { off: string[]; work: string[] }> = {
-	2026: {
-		off: [
-			'01-01', '01-02', '01-05', '01-06', '01-07', '01-08', '01-09',
-			'02-23', '03-09', '05-01', '05-11', '06-12', '11-04', '12-31'
-		],
-		work: []
-	},
-	2027: {
-		off: [
-			'01-01', '01-04', '01-05', '01-06', '01-07', '01-08',
-			'02-22', '02-23', '03-08', '05-03', '05-10', '06-14',
-			'11-04', '11-05', '12-31'
-		],
-		work: ['02-20']
-	}
-}
-
-/**
- * Нерабочие праздники по статье 112 ТК РФ. Для лет без утверждённого
- * календаря вычитаются только они, без переносов.
- */
-const STATUTORY_HOLIDAYS = [
-	'01-01', '01-02', '01-03', '01-04', '01-05', '01-06', '01-07', '01-08',
-	'02-23', '03-08', '05-01', '05-09', '06-12', '11-04'
-]
-
-function monthDay(date: Date): string {
-	const pad = (n: number) => String(n).padStart(2, '0')
-	return `${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
-/** Есть ли утверждённый производственный календарь на этот год. */
-export function hasProductionCalendar(year: number): boolean {
-	return year in PRODUCTION_CALENDAR
-}
-
-/** Рабочий ли день при пятидневке по календарю РФ. */
-export function isWorkday(date: Date): boolean {
-	const key = monthDay(date)
-	const calendar = PRODUCTION_CALENDAR[date.getFullYear()]
-	const weekend = date.getDay() === 0 || date.getDay() === 6
-
-	if (calendar) {
-		if (calendar.work.includes(key)) return true
-		if (calendar.off.includes(key)) return false
-		return !weekend
-	}
-
-	return !weekend && !STATUTORY_HOLIDAYS.includes(key)
 }
 
 /**

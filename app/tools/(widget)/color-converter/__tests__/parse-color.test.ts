@@ -11,7 +11,7 @@ describe('parseColor', () => {
 		expect(parseColor('#fff')?.rgb).toEqual({ r: 255, g: 255, b: 255 })
 		const withAlpha = parseColor('#2563eb80')
 		expect(withAlpha?.rgb).toEqual(BLUE)
-		expect(withAlpha?.alpha).toBe(0.5)
+		expect(withAlpha?.alpha).toBe(128 / 255)
 	})
 
 	it('понимает rgb() и rgba(), включая синтаксис через пробел и слэш', () => {
@@ -66,6 +66,30 @@ describe('parseColor', () => {
 		expect(parseColor('hsv(1, 2, 3, 4)')).toBeNull()
 	})
 
+	it('сохраняет все 256 значений альфа-канала HEX', () => {
+		for (let byte = 0; byte <= 255; byte++) {
+			const hex = `#2563eb${byte.toString(16).padStart(2, '0')}`
+			const parsed = parseColor(hex)!
+			expect(toHex8(parsed.rgb, parsed.alpha!)).toBe(hex)
+		}
+	})
+
+	it('считает дробный HSL без предварительного округления', () => {
+		// CSS Color 4, HSL → sRGB: 255 × 2 × 0.501 = 255, 0.51, 0.51
+		expect(parseColor('hsl(0, 100%, 50.1%)')?.rgb).toEqual({
+			r: 255,
+			g: 1,
+			b: 1
+		})
+		expect(parseColor('rgba(37, 99, 235, 0.004)')?.alpha).toBe(0.004)
+		// Показываем целые: 400.1 % 360 даёт 40.10000000000002
+		expect(parseColor('hsl(400.1, 50.25%, 40%)')?.hsl).toEqual({
+			h: 40,
+			s: 50,
+			l: 40
+		})
+	})
+
 	it('режет каналы за пределами диапазона', () => {
 		expect(parseColor('rgb(300, -5, 100)')?.rgb).toEqual({
 			r: 255,
@@ -76,7 +100,7 @@ describe('parseColor', () => {
 })
 
 describe('toHex8', () => {
-	it('добавляет альфа-канал вторым байтом', () => {
+	it('добавляет альфа-канал последним байтом', () => {
 		expect(toHex8(BLUE, 0.5)).toBe('#2563eb80')
 		expect(toHex8(BLUE, 1)).toBe('#2563ebff')
 	})

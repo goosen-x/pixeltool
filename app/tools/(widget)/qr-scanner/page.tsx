@@ -8,6 +8,7 @@ import { toolBar, toolToggleOption, toolToggleTrack } from '@/lib/ui/tool-pill'
 import { Camera, Upload, Copy, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import { getWidgetById } from '@/lib/constants/widgets'
+import { decodeImage } from '@/lib/qr-scanner/decode-image'
 import { decodeImageData } from '@/lib/qr-scanner/decode'
 import { QrScannerSeo } from './QrScannerSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
@@ -34,6 +35,8 @@ export default function QRScannerPage() {
 	const [error, setError] = useState<string | null>(null)
 	const [cameraActive, setCameraActive] = useState(false)
 	const [starting, setStarting] = useState(false)
+	// Подсказка про Ctrl+V нужна только там, где есть клавиатура.
+	const [desktop, setDesktop] = useState(false)
 
 	const videoRef = useRef<HTMLVideoElement>(null)
 	const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -132,7 +135,7 @@ export default function QRScannerPage() {
 		} catch (err) {
 			console.error(err)
 			setError(
-				'Не удалось получить доступ к камере. Разрешите доступ в настройках браузера или загрузите изображение во вкладке «Изображение».'
+				'Не удалось получить доступ к камере. Разрешите доступ в настройках браузера или загрузите фото во вкладке «Из картинки».'
 			)
 		} finally {
 			setStarting(false)
@@ -160,28 +163,23 @@ export default function QRScannerPage() {
 		}
 	}, [result, error])
 
-	const handleFileUpload = (file: File) => {
+	const handleFileUpload = useCallback((file: File) => {
 		setError(null)
+		setResult(null)
 		const objectUrl = URL.createObjectURL(file)
 		const img = new Image()
 
 		img.onload = () => {
 			URL.revokeObjectURL(objectUrl)
-			const canvas = document.createElement('canvas')
-			canvas.width = img.naturalWidth
-			canvas.height = img.naturalHeight
-			const ctx = canvas.getContext('2d')
-			if (!ctx) return
-
-			ctx.drawImage(img, 0, 0)
-			const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
-			const decoded = decodeImageData(imageData)
+			const decoded = decodeImage(img)
 
 			if (decoded) {
 				setResult(decoded)
 				toast.success('QR-код распознан')
 			} else {
-				setError('QR-код не найден на изображении.')
+				setError(
+					'QR-код не найден на изображении. Обрежьте картинку так, чтобы код занимал большую её часть, и попробуйте ещё раз.'
+				)
 			}
 		}
 
@@ -191,7 +189,31 @@ export default function QRScannerPage() {
 		}
 
 		img.src = objectUrl
-	}
+	}, [])
+
+	// За компьютером QR-код почти всегда уже на экране: скриншот, письмо, сайт.
+	// Там открываем вкладку с картинкой, на телефоне оставляем камеру.
+	useEffect(() => {
+		if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+			setDesktop(true)
+			setMode('upload')
+		}
+	}, [])
+
+	// Картинка из буфера обмена, на какой бы вкладке человек ни был.
+	useEffect(() => {
+		const onPaste = (event: ClipboardEvent) => {
+			const file = Array.from(event.clipboardData?.files ?? []).find(item =>
+				item.type.startsWith('image/')
+			)
+			if (!file) return
+			event.preventDefault()
+			setMode('upload')
+			handleFileUpload(file)
+		}
+		document.addEventListener('paste', onPaste)
+		return () => document.removeEventListener('paste', onPaste)
+	}, [handleFileUpload])
 
 	const copyResult = async () => {
 		if (!result) return
@@ -279,7 +301,9 @@ export default function QRScannerPage() {
 						>
 							<Upload className='h-6 w-6' />
 							<span>
-								Перетащите картинку сюда или нажмите, чтобы выбрать файл
+								{desktop
+									? 'Перетащите картинку сюда, вставьте по Ctrl+V или нажмите, чтобы выбрать файл'
+									: 'Нажмите, чтобы выбрать фото или скриншот с QR-кодом'}
 							</span>
 							<input
 								id='qr-image-upload'
@@ -289,6 +313,8 @@ export default function QRScannerPage() {
 								onChange={e => {
 									const file = e.target.files?.[0]
 									if (file) handleFileUpload(file)
+									// Иначе повторный выбор того же файла не сработает.
+									e.target.value = ''
 								}}
 							/>
 						</label>
@@ -330,8 +356,8 @@ export default function QRScannerPage() {
 						</div>
 					) : (
 						<p className='text-sm text-muted-foreground'>
-							Наведите камеру на QR-код или загрузите изображение. Распознанный
-							текст появится здесь.
+							Загрузите фото с QR-кодом или наведите камеру. Распознанный текст
+							появится здесь.
 						</p>
 					)}
 				</div>

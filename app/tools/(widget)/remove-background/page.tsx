@@ -16,6 +16,7 @@ import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { useFileDrop } from '@/lib/hooks/useFileDrop'
 import { cn } from '@/lib/utils'
+import { readStorage, writeStorage } from '@/lib/utils/safe-storage'
 import { RemoveBackgroundSeo } from './RemoveBackgroundSeo'
 import { BeforeAfterSlider } from './BeforeAfterSlider'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
@@ -43,7 +44,7 @@ export default function RemoveBackgroundPage() {
 	const [modelReady, setModelReady] = useState(false)
 
 	useEffect(() => {
-		setModelReady(localStorage.getItem(MODEL_READY_KEY) === 'true')
+		setModelReady(readStorage('local', MODEL_READY_KEY) === 'true')
 	}, [])
 
 	const fileInputRef = useRef<HTMLInputElement>(null)
@@ -111,7 +112,7 @@ export default function RemoveBackgroundPage() {
 
 			setResultUrl(URL.createObjectURL(blob))
 			setStatus('done')
-			localStorage.setItem(MODEL_READY_KEY, 'true')
+			writeStorage('local', MODEL_READY_KEY, 'true')
 			setModelReady(true)
 		} catch (caught) {
 			console.error(caught)

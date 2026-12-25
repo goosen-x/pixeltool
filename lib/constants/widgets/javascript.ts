@@ -46,7 +46,7 @@ export const javascriptWidgets: Widget[] = [
 			'Проверяйте регулярные выражения онлайн для JavaScript, PHP и Python: подсветка совпадений и групп захвата сразу по мере ввода.',
 		recommendedTools: ['javascript-syntax-checker', 'text-diff'],
 		difficulty: 'advanced',
-		updatedAt: '2026-12-06',
+		updatedAt: '2026-12-25',
 		tags: [
 			'регулярные выражения',
 			'regex',

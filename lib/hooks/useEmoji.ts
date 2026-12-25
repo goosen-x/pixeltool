@@ -1,6 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
 import { emojiCategories, type CategoryId } from '@/lib/data/emoji-data'
+import {
+	readStorage,
+	removeStorage,
+	writeStorage
+} from '@/lib/utils/safe-storage'
 
 interface UseEmojiProps {
 	maxRecentEmojis?: number
@@ -14,7 +19,7 @@ export function useEmoji({ maxRecentEmojis = 30 }: UseEmojiProps = {}) {
 
 	// Load recent emojis from localStorage
 	useEffect(() => {
-		const saved = localStorage.getItem('recentEmojis')
+		const saved = readStorage('local', 'recentEmojis')
 		if (saved) {
 			setRecentEmojis(JSON.parse(saved))
 		}
@@ -23,7 +28,7 @@ export function useEmoji({ maxRecentEmojis = 30 }: UseEmojiProps = {}) {
 
 	// Save recent emojis to localStorage
 	const saveRecentEmojis = useCallback((emojis: string[]) => {
-		localStorage.setItem('recentEmojis', JSON.stringify(emojis))
+		writeStorage('local', 'recentEmojis', JSON.stringify(emojis))
 		setRecentEmojis(emojis)
 	}, [])
 
@@ -126,7 +131,7 @@ export function useEmoji({ maxRecentEmojis = 30 }: UseEmojiProps = {}) {
 
 	// Clear recent emojis
 	const clearRecentEmojis = useCallback(() => {
-		localStorage.removeItem('recentEmojis')
+		removeStorage('local', 'recentEmojis')
 		setRecentEmojis([])
 	}, [])
 

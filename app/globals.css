@@ -135,6 +135,33 @@ input[type='button'] {
 	}
 }
 
+/* Переворот букв в сменяющихся словах героя (FlipFadeText). Задержку каждой
+   буквы ставит компонент; backwards держит её спрятанной до своей очереди,
+   forwards — после ухода, пока не сменится слово. */
+@keyframes letterIn {
+	from {
+		opacity: 0;
+		transform: translateY(20px) rotateX(90deg);
+		filter: blur(8px);
+	}
+}
+
+@keyframes letterOut {
+	to {
+		opacity: 0;
+		transform: translateY(-20px) rotateX(-90deg);
+		filter: blur(8px);
+	}
+}
+
+.animate-letter-in {
+	animation: letterIn 0.6s cubic-bezier(0.2, 0.65, 0.3, 0.9) backwards;
+}
+
+.animate-letter-out {
+	animation: letterOut 0.4s ease-in forwards;
+}
+
 /* Левитация картинки категории на /tools. Параметры как на moscow.mba: цикл 2
    секунды, движение крошечное — читается в основном наклон, а не смещение.
    alternate вместо повтора с нуля: иначе на стыке циклов был бы рывок. */

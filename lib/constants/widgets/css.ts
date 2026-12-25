@@ -158,12 +158,12 @@ export const cssWidgets: Widget[] = [
 		title: 'Конвертер цветов',
 		metaTitle: 'Конвертер цветов онлайн - hex в rgb, hsl, cmyk',
 		description:
-			'Переводите цвет между HEX, RGB, HSL, CMYK и LAB: вставьте значение в любом формате, и остальные посчитаются сами.',
+			'Переводите цвет между HEX, RGB, HSL, CMYK и LAB: вставьте значение в любом формате, остальные посчитаются сами, а рядом появится название цвета.',
 		useCase:
 			'Перевести цвет из макета в нужный формат: HEX для CSS, RGB или HSL для подстройки, CMYK для печати',
 		recommendedTools: ['svg-encoder', 'bezier-curve', 'css-clamp-calculator'],
 		difficulty: 'beginner',
-		updatedAt: '2026-12-05',
+		updatedAt: '2026-12-25',
 		tags: ['color', 'converter', 'hex', 'rgb', 'hsl', 'cmyk'],
 		metaDescription:
 			'Конвертер цветов онлайн: hex в rgb, rgb в hex, hsl, cmyk, lab. Вставьте цвет и получите все форматы сразу. Бесплатно.'
@@ -275,7 +275,7 @@ export const cssWidgets: Widget[] = [
 			'nested-border-radius'
 		],
 		difficulty: 'intermediate',
-		updatedAt: '2026-12-04',
+		updatedAt: '2026-12-25',
 		tags: ['css', 'gradient', 'linear', 'radial', 'conic', 'generator'],
 		useCase:
 			'Создание линейных, радиальных и конических CSS градиентов с визуальным редактором',

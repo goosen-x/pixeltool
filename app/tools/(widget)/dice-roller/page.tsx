@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dices, RotateCcw, Copy, Check } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
+import { removeStorage } from '@/lib/utils/safe-storage'
 import {
 	toolBar,
 	toolFooterBar,
@@ -64,7 +65,7 @@ export default function DiceRollerPage() {
 				}))
 			)
 		} catch {
-			localStorage.removeItem(STORAGE_KEY)
+			removeStorage('local', STORAGE_KEY)
 		}
 	}, [])
 
@@ -145,7 +146,7 @@ export default function DiceRollerPage() {
 	const clearHistory = () => {
 		setRollHistory([])
 		setCurrentRoll([])
-		localStorage.removeItem(STORAGE_KEY)
+		removeStorage('local', STORAGE_KEY)
 	}
 
 	const copyResults = () => {

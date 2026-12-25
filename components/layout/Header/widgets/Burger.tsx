@@ -12,8 +12,8 @@ import {
 	SheetTitle,
 	SheetTrigger
 } from '@/components/ui/sheet'
-import { CategoriesNavigation } from '@/components/sidebars/widgets/CategoriesNavigation'
-import { widgetCategories } from '@/lib/constants/widgets'
+import { widgetCategories } from '@/lib/constants/widget-categories'
+import { useLazyComponent } from '@/lib/hooks/useLazyComponent'
 
 const navItems = [
 	{ href: '/', label: 'Главная', isActive: (p: string) => p === '/' },
@@ -34,9 +34,16 @@ const navItems = [
 	}
 ] as const
 
-export const Burger = () => {
+// Список всех инструментов — отдельным чанком: см. Header.tsx
+const loadCategories = () =>
+	import('@/components/sidebars/widgets/CategoriesNavigation').then(
+		m => m.CategoriesNavigation
+	)
+
+export const Burger = ({ idle }: { idle: boolean }) => {
 	const pathname = usePathname()
 	const [open, setOpen] = useState(false)
+	const CategoriesNavigation = useLazyComponent(loadCategories, idle, open)
 
 	const handleNavClick = useCallback(() => {
 		// закрыть после перехода
@@ -122,12 +129,14 @@ export const Burger = () => {
 						</nav>
 
 						<div className='h-px  my-3 bg-gradient-to-r from-transparent via-border/50 to-transparent' />
-						<CategoriesNavigation
-							className='p-0'
-							collapsed={collapsed}
-							toggleCategory={toggleCategory}
-							onItemClick={handleNavClick}
-						/>
+						{CategoriesNavigation && (
+							<CategoriesNavigation
+								className='p-0'
+								collapsed={collapsed}
+								toggleCategory={toggleCategory}
+								onItemClick={handleNavClick}
+							/>
+						)}
 					</div>
 				</SheetContent>
 			</Sheet>

@@ -148,6 +148,7 @@ export const MAX_FRACTION_DIGITS = FRACTION_DENOMINATORS.length
 export interface CurrencyForms {
 	major: Forms
 	minor: Forms
+	minorFeminine: boolean
 }
 
 export interface FormatOptions {
@@ -168,7 +169,10 @@ export type FormatResult =
  * «одна целая пять десятых». Хвостовые нули не влияют на значение и
  * отбрасываются: 1,50 — это «одна целая пять десятых».
  */
-function plainNumber(value: ParsedAmount, options: FormatOptions): FormatResult {
+function plainNumber(
+	value: ParsedAmount,
+	options: FormatOptions
+): FormatResult {
 	const fraction = value.fraction.replace(/0+$/, '')
 	if (fraction.length > MAX_FRACTION_DIGITS) {
 		return {
@@ -208,6 +212,12 @@ function money(
 	options: FormatOptions
 ): FormatResult {
 	const { major, minor, rounded } = toMinorUnits(value)
+	if (String(major).length > MAX_INTEGER_DIGITS) {
+		return {
+			ok: false,
+			error: 'После округления сумма превышает 999 триллионов'
+		}
+	}
 	const isZero = major === 0 && minor === 0
 	const sign = value.negative && !isZero ? 'минус ' : ''
 
@@ -218,7 +228,7 @@ function money(
 	const minorUnit = pluralForm(minor, currency.minor)
 	const minorPart = options.kopecksAsDigits
 		? `${String(minor).padStart(2, '0')} ${minorUnit}`
-		: `${minor === 0 ? 'ноль' : integerToWords(minor, true)} ${minorUnit}`
+		: `${minor === 0 ? 'ноль' : integerToWords(minor, currency.minorFeminine)} ${minorUnit}`
 
 	const text = options.withDigits
 		? `${value.negative && !isZero ? '−' : ''}${groupDigits(String(major))} (${majorWords}) ${majorUnit} ${minorPart}`
@@ -228,12 +238,15 @@ function money(
 		ok: true,
 		text,
 		note: rounded
-			? `Округлено до ${currency.minor[2]}: ${String(major)},${String(minor).padStart(2, '0')}`
+			? `Округлено до ${currency.minor[2]}: ${value.negative && !isZero ? '−' : ''}${String(major)},${String(minor).padStart(2, '0')}`
 			: undefined
 	}
 }
 
-export function amountToWords(raw: string, options: FormatOptions): FormatResult {
+export function amountToWords(
+	raw: string,
+	options: FormatOptions
+): FormatResult {
 	const parsed = parseAmount(raw)
 	if (!parsed.ok) return parsed
 	return options.currency

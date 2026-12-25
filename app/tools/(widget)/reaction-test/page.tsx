@@ -20,8 +20,7 @@ import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 const ROUNDS = 5
 const MIN_DELAY_MS = 1200
 const MAX_DELAY_MS = 4000
-// Быстрее 100 мс человек на зрительный сигнал не реагирует: такой клик
-// случайно совпал с появлением зелёного, его считаем фальстартом.
+// Порог теста: слишком быстрые нажатия исключаем как вероятное угадывание.
 const MIN_HUMAN_MS = 100
 
 type Phase =
@@ -30,6 +29,7 @@ type Phase =
 	| 'ready'
 	| 'tooSoon'
 	| 'anticipated'
+	| 'interrupted'
 	| 'finished'
 
 function verdict(ms: number) {
@@ -54,8 +54,8 @@ export default function ReactionTestPage() {
 		}
 	}, [])
 
-	// Время старта берём после того, как React перекрасил зону, а не в момент
-	// срабатывания таймера: иначе в результат попадает задержка отрисовки.
+	// Фиксируем обновление DOM перед отрисовкой. Задержку экрана и устройства
+	// браузерный замер полностью исключить не может.
 	useLayoutEffect(() => {
 		if (phase === 'ready') readyAtRef.current = performance.now()
 	}, [phase])
@@ -67,7 +67,7 @@ export default function ReactionTestPage() {
 			if (!document.hidden) return
 			if (phase !== 'waiting' && phase !== 'ready') return
 			if (timeoutRef.current) clearTimeout(timeoutRef.current)
-			setPhase('idle')
+			setPhase('interrupted')
 		}
 		document.addEventListener('visibilitychange', onHidden)
 		return () => document.removeEventListener('visibilitychange', onHidden)
@@ -77,7 +77,6 @@ export default function ReactionTestPage() {
 		setPhase('waiting')
 		const delay = MIN_DELAY_MS + Math.random() * (MAX_DELAY_MS - MIN_DELAY_MS)
 		timeoutRef.current = setTimeout(() => {
-			readyAtRef.current = performance.now()
 			setPhase('ready')
 		}, delay)
 	}, [])
@@ -95,7 +94,12 @@ export default function ReactionTestPage() {
 			return
 		}
 
-		if (phase === 'idle' || phase === 'tooSoon' || phase === 'anticipated') {
+		if (
+			phase === 'idle' ||
+			phase === 'tooSoon' ||
+			phase === 'anticipated' ||
+			phase === 'interrupted'
+		) {
 			startRound()
 			return
 		}
@@ -130,20 +134,24 @@ export default function ReactionTestPage() {
 	const zoneLabel = (() => {
 		if (phase === 'waiting') return 'Ждите зелёный сигнал…'
 		if (phase === 'ready') return 'ЖМИ!'
-		if (phase === 'tooSoon')
-			return 'Рано! Нажмите, чтобы повторить раунд'
+		if (phase === 'tooSoon') return 'Рано! Нажмите, чтобы повторить раунд'
 		if (phase === 'anticipated')
-			return 'Меньше 100 мс: это угадывание, а не реакция. Нажмите, чтобы повторить раунд'
+			return 'Меньше 100 мс: возможно, вы угадали момент. Нажмите, чтобы повторить раунд'
+		if (phase === 'interrupted')
+			return 'Раунд отменён при смене вкладки. Нажмите, чтобы повторить'
 		return results.length === 0
 			? 'Нажмите или коснитесь, чтобы начать'
 			: `Нажмите, чтобы начать раунд ${results.length + 1} из ${ROUNDS}`
 	})()
 
 	const zoneClass = cn(
-		'flex h-64 cursor-pointer touch-manipulation select-none items-center justify-center text-center text-xl font-semibold sm:h-72',
+		'flex h-64 cursor-pointer touch-manipulation select-none items-center justify-center text-center text-xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:h-72',
 		phase === 'ready' && 'bg-green-500 text-white dark:bg-green-600',
 		phase === 'waiting' && 'bg-red-500/90 text-white dark:bg-red-600/90',
-		(phase === 'tooSoon' || phase === 'anticipated') && 'bg-amber-500/90 text-white dark:bg-amber-600/90',
+		(phase === 'tooSoon' ||
+			phase === 'anticipated' ||
+			phase === 'interrupted') &&
+			'bg-amber-500/90 text-white dark:bg-amber-600/90',
 		(phase === 'idle' || phase === 'finished') &&
 			'bg-muted/40 text-foreground hover:bg-muted/60'
 	)
@@ -162,6 +170,7 @@ export default function ReactionTestPage() {
 							onClick={restartAll}
 							disabled={phase === 'idle' && results.length === 0}
 							title='Начать заново'
+							aria-label='Начать заново'
 							className={toolIconButton}
 						>
 							<RotateCcw className='h-4 w-4' />
@@ -169,14 +178,26 @@ export default function ReactionTestPage() {
 					</div>
 				</div>
 
+				<p
+					id='reaction-instructions'
+					className='border-b px-5 py-3 text-sm text-muted-foreground sm:px-6'
+				>
+					Дождитесь зелёного сигнала и сразу нажмите на поле.
+					<span className='hidden sm:inline'>
+						{' '}
+						Можно использовать пробел или Enter, когда поле в фокусе.
+					</span>
+				</p>
 				<div
 					role='button'
+					aria-describedby='reaction-instructions'
 					tabIndex={0}
 					// Замер по нажатию, а не по click: click срабатывает при отпускании
 					// кнопки и добавил бы к реакции ещё 80–120 мс удержания.
 					onPointerDown={event => {
 						if (event.button !== 0) return
 						event.preventDefault()
+						event.currentTarget.focus({ preventScroll: true })
 						handleZoneClick(event.timeStamp)
 					}}
 					onContextMenu={event => event.preventDefault()}
@@ -233,8 +254,8 @@ export default function ReactionTestPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Нажатие до зелёного цвета или быстрее 100 мс не засчитывается,
-						раунд нужно повторить
+						Нажатие до зелёного цвета или быстрее 100 мс не засчитывается, раунд
+						нужно повторить
 					</span>
 				</div>
 			</Card>

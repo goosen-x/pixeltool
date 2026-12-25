@@ -32,6 +32,7 @@ export function PostPreview({
 						title={title}
 						slug={slug}
 						coverImage={coverImage}
+						sizes='(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px'
 						className='aspect-[16/9]'
 					/>
 				</Link>

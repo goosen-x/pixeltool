@@ -6,6 +6,7 @@ import { toolBar, toolFooterBar, toolPill } from '@/lib/ui/tool-pill'
 import {
 	countdownTo,
 	nextOccurrence,
+	parseCountdownDate,
 	RECURRING_TARGETS
 } from '@/lib/utils/days-until'
 import { pluralizeRu } from '@/lib/utils/pluralize'
@@ -56,18 +57,32 @@ export function DaysUntilWidget({ initialSlug }: DaysUntilWidgetProps) {
 	// перезагрузки страницы.
 	useEffect(() => {
 		const timer = setInterval(() => setNow(new Date()), 60_000)
-		return () => clearInterval(timer)
+		const refresh = () => setNow(new Date())
+		window.addEventListener('focus', refresh)
+		return () => {
+			clearInterval(timer)
+			window.removeEventListener('focus', refresh)
+		}
 	}, [])
 
+	const activeTarget = RECURRING_TARGETS.find(t => t.slug === activeSlug)
+	const selectedValue =
+		now && activeTarget
+			? toInputValue(nextOccurrence(activeTarget, now))
+			: value
+	const invalidDate = Boolean(
+		selectedValue && !parseCountdownDate(selectedValue)
+	)
+
 	const result = useMemo(() => {
-		if (!now || !value) return null
-		const [y, m, d] = value.split('-').map(Number)
-		if (!y || !m || !d) return null
+		if (!now) return null
+		const target = parseCountdownDate(selectedValue)
+		if (!target) return null
 		return {
-			target: new Date(y, m - 1, d),
-			countdown: countdownTo(new Date(y, m - 1, d), now)
+			target,
+			countdown: countdownTo(target, now)
 		}
-	}, [value, now])
+	}, [selectedValue, now])
 
 	const pick = (slug: string) => {
 		const target = RECURRING_TARGETS.find(t => t.slug === slug)
@@ -97,20 +112,31 @@ export function DaysUntilWidget({ initialSlug }: DaysUntilWidgetProps) {
 					или своя дата
 					<input
 						type='date'
-						value={value}
+						min='0001-01-01'
+						max='9999-12-31'
+						value={selectedValue}
 						onChange={event => {
 							setValue(event.target.value)
 							setActiveSlug('')
 						}}
 						aria-label='Дата, до которой считаем'
-						className='rounded-md border bg-background px-3 py-1.5 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+						aria-invalid={invalidDate}
+						className='min-h-11 min-w-0 cursor-pointer rounded-md border bg-background px-3 py-1.5 text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 					/>
 				</label>
 			</div>
 
-			<div className='px-5 py-10 text-center sm:px-6'>
+			<div
+				className='px-5 py-10 text-center sm:px-6'
+				role='status'
+				aria-live='polite'
+			>
 				{!now ? (
 					<p className='text-sm text-muted-foreground'>Считаем…</p>
+				) : invalidDate ? (
+					<p className='text-sm text-destructive'>
+						Введите существующую дату с годом от 1 до 9999
+					</p>
 				) : !result ? (
 					<p className='text-sm text-muted-foreground'>
 						Выберите праздник или введите дату в поле выше
@@ -137,27 +163,37 @@ export function DaysUntilWidget({ initialSlug }: DaysUntilWidgetProps) {
 							{result.countdown.days}
 						</span>
 						<span className='mt-2 block text-lg text-muted-foreground'>
-							{pluralizeRu(result.countdown.days, ['день', 'дня', 'дней'])}
+							{pluralizeRu(result.countdown.days, [
+								'день остался',
+								'дня осталось',
+								'дней осталось'
+							])}
 						</span>
 						<span className='mt-4 block text-sm text-muted-foreground'>
-							это {result.countdown.weeks}{' '}
-							{pluralizeRu(result.countdown.weeks, [
-								'неделя',
-								'недели',
-								'недель'
-							])}
-							{result.countdown.daysAfterWeeks > 0 && (
+							{/* Меньше недели: «0 недель и 6 дней» повторяло бы число выше. */}
+							{result.countdown.weeks > 0 && (
 								<>
-									{' '}
-									и {result.countdown.daysAfterWeeks}{' '}
-									{pluralizeRu(result.countdown.daysAfterWeeks, [
-										'день',
-										'дня',
-										'дней'
+									это {result.countdown.weeks}{' '}
+									{pluralizeRu(result.countdown.weeks, [
+										'неделя',
+										'недели',
+										'недель'
 									])}
+									{result.countdown.daysAfterWeeks > 0 && (
+										<>
+											{' '}
+											и {result.countdown.daysAfterWeeks}{' '}
+											{pluralizeRu(result.countdown.daysAfterWeeks, [
+												'день',
+												'дня',
+												'дней'
+											])}
+										</>
+									)}
+									,{' '}
 								</>
 							)}
-							, из них {result.countdown.workdays}{' '}
+							из них {result.countdown.workdays}{' '}
 							{pluralizeRu(result.countdown.workdays, [
 								'рабочий',
 								'рабочих',
@@ -167,9 +203,9 @@ export function DaysUntilWidget({ initialSlug }: DaysUntilWidgetProps) {
 						</span>
 					</>
 				)}
-				{result && !result.countdown.isToday && (
+				{result && (
 					<span className='mt-2 block text-sm text-muted-foreground'>
-						{result.countdown.passed ? '' : 'до '}
+						{result.countdown.passed || result.countdown.isToday ? '' : 'до '}
 						{describeTarget(result.target)}
 					</span>
 				)}
@@ -177,9 +213,13 @@ export function DaysUntilWidget({ initialSlug }: DaysUntilWidgetProps) {
 
 			<div className={toolFooterBar}>
 				<span className='text-sm text-muted-foreground'>
+					Считаем календарные дни по времени вашего устройства. Например, с 31
+					декабря до 1 января остаётся 1 день.
+				</span>
+				<span className='text-sm text-muted-foreground'>
 					{result && !result.countdown.calendarKnown
-						? '* На этот год переносы выходных ещё не утверждены: вычтены субботы, воскресенья и праздники из ТК РФ без переносов'
-						: 'Рабочие дни по производственному календарю РФ, с праздниками и переносами. Сегодня считается, день события нет'}
+						? '* Для части периода в счётчике нет производственного календаря. Рабочие дни посчитаны без переносов, с учётом выходных и праздников РФ.'
+						: 'Рабочие дни считаем при пятидневке по календарю РФ. В этот подсчёт входит сегодняшний рабочий день, а день события не входит.'}
 				</span>
 			</div>
 		</Card>

@@ -11,6 +11,20 @@ const METRIKA_ID = YANDEX_METRIKA_ID
 const isDevelopment = process.env.NODE_ENV === 'development'
 
 export const YandexGoals = {
+	// Переход в телеграм-канал: источник, место на странице и сама страница
+	telegramClicked: (source: string, placement: string, page: string) => {
+		if (
+			typeof window !== 'undefined' &&
+			window.ym &&
+			METRIKA_ID &&
+			!isDevelopment
+		) {
+			window.ym(Number(METRIKA_ID), 'reachGoal', 'telegram_channel', {
+				telegram: { [source]: { [placement]: page } }
+			})
+		}
+	},
+
 	// Tool usage
 	toolUsed: (toolName: string, action: string) => {
 		if (

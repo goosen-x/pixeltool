@@ -5,6 +5,7 @@ import {
 	detectTextLang,
 	detectMorseLang,
 	findUnsupportedChars,
+	findUnknownMorseCodes,
 	looksLikePlainText
 } from '@/lib/utils/morse-code'
 
@@ -141,5 +142,24 @@ describe('переводы строк, типографика и чужие си
 	it('распознаёт обычный текст в поле для кода', () => {
 		expect(looksLikePlainText('SOS')).toBe(true)
 		expect(looksLikePlainText('... --- ... / ··· −')).toBe(false)
+	})
+})
+
+describe('findUnknownMorseCodes', () => {
+	it('показывает неизвестные группы без повторов', () => {
+		expect(findUnknownMorseCodes('... / -------- --------', 'en')).toEqual([
+			'--------'
+		])
+	})
+
+	it('не считает настоящий вопросительный знак ошибкой', () => {
+		expect(findUnknownMorseCodes('..--..', 'en')).toEqual([])
+	})
+
+	it('учитывает язык и нормализацию кода', () => {
+		expect(findUnknownMorseCodes('··· | −−− …', 'en')).toEqual([])
+		expect(findUnknownMorseCodes('.-.-', 'en')).toEqual(['.-.-'])
+		expect(findUnknownMorseCodes('.-.-', 'ru')).toEqual([])
+		expect(findUnknownMorseCodes('  \n ', 'ru')).toEqual([])
 	})
 })

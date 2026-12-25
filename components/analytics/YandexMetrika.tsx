@@ -4,6 +4,10 @@ import Script from 'next/script'
 import { YANDEX_METRIKA_ID } from '@/lib/analytics/metrika-id'
 import { IS_PREVIEW } from '@/lib/config/env'
 
+// Запись посещений (webvisor) выключена намеренно. Она забирала текст страницы вместе
+// с готовым паролем и введёнными токенами, а инструменты обещают, что данные не покидают
+// браузер. Проверено 25.12.2026 перехватом запросов. По отдельным страницам не включить:
+// счётчик запускается один раз, а переходы внутри сайта идут без перезагрузки.
 const YandexMetrika = () => {
 	const metrikaId = YANDEX_METRIKA_ID
 	const isDevelopment = process.env.NODE_ENV === 'development'
@@ -29,7 +33,7 @@ const YandexMetrika = () => {
 
 						ym(${metrikaId}, 'init', {
 							ssr:true,
-							webvisor:true,
+							webvisor:false,
 							clickmap:true,
 							ecommerce:"dataLayer",
 							referrer: document.referrer,

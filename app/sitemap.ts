@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next'
 import { getAllPostsFromFiles } from '@/lib/api-file'
 import { publicWidgets } from '@/lib/constants/widgets'
+import { lastAdded } from '@/lib/utils/new-tools'
 import { CATEGORY_KEYS } from '@/lib/constants/categories'
 import { unitPairs } from '@/lib/constants/unit-pairs'
 import { ZODIAC_PAGES } from '@/lib/constants/zodiac-pages'
@@ -71,13 +72,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 		(max, p) => (p.date.slice(0, 10) > max ? p.date.slice(0, 10) : max),
 		ROUTE_LAST_UPDATED['/blog']
 	)
+	// Главная и каталог показывают новые инструменты, дата идёт за последним из них.
+	const newestTool = lastAdded(publicWidgets, CONTENT_LAST_UPDATED)
+	const routeDates: Record<string, string> = {
+		...ROUTE_LAST_UPDATED,
+		'': newestTool,
+		'/tools': newestTool,
+		'/blog': newestPost
+	}
 	staticRoutes.forEach(route => {
 		sitemapEntries.push({
 			url: `${BASE_URL}${route}`,
-			lastModified:
-				route === '/blog'
-					? newestPost
-					: ROUTE_LAST_UPDATED[route] || CONTENT_LAST_UPDATED,
+			lastModified: routeDates[route] || CONTENT_LAST_UPDATED,
 			changeFrequency: route === '' ? 'weekly' : 'monthly',
 			priority: route === '' ? 1.0 : route === '/tools' ? 0.9 : 0.8
 		})
@@ -88,7 +94,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	CATEGORY_KEYS.forEach(category => {
 		sitemapEntries.push({
 			url: `${BASE_URL}/tools/${category}`,
-			lastModified: CONTENT_LAST_UPDATED,
+			lastModified: lastAdded(
+				publicWidgets.filter(widget => widget.category === category),
+				CONTENT_LAST_UPDATED
+			),
 			changeFrequency: 'monthly',
 			priority: 0.8
 		})

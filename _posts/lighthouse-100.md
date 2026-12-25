@@ -33,7 +33,7 @@ Lighthouse считает четыре независимые категории
 Best Practices и SEO. Сотня в одной ничего не говорит о трёх остальных, чинят их
 по-разному.
 
-![Отчёт Lighthouse: Performance 100, Accessibility 94, Best Practices 73, SEO 100](/images/blog/lighthouse-scores.png)
+<p><img src="/images/blog/lighthouse-scores.png" alt="Отчёт Lighthouse: Performance 100, Accessibility 94, Best Practices 73, SEO 100" width="776" height="300" loading="lazy" decoding="async"></p>
 
 На скриншоте производительность вылизана до сотни, а Best Practices застрял на
 семидесяти трёх. Ускорение скриптов ошибку в консоли не уберёт.

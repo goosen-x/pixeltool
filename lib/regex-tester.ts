@@ -124,12 +124,24 @@ const ERROR_TRANSLATIONS: [RegExp, string][] = [
 		'В квантификаторе {n,m} первое число больше второго'
 	],
 	[/Incomplete quantifier/i, 'Незаконченный квантификатор {…}'],
-	[/Lone quantifier brackets/i, 'Одиночная фигурная скобка: экранируйте её как \\{ или \\}'],
-	[/Invalid capture group name/i, 'Недопустимое имя группы. Можно латиницу, цифры и _, и имя не должно начинаться с цифры'],
+	[
+		/Lone quantifier brackets/i,
+		'Одиночная фигурная скобка: экранируйте её как \\{ или \\}'
+	],
+	[
+		/Invalid capture group name/i,
+		'Недопустимое имя группы. Можно латиницу, цифры и _, и имя не должно начинаться с цифры'
+	],
 	[/Duplicate capture group name/i, 'Две группы с одинаковым именем'],
-	[/Invalid named (capture )?reference/i, 'Ссылка \\k<имя> ведёт на несуществующую группу'],
+	[
+		/Invalid named (capture )?reference/i,
+		'Ссылка \\k<имя> ведёт на несуществующую группу'
+	],
 	[/Invalid group/i, 'Неизвестная конструкция после «(?»'],
-	[/Invalid escape|Invalid Unicode escape|Invalid property name/i, 'С флагом u такая экранирующая последовательность недопустима'],
+	[
+		/Invalid escape|Invalid Unicode escape|Invalid property name/i,
+		'С флагом u такая экранирующая последовательность недопустима'
+	],
 	[/Invalid flags/i, 'Недопустимый набор флагов']
 ]
 
@@ -166,7 +178,9 @@ export function runRegex(
 	} catch (err) {
 		return {
 			...empty,
-			error: translateRegexError(err instanceof Error ? err.message : String(err))
+			error: translateRegexError(
+				err instanceof Error ? err.message : String(err)
+			)
 		}
 	}
 
@@ -206,10 +220,7 @@ export function runRegex(
 	let replaced: string | null = null
 	if (options.replacement != null) {
 		regex.lastIndex = 0
-		replaced = text.replace(
-			regex,
-			toJsReplacement(options.replacement, flavor)
-		)
+		replaced = text.replace(regex, toJsReplacement(options.replacement, flavor))
 	}
 
 	return { matches, truncated, error: null, replaced }
@@ -321,7 +332,8 @@ export function parseRegexLiteral(
 	const m = /^\/([\s\S]+)\/([a-z]*)$/.exec(input.trim())
 	if (!m) return null
 	const letters = m[2]
-	if (!/^[gimsuyxd]*$/.test(letters)) return null
+	if (!/^[gimsu]*$/.test(letters) || new Set(letters).size !== letters.length)
+		return null
 	return {
 		pattern: m[1],
 		flags: FLAG_ORDER.filter(f => letters.includes(f))
@@ -435,7 +447,9 @@ export function buildCode(
 			`$pattern = ${phpString(`/${escapeSlashes(source)}/${mods}`)};`
 		]
 		if (replacement != null) {
-			const rep = phpString(toPhpReplacement(toJsReplacement(replacement, 'php')))
+			const rep = phpString(
+				toPhpReplacement(toJsReplacement(replacement, 'php'))
+			)
 			lines.push(
 				all
 					? `$result = preg_replace($pattern, ${rep}, $text);`
@@ -502,7 +516,8 @@ export const REGEX_TEMPLATES: RegexTemplate[] = [
 		name: 'URL',
 		pattern: 'https?:\\/\\/[^\\s/$.?#][^\\s]*',
 		description: 'Ссылка http или https',
-		example: 'Сайт: https://pixeltool.pro/tools/regex-tester и http://example.com'
+		example:
+			'Сайт: https://pixeltool.pro/tools/regex-tester и http://example.com'
 	},
 	{
 		name: 'IPv4',
@@ -514,14 +529,15 @@ export const REGEX_TEMPLATES: RegexTemplate[] = [
 	{
 		name: 'Телефон (RU)',
 		pattern:
-			'^(?:\\+7|8)[\\s-]?\\(?\\d{3}\\)?[\\s-]?\\d{3}[\\s-]?\\d{2}[\\s-]?\\d{2}$',
+			'^(?:\\+7|8)[ \\t-]?(?:\\(\\d{3}\\)|\\d{3})[ \\t-]?\\d{3}[ \\t-]?\\d{2}[ \\t-]?\\d{2}$',
 		description: 'Российский номер: +7 или 8, со скобками, пробелами или без',
 		example: '+7 (999) 123-45-67\n89991234567'
 	},
 	{
 		name: 'Дата ДД.ММ.ГГГГ',
 		pattern: '^(0[1-9]|[12]\\d|3[01])\\.(0[1-9]|1[0-2])\\.\\d{4}$',
-		description: 'Дата через точку, день и месяц двумя цифрами',
+		description:
+			'Формат ДД.ММ.ГГГГ; существование даты, например 31.02, не проверяется',
 		example: '31.12.2026\n01.06.2027'
 	},
 	{

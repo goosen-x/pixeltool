@@ -11,8 +11,14 @@ import {
 import { PostCover } from './post-cover'
 import type { Post } from '@/lib/types/post'
 
+/** Только поля карточки, см. комментарий в RelatedPosts */
+export type RelatedPost = Pick<
+	Post,
+	'slug' | 'title' | 'excerpt' | 'coverImage'
+>
+
 interface Props {
-	posts: Post[]
+	posts: RelatedPost[]
 }
 
 /**
@@ -36,6 +42,7 @@ export function RelatedPostsCarousel({ posts }: Props) {
 								title={post.title}
 								slug={post.slug}
 								coverImage={post.coverImage}
+								sizes='(max-width: 640px) 100vw, 384px'
 								className='aspect-[16/9] transition-transform duration-300 group-hover:scale-[1.03]'
 							/>
 

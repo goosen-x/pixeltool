@@ -6,6 +6,7 @@ import {
 	isWorkday,
 	getTargetBySlug,
 	nextOccurrence,
+	parseCountdownDate,
 	RECURRING_TARGETS,
 	startOfDay,
 	workdaysBetween
@@ -14,7 +15,39 @@ import {
 const d = (y: number, m: number, day: number, h = 12) =>
 	new Date(y, m - 1, day, h)
 
+describe('parseCountdownDate', () => {
+	it.each([
+		'',
+		'не дата',
+		'2026-02-29',
+		'2026-04-31',
+		'2026-13-01',
+		'0000-01-01',
+		'10000-01-01'
+	])('отклоняет неверную дату %s', value => {
+		expect(parseCountdownDate(value)).toBeNull()
+	})
+	it('сохраняет високосный день и годы меньше 100', () => {
+		expect(parseCountdownDate('2024-02-29')?.getDate()).toBe(29)
+		const early = parseCountdownDate('0001-01-01')!
+		expect(early.getFullYear()).toBe(1)
+		expect(startOfDay(early).getFullYear()).toBe(1)
+	})
+})
+
 describe('daysBetween', () => {
+	// Независимая сверка: datetime.date.fromisoformat(to) - date.fromisoformat(from).
+	it.each([
+		['2026-12-20', '2027-01-01', 12],
+		['2026-12-31', '2027-01-01', 1],
+		['2024-02-28', '2024-03-01', 2],
+		['2026-09-07', '2026-09-14', 7],
+		['2026-09-10', '2026-09-01', -9]
+	])('%s → %s: %i дней', (from, to, expected) => {
+		expect(
+			daysBetween(parseCountdownDate(from)!, parseCountdownDate(to)!)
+		).toBe(expected)
+	})
 	it('соседние дни', () => {
 		expect(daysBetween(d(2026, 9, 1), d(2026, 9, 2))).toBe(1)
 	})

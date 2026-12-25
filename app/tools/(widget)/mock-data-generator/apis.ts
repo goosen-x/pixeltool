@@ -230,6 +230,9 @@ export function formatBytes(bytes: number): string {
  * которые раньше выводились как есть, по-английски.
  */
 export function describeFetchError(error: unknown, status?: number): string {
+	if (error instanceof DOMException && error.name === 'TimeoutError') {
+		return 'Сервис не ответил за 15 секунд. Попробуйте ещё раз или выберите другой API.'
+	}
 	if (status === 429) {
 		return 'Сервис ответил 429: слишком много запросов. Подождите минуту и загрузите заново.'
 	}

@@ -5,7 +5,11 @@ import { Card } from '@/components/ui/card'
 import { toolBar, toolFooterBar, toolPill } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
-import { calculateLaminate, type LaminateOffset } from '@/lib/laminate'
+import {
+	calculateLaminate,
+	validateLaminate,
+	type LaminateOffset
+} from '@/lib/laminate'
 import { pluralizeRu } from '@/lib/utils/pluralize'
 import { HairlineFigure } from '@/components/tools/HairlineFigure'
 import { laminateFigure } from '@/lib/hairline/figures/laminate'
@@ -16,7 +20,7 @@ const OFFSETS: { value: LaminateOffset; label: string; hint: string }[] = [
 	{
 		value: 'free',
 		label: 'Свободное',
-		hint: 'Ряд начинается обрезком прошлого ряда: меньше всего отходов'
+		hint: 'Подходящие обрезки используются в следующих рядах'
 	},
 	{
 		value: 'half',
@@ -38,10 +42,11 @@ const FIGURES = {
 }
 
 const inputClass =
-	'w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+	'w-full rounded-md border bg-background px-3 py-2 text-base text-foreground sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 function toNumber(value: string): number | null {
-	const parsed = parseFloat(value.replace(',', '.'))
+	const text = value.replace(/\s/g, '').replace(',', '.')
+	const parsed = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) ? Number(text) : NaN
 	return Number.isFinite(parsed) && parsed > 0 ? parsed : null
 }
 
@@ -106,35 +111,30 @@ export default function LaminateCalculatorPage() {
 	const [offset, setOffset] = useState<LaminateOffset>('free')
 	const figure = useFigureFocus('laminate')
 
-	const figureDims = useMemo(
-		() => [
-			figureDim('roomLength', toNumber(roomLength)),
-			figureDim('roomWidth', toNumber(roomWidth)),
-			figureDim('boardLength', toNumber(boardLength)),
-			figureDim('boardWidth', toNumber(boardWidth))
-		],
-		[roomLength, roomWidth, boardLength, boardWidth]
-	)
-
 	const result = useMemo(() => {
 		const rl = toNumber(roomLength)
 		const rw = toNumber(roomWidth)
 		const bl = toNumber(boardLength)
 		const bw = toNumber(boardWidth)
 		const pack = toNumber(perPack)
-		const door = parseFloat(doorWidth.replace(',', '.'))
-		if (!rl || !rw || !bl || !bw || !pack) return null
-		// доска в миллиметрах: 1,38 вместо 1380 почти наверняка метры
-		if (bl < 100 || bw < 50) return 'units' as const
-		return calculateLaminate({
-			roomLength: rl,
-			roomWidth: rw,
-			boardLength: bl,
-			boardWidth: bw,
-			boardsPerPack: Math.round(pack),
+		const door = doorWidth.replace(/\s/g, '').replace(',', '.')
+		const input = {
+			roomLength: rl ?? NaN,
+			roomWidth: rw ?? NaN,
+			boardLength: bl ?? NaN,
+			boardWidth: bw ?? NaN,
+			boardsPerPack: pack ?? NaN,
 			offset,
-			doorWidth: Number.isFinite(door) && door > 0 ? door : 0
-		})
+			doorWidth: /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(door) ? Number(door) : NaN
+		}
+		const error = validateLaminate(input)
+		if (error) return error
+		try {
+			return calculateLaminate(input)
+		} catch (error) {
+			if (error instanceof RangeError) return error.message
+			throw error
+		}
 	}, [
 		roomLength,
 		roomWidth,
@@ -144,6 +144,16 @@ export default function LaminateCalculatorPage() {
 		doorWidth,
 		offset
 	])
+
+	const figureDims = useMemo(
+		() => [
+			figureDim('roomLength', toNumber(roomLength)),
+			figureDim('roomWidth', toNumber(roomWidth)),
+			figureDim('boardLength', toNumber(boardLength)),
+			figureDim('boardWidth', toNumber(boardWidth))
+		],
+		[roomLength, roomWidth, boardLength, boardWidth]
+	)
 
 	const offsetHint = OFFSETS.find(o => o.value === offset)!.hint
 
@@ -169,16 +179,18 @@ export default function LaminateCalculatorPage() {
 				</div>
 
 				<div className='grid gap-6 border-b px-5 py-6 sm:px-6 md:grid-cols-2 md:items-center'>
-					<HairlineFigure
-						id={`laminate-${offset}`}
-						figure={FIGURES[offset]}
-						dims={figureDims}
-						focusKey={figure.focusKey}
-						onPick={figure.onPick}
-						label='Схема раскладки ламината по рядам'
-						className='mx-auto w-full max-w-sm'
-					/>
-					<div className='grid gap-4 sm:grid-cols-2'>
+					{typeof result !== 'string' && (
+						<HairlineFigure
+							id={`laminate-${offset}`}
+							figure={FIGURES[offset]}
+							dims={figureDims}
+							focusKey={figure.focusKey}
+							onPick={figure.onPick}
+							label='Схема раскладки ламината по рядам'
+							className='mx-auto w-full max-w-sm'
+						/>
+					)}
+					<div className='order-first grid items-end gap-4 sm:grid-cols-2 md:order-none md:col-start-2'>
 						<Field
 							label='Длина комнаты, м'
 							value={roomLength}
@@ -213,49 +225,57 @@ export default function LaminateCalculatorPage() {
 							value={doorWidth}
 							onChange={setDoorWidth}
 						/>
+						<p className='text-sm text-muted-foreground sm:col-span-2'>
+							Размер доски и число досок возьмите с упаковки. Ширина двери
+							вычитается из длины плинтуса. Если двери нет, введите 0. Результат
+							обновляется при вводе.
+						</p>
 					</div>
 				</div>
 
-				{result === 'units' ? (
-					<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-						Размер доски вводится в миллиметрах: например, 1380 и 193
-					</p>
-				) : result ? (
-					<>
-						<div className='grid grid-cols-2 gap-6 px-5 py-8 text-center sm:grid-cols-4 sm:px-6'>
-							<Stat
-								value={String(result.packs)}
-								label={`${pluralizeRu(result.packs, ['упаковка', 'упаковки', 'упаковок'])} по ${fmt(result.packArea, 3)} м²`}
-							/>
-							<Stat
-								value={String(result.boards)}
-								label={`${pluralizeRu(result.boards, ['доска', 'доски', 'досок'])} уйдёт`}
-							/>
-							<Stat value={fmt(result.floorArea)} label='м² пола' />
-							<Stat
-								value={String(result.plinthPieces)}
-								label={`${pluralizeRu(result.plinthPieces, ['планка', 'планки', 'планок'])} плинтуса по 2,5 м`}
-							/>
-						</div>
-						<p className='border-t px-5 py-4 text-center text-sm text-muted-foreground sm:px-6'>
-							Купите {fmt(result.boughtArea)} м², в обрезки уйдёт около{' '}
-							{fmt(result.wastePercent, 1)}%
-							{result.spareBoards > 0 &&
-								`, в последней упаковке останется ${result.spareBoards} ${pluralizeRu(result.spareBoards, ['доска', 'доски', 'досок'])}`}
-							. Подложки нужно {result.underlayArea} м², плинтуса{' '}
-							{fmt(result.plinthLength, 1)} м по периметру без двери.
+				<div aria-live='polite'>
+					{typeof result === 'string' ? (
+						<p
+							role='alert'
+							className='px-5 py-6 text-center text-sm text-destructive sm:px-6'
+						>
+							{result}
 						</p>
-					</>
-				) : (
-					<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-						Заполните размеры комнаты и доски
-					</p>
-				)}
+					) : (
+						<>
+							<div className='grid grid-cols-2 gap-6 px-5 py-8 text-center sm:grid-cols-4 sm:px-6'>
+								<Stat
+									value={String(result.packs)}
+									label={`${pluralizeRu(result.packs, ['упаковка', 'упаковки', 'упаковок'])} по ${fmt(result.packArea, 3)} м²`}
+								/>
+								<Stat
+									value={String(result.boards)}
+									label={`${pluralizeRu(result.boards, ['доска', 'доски', 'досок'])} уйдёт`}
+								/>
+								<Stat value={fmt(result.floorArea)} label='м² пола' />
+								<Stat
+									value={String(result.plinthPieces)}
+									label={`${pluralizeRu(result.plinthPieces, ['планка', 'планки', 'планок'])} плинтуса по 2,5 м`}
+								/>
+							</div>
+							<p className='border-t px-5 py-4 text-center text-sm text-muted-foreground sm:px-6'>
+								К покупке {fmt(result.boughtArea)} м². В обрезки уйдёт около{' '}
+								{fmt(result.wastePercent, 1)}% площади использованных досок
+								{result.spareBoards > 0 &&
+									`, в последней упаковке останется ${result.spareBoards} ${pluralizeRu(result.spareBoards, ['доска', 'доски', 'досок'])}`}
+								. Подложки нужно {result.underlayArea} м², плинтуса{' '}
+								{fmt(result.plinthLength, 1)} м по периметру без двери.
+							</p>
+						</>
+					)}
+				</div>
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						{offsetHint}. Доски раскладываются по рядам вдоль длины комнаты с
-						зазором 10 мм у стен, куски короче 30 см не используются.
+						{offsetHint}. Расчёт для прямоугольной комнаты, доски идут вдоль её
+						длины. Учтён зазор 10 мм у стен. Это оценка без толщины пропила и
+						запаса на брак; требования к зазорам и стыкам проверьте в инструкции
+						к ламинату.
 					</span>
 				</div>
 			</Card>

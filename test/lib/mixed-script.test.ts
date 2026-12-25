@@ -207,3 +207,46 @@ describe('таблицы двойников', () => {
 		expect(lower.sort()).toEqual(['a', 'c', 'e', 'o', 'p', 'x', 'y'])
 	})
 })
+
+describe('явный выбор алфавита', () => {
+	it('находит отдельное слово без смешения алфавитов', () => {
+		const result = analyzeText('coca', 'latin')
+		expect(result.issues.map(issue => issue.char).join('')).toBe('coca')
+		expect(fixText('coca', result.issues)).toBe('соса')
+		expect(analyzeText('coca').issues).toHaveLength(0)
+	})
+
+	it('проверяет все слова, включая названия и буквенные части артикулов', () => {
+		const result = analyzeText('iPhone c доставкой A123', 'latin')
+		expect(result.issues.map(issue => issue.char).join('')).toBe('iPhonecA')
+		expect(fixText('iPhone c доставкой A123', result.issues)).toBe(
+			'iРhоnе с доставкой А123'
+		)
+	})
+
+	it('находит кириллицу и сохраняет буквы без двойников', () => {
+		const result = analyzeText('ABC-АОЖ42', 'cyrillic')
+		expect(result.issues.map(issue => issue.char).join('')).toBe('АОЖ')
+		expect(result.fixable).toBe(2)
+		expect(fixText('ABC-АОЖ42', result.issues)).toBe('ABC-AOЖ42')
+	})
+
+	it('сохраняет позиции после эмодзи и расширенных латинских букв', () => {
+		const text = '🙂 𞤀𐞀aа' // U+10780 относится к латинице и занимает две единицы UTF-16
+		const result = analyzeText(text, 'latin')
+		expect(result.issues.map(issue => issue.char)).toEqual(['𐞀', 'a'])
+		for (const issue of result.issues) {
+			expect(text.slice(issue.index, issue.index + issue.char.length)).toBe(
+				issue.char
+			)
+		}
+		expect(fixText(text, result.issues)).toBe('🙂 𞤀𐞀аа')
+	})
+
+	it('возвращает пустой результат для пустого текста и знаков', () => {
+		for (const mode of ['auto', 'latin', 'cyrillic'] as const) {
+			expect(analyzeText('', mode).issues).toHaveLength(0)
+			expect(analyzeText('123 🙂 !', mode).issues).toHaveLength(0)
+		}
+	})
+})

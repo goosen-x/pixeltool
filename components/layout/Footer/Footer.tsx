@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { Code2, Github, Mail, Sparkles } from 'lucide-react'
 import { Logo } from '@/components/global/Logo'
 import { GooseLabsCredit } from '@/components/layout/GooseLabsCredit'
-import { widgetCategories } from '@/lib/constants/widgets'
+import { TelegramChannelCard } from '@/components/telegram/TelegramChannelCard'
+import { widgetCategories } from '@/lib/constants/widget-categories'
 
 export const Footer = () => {
 	const year = new Date().getFullYear()
@@ -90,6 +91,7 @@ export const Footer = () => {
 								</Link>
 							))}
 						</div>
+						<TelegramChannelCard placement='footer' className='mt-6 max-w-sm' />
 					</div>
 
 					{/* Links Sections */}
@@ -174,7 +176,8 @@ export const Footer = () => {
 				<div className='pt-8 border-t border-border/50'>
 					<div className='flex flex-col items-center justify-between gap-2 text-sm text-muted-foreground sm:flex-row'>
 						<div className='flex items-center gap-2'>
-							<span>© {year} PixelTool.</span>
+							{/* suppressHydrationWarning: см. CompactFooter */}
+							<span suppressHydrationWarning>© {year} PixelTool.</span>
 							<span className='hidden sm:inline'>Все права защищены.</span>
 						</div>
 						<GooseLabsCredit />

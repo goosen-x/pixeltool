@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 import { ProjectsLeftSidebar } from './ProjectsLeftSidebar'
 import { ProjectsRightSidebar } from './ProjectsRightSidebar'
 import { CompactFooter } from '@/components/layout/CompactFooter'
+import { TelegramChannelCard } from '@/components/telegram/TelegramChannelCard'
 import { ToolFeedbackPrompt } from '@/components/feedback/ToolFeedbackPrompt'
 import type { ToolStats } from '@/lib/tool-stats/get-all-stats'
 
@@ -116,6 +117,14 @@ export function ProjectsLayoutWrapper({ children, toolStats }: Props) {
 								    формы обратной связи — здесь единственная точка
 								    входа для телефона и планшета. */}
 								{widgetId && <ToolFeedbackPrompt />}
+								{/* От xl карточка канала стоит в левом сайдбаре */}
+								{widgetId && (
+									<TelegramChannelCard
+										placement='tool'
+										category={widget?.category}
+										className='mt-3 xl:hidden'
+									/>
+								)}
 							</WidgetWrapper>
 							<CompactFooter />
 						</div>

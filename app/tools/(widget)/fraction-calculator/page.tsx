@@ -54,7 +54,7 @@ function FractionInput({
 	onChange: (value: FractionFields) => void
 }) {
 	const fieldClass =
-		'w-16 bg-transparent text-center font-mono text-2xl text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md'
+		'w-16 bg-transparent text-center font-mono text-2xl text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md'
 
 	return (
 		<div className='flex flex-col items-center gap-2'>
@@ -63,16 +63,21 @@ function FractionInput({
 				{/* Целая часть необязательна: пустая — обычная дробь, без
 				числителя и знаменателя — целое число. Пунктирная рамка
 				показывает, что поле можно не трогать. */}
-				<input
-					type='text'
-					inputMode='numeric'
-					value={value.whole}
-					onChange={event => onChange({ ...value, whole: event.target.value })}
-					placeholder='0'
-					title='Целая часть, можно оставить пустой'
-					aria-label={`${label}, целая часть`}
-					className='h-12 w-12 rounded-md border border-dashed border-border bg-transparent text-center font-mono text-2xl text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-				/>
+				<label className='flex flex-col items-center gap-1 text-[10px] text-muted-foreground'>
+					Целая часть
+					<input
+						type='text'
+						inputMode='numeric'
+						value={value.whole}
+						onChange={event =>
+							onChange({ ...value, whole: event.target.value })
+						}
+						placeholder='0'
+						title='Целая часть, можно оставить пустой'
+						aria-label={`${label}, целая часть`}
+						className='h-12 w-12 rounded-md border border-dashed border-border bg-transparent text-center font-mono text-2xl text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+					/>
+				</label>
 				<div className='flex flex-col items-center gap-1'>
 					<input
 						type='text'
@@ -80,6 +85,8 @@ function FractionInput({
 						value={value.num}
 						onChange={event => onChange({ ...value, num: event.target.value })}
 						aria-label={`${label}, числитель`}
+						title='Числитель (над чертой)'
+						placeholder='1'
 						className={fieldClass}
 					/>
 					<div className='h-0.5 w-14 bg-foreground/60' />
@@ -89,6 +96,8 @@ function FractionInput({
 						value={value.den}
 						onChange={event => onChange({ ...value, den: event.target.value })}
 						aria-label={`${label}, знаменатель`}
+						title='Знаменатель (под чертой)'
+						placeholder='2'
 						className={fieldClass}
 					/>
 				</div>
@@ -129,6 +138,7 @@ export default function FractionCalculatorPage() {
 	const [aFields, setAFields] = useState<FractionFields>(DEFAULT_A)
 	const [bFields, setBFields] = useState<FractionFields>(DEFAULT_B)
 	const [copied, setCopied] = useState(false)
+	const [copyError, setCopyError] = useState('')
 
 	const { result, errorMessage, steps, a, b } = useMemo(() => {
 		const pa = parseFractionFields(aFields, FIRST_FRACTION)
@@ -177,17 +187,25 @@ export default function FractionCalculatorPage() {
 			? `${formatMixed(a)} ${OPERATOR[mode]} ${formatMixed(b)} = ${formatMixed(result)}${isImproper ? ` = ${formatFraction(result)}` : ''} ≈ ${formatDecimal(toDecimal(result))}`
 			: ''
 
-	const copyResult = () => {
+	const copyResult = async () => {
 		if (!summaryText) return
-		navigator.clipboard.writeText(summaryText)
-		setCopied(true)
-		setTimeout(() => setCopied(false), 2000)
+		setCopyError('')
+		try {
+			await navigator.clipboard.writeText(summaryText)
+			setCopied(true)
+			setTimeout(() => setCopied(false), 2000)
+		} catch {
+			setCopyError(
+				'Не удалось скопировать. Выделите ответ и скопируйте вручную.'
+			)
+		}
 	}
 
 	const reset = () => {
-		setAFields(DEFAULT_A)
-		setBFields(DEFAULT_B)
-		setMode('add')
+		setAFields({ whole: '', num: '', den: '' })
+		setBFields({ whole: '', num: '', den: '' })
+		setCopied(false)
+		setCopyError('')
 	}
 
 	return (
@@ -215,6 +233,9 @@ export default function FractionCalculatorPage() {
 							onClick={copyResult}
 							disabled={!result}
 							title='Скопировать результат'
+							aria-label={
+								copied ? 'Результат скопирован' : 'Скопировать результат'
+							}
 							className={toolIconButton}
 						>
 							{copied ? (
@@ -227,7 +248,8 @@ export default function FractionCalculatorPage() {
 							size='icon'
 							variant='ghost'
 							onClick={reset}
-							title='Сбросить'
+							title='Очистить поля'
+							aria-label='Очистить поля'
 							className={toolIconButton}
 						>
 							<RotateCcw className='h-4 w-4' />
@@ -256,7 +278,7 @@ export default function FractionCalculatorPage() {
 					invisible-элемент даёт 0px и не держит место. */}
 					<div className='flex items-center gap-4 sm:gap-6'>
 						<span className='font-mono text-3xl text-muted-foreground'>=</span>
-						<div className='grid min-h-28 w-44 place-items-center'>
+						<div className='grid min-h-28 w-44 overflow-x-auto place-items-center'>
 							<div
 								className={cn(
 									'col-start-1 row-start-1 flex flex-col items-center gap-2',
@@ -280,9 +302,14 @@ export default function FractionCalculatorPage() {
 				</div>
 
 				<p className='px-5 pb-8 text-center text-xs text-muted-foreground sm:px-6'>
-					Поле слева от дроби для целой части: 2 и 1/3 дают 2 1/3. Целое
-					число пишите только туда.
+					Числитель вводите над чертой, знаменатель под ней. Целая часть
+					необязательна. Для целого числа оставьте дробь пустой.
 				</p>
+				{copyError && (
+					<p role='status' className='px-5 pb-4 text-sm text-destructive'>
+						{copyError}
+					</p>
+				)}
 
 				{/* Полоса всегда в разметке — прячем содержимое через invisible,
 				чтобы карточка не меняла высоту при появлении/исчезновении результата. */}

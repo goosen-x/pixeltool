@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeftRight, Check, Copy, Play, Square, Trash2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ import {
 	detectTextLang,
 	detectMorseLang,
 	findUnsupportedChars,
+	findUnknownMorseCodes,
 	looksLikePlainText,
 	normalizeMorse,
 	type MorseLang
@@ -68,6 +69,28 @@ export default function MorseCodeTranslatorPage() {
 		[input, direction]
 	)
 	const decodeGotText = direction === 'decode' && looksLikePlainText(input)
+	const unknownCodes = useMemo(
+		() => (direction === 'decode' ? findUnknownMorseCodes(input, lang) : []),
+		[input, direction, lang]
+	)
+	// Группу вне таблицы всё равно можно прослушать: слитный сигнал SOS
+	// «...---...» пишут именно так. Обычный текст проигрывать нечем.
+	const canPlay = /[.-]/.test(morseToPlay) && !decodeGotText
+
+	useEffect(
+		() => () => {
+			oscillatorsRef.current.forEach(osc => {
+				try {
+					osc.stop()
+				} catch {
+					/* Уже остановлен. */
+				}
+			})
+			if (playTimerRef.current) clearTimeout(playTimerRef.current)
+			void audioCtxRef.current?.close()
+		},
+		[]
+	)
 
 	// При кодировании язык каждой буквы однозначен (кириллица и латиница не
 	// пересекаются), поэтому detectTextLang здесь чисто для того, чтобы при
@@ -80,6 +103,8 @@ export default function MorseCodeTranslatorPage() {
 	// сообщение невозможно — detectMorseLang берёт язык с меньшим числом
 	// нераспознанных «?» на весь ввод целиком, а не пословно.
 	const updateInput = (value: string, dir: Direction) => {
+		stopMorse()
+		setCopied(false)
 		setInput(value)
 		setLang(prev =>
 			dir === 'encode'
@@ -122,7 +147,7 @@ export default function MorseCodeTranslatorPage() {
 	}
 
 	const playMorse = () => {
-		if (!morseToPlay.trim() || playing) return
+		if (!canPlay || playing) return
 
 		const ctx = audioCtxRef.current ?? new AudioContext()
 		audioCtxRef.current = ctx
@@ -207,7 +232,7 @@ export default function MorseCodeTranslatorPage() {
 							size='icon'
 							variant='ghost'
 							onClick={playing ? stopMorse : playMorse}
-							disabled={!morseToPlay.trim()}
+							disabled={!canPlay}
 							title={playing ? 'Остановить' : 'Прослушать'}
 							aria-label={playing ? 'Остановить' : 'Прослушать'}
 							className={toolIconButton}
@@ -247,7 +272,7 @@ export default function MorseCodeTranslatorPage() {
 						<Button
 							size='icon'
 							variant='ghost'
-							onClick={() => setInput('')}
+							onClick={() => updateInput('', direction)}
 							disabled={!input}
 							title='Очистить'
 							aria-label='Очистить'
@@ -258,67 +283,16 @@ export default function MorseCodeTranslatorPage() {
 					</div>
 				</div>
 
-				{/* Рабочая область: ввод слева, результат справа. */}
-				<div className='grid md:grid-cols-2'>
-					<Textarea
-						value={input}
-						onChange={event => updateInput(event.target.value, direction)}
-						placeholder={
-							direction === 'encode'
-								? 'Введите текст, например: SOS'
-								: 'Вставьте код Морзе: буквы через пробел, слова через « / », например: ... --- ...'
-						}
-						spellCheck={false}
-						aria-label='Исходные данные'
-						className='min-h-[12rem] resize-none rounded-none border-0 px-5 py-6 font-mono text-base focus-visible:ring-0 sm:px-6 md:border-r md:text-sm'
-					/>
-
-					{output ? (
-						<pre className='min-h-[12rem] overflow-auto px-5 py-6 font-mono text-sm break-all whitespace-pre-wrap sm:px-6'>
-							{output}
-						</pre>
-					) : (
-						<p className='flex min-h-[12rem] items-center justify-center px-5 text-center text-sm text-muted-foreground'>
-							Результат появится здесь
-						</p>
-					)}
-				</div>
-
-				{(unsupported.length > 0 || decodeGotText) && (
-					<p
-						role='status'
-						className='border-t px-5 py-3 text-sm text-amber-700 sm:px-6 dark:text-amber-400'
-					>
-						{decodeGotText ? (
-							<>
-								В поле есть буквы или цифры, а код Морзе пишется точками и тире.{' '}
-								<button
-									type='button'
-									onClick={encodePastedText}
-									className='cursor-pointer font-medium underline underline-offset-2'
-								>
-									Перевести этот текст в код
-								</button>
-							</>
-						) : (
-							<>Нет кода Морзе, пропущено: {unsupported.join(' ')}</>
-						)}
-					</p>
-				)}
-
-				{/* Нижняя полоса: выбор языка — нужен только при декодировании
-				(каждый код Морзе соответствует и русской, и английской букве
-				одновременно, поэтому расшифровка неоднозначна и требует выбора
-				языка; при кодировании буквы кириллицы и латиницы не пересекаются,
-				язык определяется однозначно по каждой букве, выбирать нечего). */}
 				{direction === 'decode' && (
-					<div className={toolFooterBar}>
-						<span className='text-sm text-muted-foreground'>Язык</span>
+					<div className={`${toolFooterBar} border-t-0 border-b`}>
+						<span className='text-sm text-muted-foreground'>
+							Язык результата
+						</span>
 						<div className={toolToggleTrack}>
 							{(
 								[
 									['ru', 'Русский'],
-									['en', 'English']
+									['en', 'Английский']
 								] as [MorseLang, string][]
 							).map(([value, label]) => (
 								<button
@@ -333,6 +307,97 @@ export default function MorseCodeTranslatorPage() {
 							))}
 						</div>
 					</div>
+				)}
+
+				{/* Рабочая область: ввод слева, результат справа. */}
+				<div className='grid md:grid-cols-2'>
+					<div className='md:border-r'>
+						<label
+							htmlFor='morse-input'
+							className='block px-5 pt-4 text-sm font-medium sm:px-6'
+						>
+							{direction === 'encode' ? 'Исходный текст' : 'Код Морзе'}
+						</label>
+						<Textarea
+							id='morse-input'
+							value={input}
+							onChange={event => updateInput(event.target.value, direction)}
+							placeholder={
+								direction === 'encode'
+									? 'Например: Привет, мир!'
+									: 'Например: ... --- ... / .--. .-. .. .-- . -'
+							}
+							spellCheck={false}
+							aria-describedby='morse-hint'
+							aria-invalid={unsupported.length > 0 || unknownCodes.length > 0}
+							className='min-h-[7rem] md:min-h-[10rem] resize-y rounded-none border-0 px-5 py-3 font-mono text-base focus-visible:ring-inset sm:px-6'
+						/>
+					</div>
+					<div className='min-w-0 border-t md:border-t-0'>
+						<p
+							id='morse-output-label'
+							className='px-5 pt-4 text-sm font-medium sm:px-6'
+						>
+							{direction === 'encode'
+								? 'Результат: код Морзе'
+								: 'Результат: текст'}
+						</p>
+						<div
+							role='region'
+							aria-labelledby='morse-output-label'
+							aria-live='polite'
+						>
+							{output ? (
+								<pre className='min-h-[7rem] md:min-h-[10rem] overflow-auto px-5 py-3 font-mono text-base break-all whitespace-pre-wrap sm:px-6'>
+									{output}
+								</pre>
+							) : (
+								<p className='flex min-h-[7rem] md:min-h-[10rem] items-center justify-center px-5 text-center text-sm text-muted-foreground'>
+									{input.trim()
+										? 'Нет символов для перевода'
+										: 'Введите текст или код, и здесь появится перевод'}
+								</p>
+							)}
+						</div>
+					</div>
+				</div>
+
+				<p
+					id='morse-hint'
+					className='border-t px-5 py-3 text-sm text-muted-foreground sm:px-6'
+				>
+					{direction === 'encode'
+						? 'Введите русский или английский текст. Между буквами в коде будет пробел, между словами «/».'
+						: 'Разделяйте буквы пробелом, слова знаком «/». Выберите язык расшифровки над полем. Код без пробелов нельзя однозначно разбить на буквы.'}
+				</p>
+
+				{(unsupported.length > 0 ||
+					decodeGotText ||
+					unknownCodes.length > 0) && (
+					<p
+						role='status'
+						className='border-t px-5 py-3 text-sm break-words text-amber-700 sm:px-6 dark:text-amber-400'
+					>
+						{decodeGotText ? (
+							<>
+								В поле есть буквы или цифры, а код Морзе пишется точками и тире.{' '}
+								<button
+									type='button'
+									onClick={encodePastedText}
+									className='cursor-pointer font-medium underline underline-offset-2'
+								>
+									Перевести этот текст в код
+								</button>
+							</>
+						) : unknownCodes.length > 0 ? (
+							<>
+								Не распознаны группы: {unknownCodes.join(' ')} (отмечены знаком
+								«?»). Проверьте пробелы между буквами и выбранный язык.
+							</>
+						) : (
+							<>Нет кода Морзе, пропущено: {unsupported.join(' ')}</>
+						)}
+					</p>
 				)}
 			</Card>
 

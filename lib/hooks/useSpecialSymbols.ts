@@ -4,6 +4,11 @@ import {
 	symbolCategories,
 	type SymbolCategories
 } from '@/lib/data/special-symbols-data'
+import {
+	readStorage,
+	removeStorage,
+	writeStorage
+} from '@/lib/utils/safe-storage'
 
 interface UseSpecialSymbolsProps {
 	maxRecentSymbols?: number
@@ -18,7 +23,7 @@ export function useSpecialSymbols({
 
 	// Load recent symbols from localStorage
 	useEffect(() => {
-		const saved = localStorage.getItem('recentSpecialSymbols')
+		const saved = readStorage('local', 'recentSpecialSymbols')
 		if (saved) {
 			setRecentSymbols(JSON.parse(saved))
 		}
@@ -27,7 +32,7 @@ export function useSpecialSymbols({
 
 	// Save recent symbols to localStorage
 	const saveRecentSymbols = useCallback((symbols: string[]) => {
-		localStorage.setItem('recentSpecialSymbols', JSON.stringify(symbols))
+		writeStorage('local', 'recentSpecialSymbols', JSON.stringify(symbols))
 		setRecentSymbols(symbols)
 	}, [])
 
@@ -84,7 +89,7 @@ export function useSpecialSymbols({
 
 	// Clear recent symbols
 	const clearRecentSymbols = useCallback(() => {
-		localStorage.removeItem('recentSpecialSymbols')
+		removeStorage('local', 'recentSpecialSymbols')
 		setRecentSymbols([])
 	}, [])
 

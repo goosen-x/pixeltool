@@ -143,7 +143,7 @@ export function imageToAscii(
 	// Calculate aspect ratio
 	const aspectRatio = imageData.width / imageData.height
 	const outputWidth = width
-	const outputHeight = Math.round(width / aspectRatio / 2) // Divide by 2 for char aspect ratio
+	const outputHeight = Math.max(1, Math.round(width / aspectRatio / 2)) // Divide by 2 for char aspect ratio
 
 	// Create canvas for resizing
 	const canvas = document.createElement('canvas')

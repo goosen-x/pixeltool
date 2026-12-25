@@ -9,6 +9,11 @@ import { ToolSelect } from '@/components/ui/tool-select'
 import { Play, Pause, Square, Trash2, FileDown, Copy } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
+	readStorage,
+	removeStorage,
+	writeStorage
+} from '@/lib/utils/safe-storage'
+import {
 	groupVoicesByLanguage,
 	speechErrorMessage,
 	splitForSpeech,
@@ -99,7 +104,7 @@ export default function TextToSpeechPage() {
 		if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
 			setSupported(false)
 		}
-		const savedHistory = localStorage.getItem('tts-history')
+		const savedHistory = readStorage('local', 'tts-history')
 		if (savedHistory) {
 			try {
 				const parsedHistory = JSON.parse(savedHistory).map((item: any) => ({
@@ -112,7 +117,7 @@ export default function TextToSpeechPage() {
 			}
 		}
 
-		const savedSettings = localStorage.getItem('tts-settings')
+		const savedSettings = readStorage('local', 'tts-settings')
 		if (savedSettings) {
 			try {
 				const settings = JSON.parse(savedSettings)
@@ -194,7 +199,7 @@ export default function TextToSpeechPage() {
 				volume: volume[0],
 				voice: selectedVoice || savedVoiceRef.current
 			}
-			localStorage.setItem('tts-settings', JSON.stringify(settings))
+			writeStorage('local', 'tts-settings', JSON.stringify(settings))
 		}
 	}, [rate, pitch, volume, selectedVoice, mounted])
 
@@ -215,7 +220,7 @@ export default function TextToSpeechPage() {
 				...history.filter(item => item.text !== text)
 			].slice(0, 50)
 			setHistory(updatedHistory)
-			localStorage.setItem('tts-history', JSON.stringify(updatedHistory))
+			writeStorage('local', 'tts-history', JSON.stringify(updatedHistory))
 		},
 		[history]
 	)
@@ -224,14 +229,14 @@ export default function TextToSpeechPage() {
 		(id: string) => {
 			const updatedHistory = history.filter(item => item.id !== id)
 			setHistory(updatedHistory)
-			localStorage.setItem('tts-history', JSON.stringify(updatedHistory))
+			writeStorage('local', 'tts-history', JSON.stringify(updatedHistory))
 		},
 		[history]
 	)
 
 	const clearHistory = useCallback(() => {
 		setHistory([])
-		localStorage.removeItem('tts-history')
+		removeStorage('local', 'tts-history')
 	}, [])
 
 	const finish = useCallback(() => {

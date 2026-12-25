@@ -173,7 +173,8 @@ export const toolScreenshots: Record<string, ToolScreenshotCopy> = {
 	'expiry-date-calculator': {
 		file: 'srok-godnosti',
 		alt: 'Расчёт срока годности: дата производства, срок хранения и итоговая дата истечения',
-		caption: 'Срок годности по дате производства и сроку хранения с упаковки'
+		caption:
+			'Дата окончания срока годности по дате производства и сроку с упаковки'
 	},
 	'fancy-text-generator': {
 		file: 'krasivyy-shrift',

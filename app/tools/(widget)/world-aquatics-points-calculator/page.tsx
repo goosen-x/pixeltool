@@ -292,8 +292,8 @@ export default function WorldAquaticsPointsCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Базовые времена взяты из официальных таблиц World Aquatics: LCM 2026, SCM
-						2025/26. Очки округляются вниз до целого.
+						Базовые времена взяты из официальных таблиц World Aquatics от
+						05.09.2026: LCM 2026, SCM 2026/27. Очки округляются вниз до целого.
 					</span>
 				</div>
 			</Card>

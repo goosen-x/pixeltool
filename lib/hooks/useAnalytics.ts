@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useCallback } from 'react'
 
+import { readStorage, writeStorage } from '@/lib/utils/safe-storage'
 import { useCookieConsent } from './useCookieConsent'
 
 // Generate or retrieve session ID (30 minute sessions)
@@ -11,7 +12,7 @@ const getSessionId = () => {
 	const SESSION_DURATION = 30 * 60 * 1000 // 30 minutes
 	const now = Date.now()
 
-	const stored = localStorage.getItem('analytics_session')
+	const stored = readStorage('local', 'analytics_session')
 	if (stored) {
 		try {
 			const { id, timestamp } = JSON.parse(stored)
@@ -25,7 +26,8 @@ const getSessionId = () => {
 
 	// Generate new session ID
 	const newId = `session_${now}_${Math.random().toString(36).substr(2, 9)}`
-	localStorage.setItem(
+	writeStorage(
+		'local',
 		'analytics_session',
 		JSON.stringify({
 			id: newId,

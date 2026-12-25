@@ -1,7 +1,7 @@
 'use client'
 
 import { Dithering, type DitheringProps } from '@paper-design/shaders-react'
-import { useReducedMotion } from 'motion/react'
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
 
 // Минимальная обёртка: импортит ТОЛЬКО шейдер Dithering, а не все ~21 вариант
@@ -11,7 +11,7 @@ export function DitherShader({
 	className,
 	...props
 }: DitheringProps & { className?: string }) {
-	const reducedMotion = useReducedMotion()
+	const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 	return (
 		<Dithering
 			{...props}

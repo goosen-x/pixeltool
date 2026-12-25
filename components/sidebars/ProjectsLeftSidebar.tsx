@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { widgetCategories, getWidgetByPath } from '@/lib/constants/widgets'
 import { CategoriesNavigation } from './widgets/CategoriesNavigation'
 import { FeedbackCard } from './widgets/FeedbackCard'
+import { TelegramChannelCard } from '@/components/telegram/TelegramChannelCard'
 
 type Props = { onLinkClick?: () => void }
 
@@ -64,8 +65,12 @@ export const ProjectsLeftSidebar = ({ onLinkClick }: Props = {}) => {
 				    так же, как раньше здесь стояла ссылка «Настройки» (border-t p-4,
 				    убрана в ed07b16). Ушла из правого сайдбара, чтобы реклама там
 				    занимала всю колонку (fill, см. ProjectsRightSidebar). */}
-				<div className='p-3 lg:p-4'>
+				<div className='space-y-3 p-3 lg:p-4'>
 					<FeedbackCard />
+					<TelegramChannelCard
+						placement='sidebar'
+						category={activeCategory ?? undefined}
+					/>
 				</div>
 			</div>
 		</aside>

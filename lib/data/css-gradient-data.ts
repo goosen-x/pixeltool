@@ -333,8 +333,11 @@ export function suggestNewStop(
 		if (gap > best.gap) best = { left: edges[i], right: edges[i + 1], gap }
 	}
 
+	// CSS смешивает каналы с учётом альфы: прозрачный цвет не окрашивает переход.
+	const totalOpacity = best.left.opacity + best.right.opacity
+	const weight = totalOpacity === 0 ? 0.5 : best.right.opacity / totalOpacity
 	return {
-		color: mixHex(best.left.color, best.right.color, 0.5),
+		color: mixHex(best.left.color, best.right.color, weight),
 		position: Math.round((best.left.position + best.right.position) / 2),
 		opacity: Math.round((best.left.opacity + best.right.opacity) / 2)
 	}

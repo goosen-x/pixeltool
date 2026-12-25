@@ -1,6 +1,6 @@
 name: Deploy
 
-# PR: проверки и пробная сборка образа, без выкладки.
+# PR: проверки и пробная сборка образа, без публикации и выкладки.
 # Push в dev: то же самое, затем выкладка на preview.pixeltool.pro.
 # Push в main: то же самое, затем выкладка на pixeltool.pro и IndexNow.
 # Откат, превью и настройка сервера: deploy/README.md
@@ -24,8 +24,12 @@ env:
   DEPLOY_ENV: ${{ (github.ref == 'refs/heads/dev' || github.base_ref == 'dev') && 'preview' || 'production' }}
   SITE_URL: ${{ (github.ref == 'refs/heads/dev' || github.base_ref == 'dev') && 'https://preview.pixeltool.pro' || 'https://pixeltool.pro' }}
   TAG: ${{ github.ref == 'refs/heads/dev' && format('preview-{0}', github.sha) || github.sha }}
+  # По этому тегу следующая сборка находит слои прошлой
+  LAST_TAG: ${{ (github.ref == 'refs/heads/dev' || github.base_ref == 'dev') && 'preview' || 'latest' }}
+  NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
+  # Идёт одновременно со сборкой, выкладка ждёт оба задания
   check:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
@@ -34,12 +38,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # typegen создаёт next-env.d.ts и типы маршрутов — обычно их пишет сам next build
           - name: Типы
             run: pnpm exec next typegen && pnpm typecheck
           - name: Линтер
-            run: pnpm lint
-          - name: Юнит-тесты
-            run: pnpm test run
+            run: pnpm lint --quiet
+          - name: Тесты
+            run: pnpm exec vitest run
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -50,34 +55,74 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: ${{ matrix.run }}
-        env:
-          NEXT_TELEMETRY_DISABLED: 1
 
   build:
     name: Сборка образа
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # Сайт собирается здесь, а не внутри Docker: там пакеты ставились с нуля и
+      # копировались между слоями на каждом деплое
+      - name: Сборка сайта
+        run: pnpm build
+        env:
+          # Типы проверяет задание check, второй раз не нужно
+          SKIP_TYPE_CHECK: 1
+          # Заглушки на время сборки, настоящие значения контейнер получает на сервере
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder_key
+          DATABASE_URL: postgresql://user:pass@localhost/db
+          # От этих значений зависят адреса в canonical и sitemap, Метрика и реклама (lib/config/env.ts).
+          # Они вшиваются в код при сборке, .env на сервере их не меняет
+          NEXT_PUBLIC_DEPLOY_ENV: ${{ env.DEPLOY_ENV }}
+          NEXT_PUBLIC_SITE_URL: ${{ env.SITE_URL }}
+
+      # Вход нужен и в PR: сборка читает слои прошлого образа
       - uses: docker/login-action@v4
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v7
+
+      - name: Образ
+        id: image
+        uses: docker/build-push-action@v7
         with:
           context: .
-          push: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' }}
-          build-args: |
-            DEPLOY_ENV=${{ env.DEPLOY_ENV }}
-            SITE_URL=${{ env.SITE_URL }}
+          load: true
           tags: |
             ${{ env.IMAGE }}:${{ env.TAG }}
-            ${{ env.IMAGE }}:${{ env.DEPLOY_ENV == 'preview' && 'preview' || 'latest' }}
+            ${{ env.IMAGE }}:${{ env.LAST_TAG }}
+          # Неизменившиеся слои (картинки из public) берутся из прошлого образа:
+          # их не отправляют заново, и сервер их не скачивает
+          cache-from: type=registry,ref=${{ env.IMAGE }}:${{ env.LAST_TAG }}
+          cache-to: type=inline
+
+      # Сломанный образ не должен дойти до сервера. Картинка — через оптимизатор:
+      # он держится на sharp, а у того свой бинарник под каждую систему
+      - name: Образ запускается и отвечает
+        run: |
+          docker run -d --name app -p 3000:3000 ${{ steps.image.outputs.imageid }}
+          for i in $(seq 40); do curl -sf -o /dev/null http://127.0.0.1:3000/ && break; sleep 0.5; done
+          for path in / /tools '/_next/image?url=%2Fimages%2Favatar.jpeg&w=128&q=75'; do
+            curl -sf -o /dev/null -w "$path %{http_code} %{time_total} с, %{size_download} байт\n" "http://127.0.0.1:3000$path" \
+              || { echo "$path не отвечает"; docker logs app; exit 1; }
+          done
+
+      - name: Отправка образа
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
+        run: docker push --all-tags "$IMAGE"
 
   deploy:
     name: Выкладка

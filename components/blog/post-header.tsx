@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { getImageProps } from 'next/image'
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar'
 import DateFormatter from './date-formatter'
 import { PostCover } from './post-cover'
@@ -27,6 +28,15 @@ export function PostHeader({
 	content
 }: Props) {
 	const readingTime = getReadingTime(content)
+	// Аватар автора лежит в public оригиналом 854×1280 на 142 КБ. Radix рисует
+	// обычный <img>, поэтому уменьшенный адрес берём у next/image сами: src — это
+	// вариант 2x, то есть 128px, его хватает и экранам с плотностью 3.
+	const { props: avatar } = getImageProps({
+		src: author.picture,
+		alt: author.name,
+		width: 64,
+		height: 64
+	})
 	return (
 		<>
 			{/* Та же центрированная колонка, что у текста: иначе обложка и текст
@@ -37,6 +47,7 @@ export function PostHeader({
 					title={title}
 					slug={slug}
 					coverImage={coverImage}
+					priority
 					className='aspect-[16/9] rounded-xl'
 				/>
 			</div>
@@ -55,7 +66,7 @@ export function PostHeader({
 							    настоящий размер (854×1280 у avatar.jpeg) вместо 40×40,
 							    а HTML-атрибуты размера работают независимо от CSS. */}
 							<AvatarImage
-								src={author.picture}
+								src={avatar.src}
 								alt={author.name}
 								width={40}
 								height={40}

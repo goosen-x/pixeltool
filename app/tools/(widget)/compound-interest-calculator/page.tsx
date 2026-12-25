@@ -119,6 +119,7 @@ export default function CompoundInterestCalculatorPage() {
 	const [capitalization, setCapitalization] = useState<Capitalization>(12)
 	const [step, setStep] = useState<'month' | 'year'>('month')
 	const [copied, setCopied] = useState(false)
+	const [copyError, setCopyError] = useState('')
 
 	const numberInputClass =
 		'w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
@@ -157,16 +158,30 @@ export default function CompoundInterestCalculatorPage() {
 
 	const copyResult = async () => {
 		if (!summaryText) return
-		await navigator.clipboard.writeText(summaryText)
-		setCopied(true)
-		setTimeout(() => setCopied(false), 2000)
+		setCopyError('')
+		try {
+			await navigator.clipboard.writeText(summaryText)
+			setCopied(true)
+			setTimeout(() => setCopied(false), 2000)
+		} catch {
+			setCopyError(
+				'Не удалось скопировать. Выделите и скопируйте сумму вручную.'
+			)
+		}
 	}
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
 			<Card className='overflow-hidden p-0'>
 				<div className={toolBar}>
-					<div className='flex flex-wrap items-center gap-1.5'>
+					<div
+						role='group'
+						aria-label='Капитализация процентов'
+						className='min-w-0 flex-1 flex flex-wrap items-center gap-1.5'
+					>
+						<span className='w-full text-sm text-muted-foreground'>
+							Капитализация процентов
+						</span>
 						{CAPITALIZATIONS.map(([value, label]) => (
 							<button
 								key={value}
@@ -180,13 +195,16 @@ export default function CompoundInterestCalculatorPage() {
 						))}
 					</div>
 
-					<div className='flex w-full items-center justify-end gap-0.5 sm:w-auto sm:ml-auto'>
+					<div className='flex shrink-0 items-center self-start gap-0.5'>
 						<Button
 							size='icon'
 							variant='ghost'
 							onClick={copyResult}
 							disabled={!summaryText}
 							title='Скопировать результат'
+							aria-label={
+								copied ? 'Результат скопирован' : 'Скопировать результат'
+							}
 							className={toolIconButton}
 						>
 							{copied ? (
@@ -197,6 +215,12 @@ export default function CompoundInterestCalculatorPage() {
 						</Button>
 					</div>
 				</div>
+
+				{copyError && (
+					<p role='status' className='px-5 py-2 text-sm text-destructive'>
+						{copyError}
+					</p>
+				)}
 
 				<div className='grid gap-4 border-b px-5 py-6 sm:grid-cols-2 sm:px-6'>
 					<label className='block'>
@@ -255,8 +279,15 @@ export default function CompoundInterestCalculatorPage() {
 							onChange={event => setMonthlyContribution(event.target.value)}
 							aria-invalid={validation.field === 'contribution'}
 							aria-label='Ежемесячное пополнение'
+							aria-describedby='contribution-hint'
 							className={inputClass('contribution')}
 						/>
+						<span
+							id='contribution-hint'
+							className='mt-1.5 block text-xs text-muted-foreground'
+						>
+							В конце каждого месяца. Без пополнений оставьте 0.
+						</span>
 					</label>
 				</div>
 
@@ -295,7 +326,8 @@ export default function CompoundInterestCalculatorPage() {
 						role='status'
 						className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'
 					>
-						{validation.message || 'Заполните начальную сумму, ставку и срок'}
+						{validation.message ||
+							'Сумма слишком велика для расчёта. Уменьшите сумму, ставку или срок.'}
 					</p>
 				)}
 
@@ -307,8 +339,10 @@ export default function CompoundInterestCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Проценты начисляются на остаток ежедневно и добавляются к сумме
-						вклада в дату капитализации. До этого сами на себя они не растут
+						Расчёт обновляется при вводе. Условный год содержит 365 дней,
+						границы месяцев округляются до целого дня. Итог включает
+						начисленные, но ещё не капитализированные проценты. Налоги, комиссии
+						и инфляция не учтены.
 					</span>
 				</div>
 			</Card>

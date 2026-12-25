@@ -22,25 +22,29 @@ const CURRENCIES = [
 		id: 'rub',
 		label: 'Рубли',
 		major: ['рубль', 'рубля', 'рублей'] as [string, string, string],
-		minor: ['копейка', 'копейки', 'копеек'] as [string, string, string]
+		minor: ['копейка', 'копейки', 'копеек'] as [string, string, string],
+		minorFeminine: true
 	},
 	{
 		id: 'usd',
 		label: 'Доллары',
 		major: ['доллар', 'доллара', 'долларов'] as [string, string, string],
-		minor: ['цент', 'цента', 'центов'] as [string, string, string]
+		minor: ['цент', 'цента', 'центов'] as [string, string, string],
+		minorFeminine: false
 	},
 	{
 		id: 'eur',
 		label: 'Евро',
 		major: ['евро', 'евро', 'евро'] as [string, string, string],
-		minor: ['цент', 'цента', 'центов'] as [string, string, string]
+		minor: ['цент', 'цента', 'центов'] as [string, string, string],
+		minorFeminine: false
 	},
 	{
 		id: 'plain',
 		label: 'Просто число',
 		major: ['', '', ''] as [string, string, string],
-		minor: ['', '', ''] as [string, string, string]
+		minor: ['', '', ''] as [string, string, string],
+		minorFeminine: false
 	}
 ]
 
@@ -54,6 +58,9 @@ export default function AmountInWordsPage() {
 	// выдаче, и соревноваться с ним за один клик бессмысленно. Список чисел
 	// разом колдунщик не умеет — за этим и приходят в инструмент.
 	const [batch, setBatch] = useState(false)
+	const [batchValue, setBatchValue] = useState<string | null>(null)
+	const inputValue = batch ? (batchValue ?? value) : value
+	const setInputValue = batch ? setBatchValue : setValue
 	const [currencyId, setCurrencyId] = useState('rub')
 	const [kopecksAsDigits, setKopecksAsDigits] = useState(true)
 	const [capitalize, setCapitalize] = useState(true)
@@ -71,7 +78,11 @@ export default function AmountInWordsPage() {
 				currency:
 					currency.id === 'plain'
 						? null
-						: { major: currency.major, minor: currency.minor },
+						: {
+								major: currency.major,
+								minor: currency.minor,
+								minorFeminine: currency.minorFeminine
+							},
 				kopecksAsDigits,
 				capitalize,
 				withDigits
@@ -84,12 +95,12 @@ export default function AmountInWordsPage() {
 	const lines = useMemo(
 		() =>
 			batch
-				? value
+				? inputValue
 						.split('\n')
 						.filter(line => line.trim())
 						.map(line => ({ source: line.trim(), result: convert(line) }))
 				: [],
-		[batch, value, convert]
+		[batch, inputValue, convert]
 	)
 
 	const single = useMemo(
@@ -97,11 +108,14 @@ export default function AmountInWordsPage() {
 		[batch, value, convert]
 	)
 
-	const result = batch
-		? lines.map(line => (line.result.ok ? line.result.text : '')).join('\n')
-		: single?.ok
-			? single.text
-			: ''
+	const hasErrors = batch && lines.some(line => !line.result.ok)
+	const result = hasErrors
+		? ''
+		: batch
+			? lines.map(line => (line.result.ok ? line.result.text : '')).join('\n')
+			: single?.ok
+				? single.text
+				: ''
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
@@ -123,27 +137,44 @@ export default function AmountInWordsPage() {
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
 						<Button
-							size='icon'
+							size='sm'
 							variant='ghost'
 							onClick={() => copyToClipboard(result, 'words')}
 							disabled={!result}
 							title='Скопировать'
-							className={toolIconButton}
+							className={`${toolIconButton} w-auto gap-2 px-2`}
 						>
 							{copiedItem === 'words' ? (
 								<Check className='h-4 w-4 text-green-600 dark:text-green-400' />
 							) : (
 								<Copy className='h-4 w-4' />
 							)}
+							{copiedItem === 'words' ? 'Скопировано' : 'Скопировать'}
 						</Button>
 					</div>
 				</div>
 
 				<div className='px-5 py-6 sm:px-6'>
+					<label
+						htmlFor='amount-input'
+						className='mb-2 block text-sm font-medium'
+					>
+						{batch
+							? 'Суммы цифрами, по одной в строке'
+							: currency.id === 'plain'
+								? 'Число цифрами'
+								: 'Сумма цифрами'}
+					</label>
+					<p id='amount-hint' className='mb-3 text-sm text-muted-foreground'>
+						Дробь через запятую или точку: 1 234,56
+					</p>
 					{batch ? (
 						<textarea
-							value={value}
-							onChange={event => setValue(event.target.value)}
+							id='amount-input'
+							aria-describedby='amount-hint'
+							aria-invalid={hasErrors}
+							value={inputValue}
+							onChange={event => setInputValue(event.target.value)}
 							rows={6}
 							aria-label='Суммы цифрами, по одной в строке'
 							placeholder={'125430.50\n89000\n1764.9'}
@@ -151,10 +182,12 @@ export default function AmountInWordsPage() {
 						/>
 					) : (
 						<input
+							id='amount-input'
+							aria-describedby='amount-hint'
 							type='text'
 							inputMode='decimal'
-							value={value}
-							onChange={event => setValue(event.target.value)}
+							value={inputValue}
+							onChange={event => setInputValue(event.target.value)}
 							aria-label='Сумма цифрами'
 							aria-invalid={single ? !single.ok : undefined}
 							placeholder='Например: 125430.50'
@@ -163,7 +196,19 @@ export default function AmountInWordsPage() {
 					)}
 				</div>
 
-				<div className='border-t px-5 py-8 sm:px-6'>
+				<div
+					className='border-t px-5 py-6 sm:px-6'
+					aria-live='polite'
+					aria-atomic='true'
+				>
+					<p className='mb-3 text-sm font-medium text-muted-foreground'>
+						Результат прописью
+					</p>
+					{hasErrors && (
+						<p role='alert' className='mb-3 text-sm text-destructive'>
+							Исправьте ошибки в списке, чтобы скопировать все результаты.
+						</p>
+					)}
 					{batch ? (
 						lines.length === 0 ? (
 							<p className='text-center text-sm text-muted-foreground'>
@@ -180,9 +225,16 @@ export default function AmountInWordsPage() {
 											{index + 1}.
 										</span>
 										{line.result.ok ? (
-											<span>{line.result.text}</span>
+											<span className='min-w-0 break-words'>
+												{line.result.text}
+												{line.result.note && (
+													<span className='mt-1 block text-sm font-normal text-muted-foreground'>
+														{line.result.note}
+													</span>
+												)}
+											</span>
 										) : (
-											<span className='text-sm font-normal text-destructive'>
+											<span className='min-w-0 break-words text-sm font-normal text-destructive'>
 												{line.result.error}
 											</span>
 										)}
@@ -217,7 +269,6 @@ export default function AmountInWordsPage() {
 						type='button'
 						onClick={() => {
 							setBatch(!batch)
-							setValue(batch ? '125430.50' : '125430.50\n89000\n1764.9')
 						}}
 						aria-pressed={batch}
 						className={toolPill(batch)}
@@ -247,13 +298,15 @@ export default function AmountInWordsPage() {
 							aria-pressed={kopecksAsDigits}
 							className={toolPill(kopecksAsDigits)}
 						>
-							копейки цифрами
+							{currency.id === 'rub' ? 'копейки цифрами' : 'центы цифрами'}
 						</button>
 					)}
 					<span className='text-sm text-muted-foreground sm:ml-auto'>
 						{currency.id === 'plain'
 							? 'Дробь читается как «целых» и «десятых»'
-							: 'В документах копейки принято писать цифрами'}
+							: currency.id === 'rub'
+								? 'Сумма округляется до копейки'
+								: 'Сумма округляется до цента'}
 					</span>
 				</div>
 			</Card>
