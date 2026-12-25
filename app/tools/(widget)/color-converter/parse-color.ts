@@ -43,9 +43,7 @@ function parseHex(raw: string): ParsedColor | null {
 		b: parseInt(full.slice(4, 6), 16)
 	}
 	const alpha =
-		full.length === 8
-			? Math.round((parseInt(full.slice(6, 8), 16) / 255) * 100) / 100
-			: undefined
+		full.length === 8 ? parseInt(full.slice(6, 8), 16) / 255 : undefined
 	return { rgb, alpha, format: 'hex' }
 }
 
@@ -70,7 +68,7 @@ function tokens(body: string): { value: number; percent: boolean }[] | null {
 function parseAlpha(token?: { value: number; percent: boolean }) {
 	if (!token) return undefined
 	const a = token.percent ? token.value / 100 : token.value
-	return Math.round(clamp(a, 0, 1) * 100) / 100
+	return clamp(a, 0, 1)
 }
 
 function hsvToRgb(h: number, s: number, v: number): RGB {
@@ -124,9 +122,9 @@ export function parseColor(input: string): ParsedColor | null {
 	if (name === 'hsl' || name === 'hsla') {
 		if (nums.length > 4) return null
 		const hsl: HSL = {
-			h: Math.round(((nums[0].value % 360) + 360) % 360),
-			s: Math.round(clamp(nums[1].value, 0, 100)),
-			l: Math.round(clamp(nums[2].value, 0, 100))
+			h: ((nums[0].value % 360) + 360) % 360,
+			s: clamp(nums[1].value, 0, 100),
+			l: clamp(nums[2].value, 0, 100)
 		}
 		return {
 			rgb: hslToRgb(hsl),

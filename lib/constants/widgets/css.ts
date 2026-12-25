@@ -163,7 +163,7 @@ export const cssWidgets: Widget[] = [
 			'Перевести цвет из макета в нужный формат: HEX для CSS, RGB или HSL для подстройки, CMYK для печати',
 		recommendedTools: ['svg-encoder', 'bezier-curve', 'css-clamp-calculator'],
 		difficulty: 'beginner',
-		updatedAt: '2026-12-05',
+		updatedAt: '2026-12-25',
 		tags: ['color', 'converter', 'hex', 'rgb', 'hsl', 'cmyk'],
 		metaDescription:
 			'Конвертер цветов онлайн: hex в rgb, rgb в hex, hsl, cmyk, lab. Вставьте цвет и получите все форматы сразу. Бесплатно.'
