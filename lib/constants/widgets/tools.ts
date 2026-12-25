@@ -333,7 +333,7 @@ export const toolWidgets: Widget[] = [
 		metaTitle: 'ASCII-арт генератор - из текста и изображений',
 		metaDescription:
 			'Генератор ASCII-арта из текста и изображений: текстовые баннеры разными шрифтами, перевод картинки в символы и библиотека готовых рисунков.',
-		updatedAt: '2026-11-29'
+		updatedAt: '2026-12-25'
 	},
 	{
 		id: 'pixel-art-editor',

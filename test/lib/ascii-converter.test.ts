@@ -1,5 +1,9 @@
-import { describe, it, expect } from 'vitest'
-import { pixelsToAscii, textToAscii } from '@/lib/utils/ascii-converter'
+import { describe, it, expect, vi } from 'vitest'
+import {
+	imageToAscii,
+	pixelsToAscii,
+	textToAscii
+} from '@/lib/utils/ascii-converter'
 
 describe('textToAscii — шрифт block', () => {
 	it('рисует те же контуры, что standard, но сплошным блоком', () => {
@@ -81,5 +85,29 @@ describe('pixelsToAscii', () => {
 		const black = [0, 0, 0, 255]
 		const out = pixelsToAscii(px(black, black, black, black), 2, 2, chars)
 		expect(out).toBe('@@\n@@\n')
+	})
+})
+
+describe('imageToAscii', () => {
+	it('сохраняет хотя бы одну строку для очень широкого изображения', () => {
+		const context = {
+			putImageData: vi.fn(),
+			drawImage: vi.fn(),
+			getImageData: vi.fn((_x, _y, width, height) => ({
+				data: new Uint8ClampedArray(width * height * 4).fill(255)
+			}))
+		}
+		const mock = vi
+			.spyOn(HTMLCanvasElement.prototype, 'getContext')
+			.mockReturnValue(context as unknown as CanvasRenderingContext2D)
+		try {
+			const out = imageToAscii({ width: 500, height: 1 } as ImageData, {
+				width: 80
+			})
+			expect(context.getImageData).toHaveBeenCalledWith(0, 0, 80, 1)
+			expect(out).toBe(' '.repeat(80) + '\n')
+		} finally {
+			mock.mockRestore()
+		}
 	})
 })
