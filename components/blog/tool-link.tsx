@@ -1,5 +1,3 @@
-'use client'
-
 import Link from 'next/link'
 import Image from 'next/image'
 import { ExternalLink, ArrowRight } from 'lucide-react'
@@ -12,6 +10,9 @@ type IconComponentType = React.ComponentType<{ className?: string }>
  * Имя иконки приходит из displayName компонента lucide («Grid3x3»), а экспорт
  * называется иначе («Grid3X3»). Прямой поиск по ключу поэтому промахивается —
  * ищем ещё и по displayName, без учёта регистра.
+ *
+ * Поиск идёт по всему набору lucide (полторы тысячи иконок), поэтому компонент
+ * серверный: с 'use client' весь набор уезжал в браузер.
  */
 const resolveIcon = (name: string): IconComponentType => {
 	const icons = LucideIcons as unknown as Record<string, IconComponentType>

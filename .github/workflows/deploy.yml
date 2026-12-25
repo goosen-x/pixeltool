@@ -1,17 +1,65 @@
 name: Deploy to Production
 
+# PR: проверки и пробная сборка образа, без публикации и выкладки.
+# Push в main: то же самое, затем образ уходит в ghcr.io и на сервер.
 on:
   push:
     branches: [main]  # dev не деплоит: прод тянет образ latest, он собирается только из main
+  pull_request:
   workflow_dispatch:
+
+# Выкладки идут по очереди и не прерываются, проверки старых коммитов PR отменяются
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
+  NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
-  build-and-push:
+  # Идёт одновременно со сборкой, выкладка ждёт оба задания
+  check:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    # Выкладку останавливают только ошибки типов, как и раньше. Линтер и тесты
+    # отмечаются красным, но статьи и правки роботов из-за них не застревают
+    continue-on-error: ${{ matrix.name != 'Типы' && github.event_name != 'pull_request' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # typegen создаёт next-env.d.ts и типы маршрутов — обычно их пишет сам next build
+          - name: Типы
+            run: pnpm exec next typegen && pnpm typecheck
+          - name: Линтер
+            run: pnpm lint --quiet
+          - name: Тесты
+            run: pnpm exec vitest run
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - uses: pnpm/action-setup@v6
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: pnpm
+
+    - run: pnpm install --frozen-lockfile
+
+    - run: ${{ matrix.run }}
+
+  build:
+    name: Сборка образа
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
@@ -20,6 +68,28 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v7
 
+    - uses: pnpm/action-setup@v6
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: pnpm
+
+    - run: pnpm install --frozen-lockfile
+
+    # Сайт собирается здесь, а не внутри Docker: там пакеты ставились с нуля и
+    # копировались между слоями на каждом деплое
+    - name: Сборка сайта
+      run: pnpm build
+      env:
+        # Типы проверяет задание check, второй раз не нужно
+        SKIP_TYPE_CHECK: 1
+        # Заглушки на время сборки, настоящие значения контейнер получает на сервере
+        NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder_key
+        DATABASE_URL: postgresql://user:pass@localhost/db
+
+    # Вход нужен и в PR: сборка читает слои прошлого образа
     - name: Log in to the Container registry
       uses: docker/login-action@v4
       with:
@@ -32,26 +102,49 @@ jobs:
       uses: docker/metadata-action@v6
       with:
         images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+        # Тег pr-N живёт только на машине сборки: из PR образ никуда не уходит
         tags: |
           type=ref,event=branch
-          type=sha,prefix={{branch}}-
+          type=ref,event=pr
+          type=sha,prefix={{branch}}-,enable=${{ github.event_name != 'pull_request' }}
           type=raw,value=latest,enable={{is_default_branch}}
 
-    - name: Build and push Docker image
+    - name: Build Docker image
+      id: image
       uses: docker/build-push-action@v7
       with:
         context: .
-        push: true
+        load: true
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}
+        # Неизменившиеся слои (картинки из public) берутся из прошлого образа:
+        # их не отправляют заново, и сервер их не скачивает
+        cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+        cache-to: type=inline
+
+    # Сломанный образ не должен дойти до сервера. Картинка — через оптимизатор:
+    # он держится на sharp, а у того свой бинарник под каждую систему
+    - name: Образ запускается и отвечает
+      run: |
+        docker run -d --name app -p 3000:3000 -e HOSTNAME=0.0.0.0 ${{ steps.image.outputs.imageid }}
+        for i in $(seq 40); do curl -sf -o /dev/null http://127.0.0.1:3000/ && break; sleep 0.5; done
+        for path in / /tools '/_next/image?url=%2Fimages%2Favatar.jpeg&w=128&q=75'; do
+          curl -sf -o /dev/null -w "$path %{http_code} %{time_total} с, %{size_download} байт\n" "http://127.0.0.1:3000$path" \
+            || { echo "$path не отвечает"; docker logs app; exit 1; }
+        done
+
+    - name: Push Docker image
+      if: github.event_name != 'pull_request'
+      run: docker push --all-tags ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
 
   deploy:
-    needs: build-and-push
+    needs: [check, build]
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
 
     steps:
     - name: Deploy to server
-      uses: appleboy/ssh-action@v1.0.0
+      uses: appleboy/ssh-action@v1.2.5
       env:
         REGISTRY: ${{ env.REGISTRY }}
         IMAGE_NAME: ${{ env.IMAGE_NAME }}

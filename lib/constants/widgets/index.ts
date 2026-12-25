@@ -137,31 +137,6 @@ export const getRecommendedWidgets = (widgetId: string): Widget[] => {
 		.filter((w): w is Widget => w !== undefined && !w.demo)
 }
 
-/**
- * Бывшие категории css/html/javascript — теперь под category: 'development',
- * но их страницы /tools/css, /tools/html, /tools/javascript остались живыми
- * SEO-подстраницами-фильтрами. Ключ карты — значение Widget['subcategory'].
- */
-export const devSubcategories = {
-	css: 'CSS',
-	html: 'HTML',
-	javascript: 'JavaScript'
-} as const
-
-export const widgetCategories = {
-	generators: 'Рандомайзер',
-	text: 'Текст',
-	images: 'Изображения и PDF',
-	health: 'Здоровье',
-	security: 'Безопасность',
-	datetime: 'Дата и время',
-	math: 'Математика',
-	finance: 'Финансы',
-	marketing: 'Маркетинг',
-	construction: 'Стройка',
-	auto: 'Авто',
-	entertainment: 'Развлечения',
-	esoteric: 'Эзотерика',
-	utilities: 'Утилиты',
-	development: 'Разработка'
-} as const
+// Названия категорий живут отдельно: они нужны шапке и футеру на каждой
+// странице, а этот файл тянет за собой весь реестр.
+export { devSubcategories, widgetCategories } from '../widget-categories'

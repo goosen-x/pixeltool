@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import { Footer } from './Footer/Footer'
-import { isCategoryKey } from '@/lib/constants/categories'
+import { isCategoryKey } from '@/lib/constants/widget-categories'
 
 /**
  * Общий футер сайта — везде, кроме страниц инструментов.

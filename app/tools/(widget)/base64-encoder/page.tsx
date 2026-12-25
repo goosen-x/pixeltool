@@ -16,6 +16,11 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import {
+	readStorage,
+	removeStorage,
+	writeStorage
+} from '@/lib/utils/safe-storage'
 import { toolIconButton } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
@@ -179,12 +184,12 @@ export default function Base64EncoderPage() {
 	)
 
 	useEffect(() => {
-		const saved = localStorage.getItem(HISTORY_KEY)
+		const saved = readStorage('local', HISTORY_KEY)
 		if (!saved) return
 		try {
 			setHistory(JSON.parse(saved))
 		} catch {
-			localStorage.removeItem(HISTORY_KEY)
+			removeStorage('local', HISTORY_KEY)
 		}
 	}, [])
 
@@ -208,7 +213,7 @@ export default function Base64EncoderPage() {
 					},
 					...prev.filter(item => item.base64Text !== base64Text)
 				].slice(0, HISTORY_LIMIT)
-				localStorage.setItem(HISTORY_KEY, JSON.stringify(next))
+				writeStorage('local', HISTORY_KEY, JSON.stringify(next))
 				return next
 			})
 		}, 1200)
@@ -251,7 +256,7 @@ export default function Base64EncoderPage() {
 
 	const clearHistory = () => {
 		setHistory([])
-		localStorage.removeItem(HISTORY_KEY)
+		removeStorage('local', HISTORY_KEY)
 		toast.success('История очищена')
 	}
 

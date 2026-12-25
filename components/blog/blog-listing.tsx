@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Search, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { widgetCategories } from '@/lib/constants/widgets'
+import { widgetCategories } from '@/lib/constants/widget-categories'
 import DateFormatter from './date-formatter'
 import { PostCover } from './post-cover'
 
@@ -44,6 +44,9 @@ function CategoryBadge({ category }: { category?: string }) {
 	)
 }
 
+// Ширина обложки: на телефоне карточка во весь экран, от md — половина колонки
+const COVER_SIZES = '(max-width: 768px) 100vw, 460px'
+
 /** Карточка в сетке: картинка сверху, текст снизу. */
 export function PostCard({ post }: { post: BlogListItem }) {
 	return (
@@ -55,6 +58,7 @@ export function PostCard({ post }: { post: BlogListItem }) {
 				title={post.title}
 				slug={post.slug}
 				coverImage={post.coverImage}
+				sizes={COVER_SIZES}
 				className='aspect-[16/9] rounded-2xl'
 			/>
 			<div className='mt-5 flex flex-1 flex-col'>
@@ -76,7 +80,14 @@ export function PostCard({ post }: { post: BlogListItem }) {
 }
 
 /** Широкая карточка: картинка слева, текст справа. Первая статья и каждая третья. */
-function PostCardWide({ post }: { post: BlogListItem }) {
+function PostCardWide({
+	post,
+	priority
+}: {
+	post: BlogListItem
+	/** Карточка первого экрана: её обложка грузится сразу, остальные — лениво */
+	priority?: boolean
+}) {
 	return (
 		<Link
 			href={`/blog/${post.slug}`}
@@ -86,6 +97,8 @@ function PostCardWide({ post }: { post: BlogListItem }) {
 				title={post.title}
 				slug={post.slug}
 				coverImage={post.coverImage}
+				priority={priority}
+				sizes={COVER_SIZES}
 				className='aspect-[16/9] rounded-2xl'
 			/>
 			<div className='flex flex-col md:py-2'>
@@ -238,7 +251,7 @@ export function BlogListing({ posts }: { posts: BlogListItem[] }) {
 					</div>
 				) : (
 					<div className='mt-8 flex flex-col gap-6 md:gap-8'>
-						<PostCardWide post={first} />
+						<PostCardWide post={first} priority />
 						{groups.map((group, i) => (
 							<div key={i} className='flex flex-col gap-6 md:gap-8'>
 								<div className='grid gap-6 md:grid-cols-2 md:gap-8'>

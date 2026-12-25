@@ -1,17 +1,14 @@
-'use client'
-
 import Link from 'next/link'
 import { ArrowRight, Sparkles } from 'lucide-react'
 import { publicWidgets } from '@/lib/constants/widgets'
 import { ToolCard } from '@/components/tools/ToolCard'
 import {
-	Carousel,
 	CarouselContent,
 	CarouselItem,
 	CarouselNext,
 	CarouselPrevious
 } from '@/components/ui/carousel'
-import Autoplay from 'embla-carousel-autoplay'
+import { AutoplayCarousel } from './AutoplayCarousel'
 
 // Порядок — по замеренному спросу Вордстата, а не по алфавиту или
 // порядку в коде. Раньше здесь стоял widgets.slice(0, 15), и поскольку widgets
@@ -36,6 +33,8 @@ const POPULAR_IDS = [
 	'css-box-shadow' // тень — 2758
 ] as const
 
+// Серверный компонент: с 'use client' ради пятнадцати карточек в браузер уезжал
+// весь реестр инструментов с иконками. На клиенте только сама карусель.
 export function SectionWidgetsCarousel() {
 	// filter(Boolean) — страховка: если id переименуют, блок потеряет карточку,
 	// но не упадёт с undefined в ToolCard.
@@ -70,19 +69,7 @@ export function SectionWidgetsCarousel() {
 
 				{/* Carousel */}
 				<div className='relative px-4 sm:px-12 lg:px-16'>
-					<Carousel
-						opts={{
-							align: 'start',
-							loop: true
-						}}
-						plugins={[
-							Autoplay({
-								delay: 4000,
-								stopOnInteraction: true
-							})
-						]}
-						className='w-full'
-					>
+					<AutoplayCarousel>
 						<CarouselContent className='-ml-2 md:-ml-4 py-4 items-stretch'>
 							{popularWidgets.map(widget => (
 								<CarouselItem
@@ -95,7 +82,7 @@ export function SectionWidgetsCarousel() {
 						</CarouselContent>
 						<CarouselPrevious className='hidden sm:flex -left-8 lg:-left-12' />
 						<CarouselNext className='hidden sm:flex -right-8 lg:-right-12' />
-					</Carousel>
+					</AutoplayCarousel>
 
 					{/* Touch hint - shown only on mobile */}
 					<p className='sm:hidden text-xs text-muted-foreground text-center mt-4'>

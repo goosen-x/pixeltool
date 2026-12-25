@@ -25,6 +25,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
+import { writeStorage } from '@/lib/utils/safe-storage'
 import {
 	toolBar,
 	toolFooterBar,
@@ -207,7 +208,8 @@ export default function PixelArtEditorPage() {
 	useEffect(() => {
 		if (!hydrated) return
 		const timeout = setTimeout(() => {
-			localStorage.setItem(
+			writeStorage(
+				'local',
 				STORAGE_KEY,
 				JSON.stringify({ gridSize, frames, paletteId })
 			)

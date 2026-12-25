@@ -4,6 +4,8 @@ import { SEO_REDIRECTS } from './lib/seo/seo-redirects.mjs'
 
 const nextConfig = {
 	output: 'standalone',
+	// В GitHub Actions типы проверяет соседнее задание (deploy.yml, check)
+	typescript: { ignoreBuildErrors: process.env.SKIP_TYPE_CHECK === '1' },
 	images: {
 		qualities: [75, 90],
 		remotePatterns: [
@@ -34,6 +36,11 @@ const nextConfig = {
 		]
 	},
 	turbopack: {},
+	experimental: {
+		// На машине GitHub папка .next живёт один прогон, поэтому писать в неё кеш
+		// сборки (330 МБ) незачем. На своей машине он ускоряет повторную сборку
+		turbopackFileSystemCacheForBuild: !process.env.CI
+	},
 	// Отключаем кеширование в режиме разработки
 	...(process.env.NODE_ENV === 'development' && {
 		onDemandEntries: {

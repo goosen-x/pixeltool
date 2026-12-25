@@ -1,7 +1,6 @@
-'use client'
-
-import React, { useEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
 import markdownStyles from './markdown-styles.module.css'
+import { CodeCopyArea } from './code-copy-area'
 import { LiveCodeExample } from './live-code-example'
 import { ToolLink } from './tool-link'
 import { CopySymbolInline } from './copy-symbol-inline'
@@ -15,35 +14,12 @@ type Props = {
 const LINK_STYLES =
 	'[&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-primary/80'
 
+/**
+ * Тело статьи. Серверный компонент: разбор HTML и карточки инструментов не
+ * нужны в браузере, а с 'use client' они тянули в каждую статью все иконки
+ * lucide. На клиенте живут только кнопки копирования и живые примеры.
+ */
 export function PostBodyWithHighlight({ content }: Props) {
-	const containerRef = useRef<HTMLDivElement>(null)
-
-	// Код-блоки подсвечены Shiki на этапе сборки — на клиенте остаётся лишь
-	// оживить кнопку «Копировать». Делаем это делегированием, чтобы не вешать
-	// обработчик на каждый блок.
-	useEffect(() => {
-		const root = containerRef.current
-		if (!root) return
-
-		const onClick = (e: MouseEvent) => {
-			const button = (e.target as HTMLElement).closest('.code-block__copy')
-			if (!button) return
-			const block = button.closest('.code-block')
-			const code = block?.querySelector('pre')?.textContent
-			if (!code) return
-			navigator.clipboard.writeText(code).then(() => {
-				const prev = button.textContent
-				button.textContent = 'Скопировано'
-				window.setTimeout(() => {
-					button.textContent = prev
-				}, 2000)
-			})
-		}
-
-		root.addEventListener('click', onClick)
-		return () => root.removeEventListener('click', onClick)
-	}, [])
-
 	// Тело статьи — HTML со вставленными плейсхолдерами трёх видов:
 	// <div data-live-example>, <div data-tool-link> и <div data-copy-symbol>.
 	// Их заменяем на React-компоненты, а всё между ними (включая подсвеченные
@@ -75,7 +51,7 @@ export function PostBodyWithHighlight({ content }: Props) {
 		allMatches.sort((a, b) => a.match.index - b.match.index)
 
 		let lastIndex = 0
-		const parts: React.ReactNode[] = []
+		const parts: ReactNode[] = []
 
 		for (const { type, match } of allMatches) {
 			if (match.index > lastIndex) {
@@ -160,8 +136,8 @@ export function PostBodyWithHighlight({ content }: Props) {
 	}
 
 	return (
-		<div className='max-w-3xl mx-auto' ref={containerRef}>
+		<CodeCopyArea className='max-w-3xl mx-auto'>
 			<div className={markdownStyles['markdown']}>{renderContent()}</div>
-		</div>
+		</CodeCopyArea>
 	)
 }

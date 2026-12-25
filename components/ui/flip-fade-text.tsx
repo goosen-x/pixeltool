@@ -1,179 +1,60 @@
 'use client'
 
-import { useEffect, useState, useMemo, useCallback, memo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 
+// Задержка между соседними буквами, секунды. Длительность самой буквы — в
+// .animate-letter-in и .animate-letter-out (globals.css).
+const ENTER_STAGGER = 0.1
+const EXIT_STAGGER = 0.05
+const EXIT_DURATION = 0.4
+
 interface FlipFadeTextProps {
-	/**
-	 * Array of words to cycle through
-	 * @default ["LOADING", "COMPUTING", "SEARCHING", "RETRIEVING", "ASSEMBLING"]
-	 */
-	words?: string[]
-	/**
-	 * Interval between word changes in milliseconds
-	 * @default 2500
-	 */
-	interval?: number
-	/**
-	 * Additional CSS classes for the container
-	 */
+	/** Слова, которые сменяют друг друга по кругу */
+	words: string[]
+	/** Раз в сколько миллисекунд слово меняется */
+	interval: number
+	/** Классы контейнера */
 	className?: string
-	/**
-	 * Additional CSS classes for the text
-	 */
+	/** Классы текста */
 	textClassName?: string
-	/**
-	 * Animation duration for each letter in seconds
-	 * @default 0.6
-	 */
-	letterDuration?: number
-	/**
-	 * Stagger delay between letters on enter in seconds
-	 * @default 0.1
-	 */
-	staggerDelay?: number
-	/**
-	 * Stagger delay between letters on exit in seconds
-	 * @default 0.05
-	 */
-	exitStaggerDelay?: number
 }
 
-const defaultWords = [
-	'LOADING',
-	'COMPUTING',
-	'SEARCHING',
-	'RETRIEVING',
-	'ASSEMBLING'
-]
-
-// Memoized Letter component for performance
-const Letter = memo(function Letter({
-	char,
-	letterDuration
-}: {
-	char: string
-	letterDuration: number
-}) {
-	return (
-		<motion.span
-			// whiteSpace: 'pre' — пробел как отдельная буква в своём собственном
-			// flex-элементе иначе схлопывается до нулевой ширины (браузер трактует
-			// одиночный пробел как обрезаемый), и слова визуально слипаются.
-			style={{ transformStyle: 'preserve-3d', whiteSpace: 'pre' }}
-			variants={{
-				initial: {
-					rotateX: 90,
-					y: 20,
-					opacity: 0,
-					filter: 'blur(8px)'
-				},
-				animate: {
-					rotateX: 0,
-					y: 0,
-					opacity: 1,
-					filter: 'blur(0px)',
-					transition: {
-						duration: letterDuration,
-						ease: [0.2, 0.65, 0.3, 0.9]
-					}
-				},
-				exit: {
-					rotateX: -90,
-					y: -20,
-					opacity: 0,
-					filter: 'blur(8px)',
-					transition: {
-						duration: letterDuration * 0.67,
-						ease: 'easeIn'
-					}
-				}
-			}}
-			className='inline-block'
-		>
-			{char}
-		</motion.span>
-	)
-})
-
-// Memoized Word component for performance
-const Word = memo(function Word({
-	text,
-	staggerDelay,
-	exitStaggerDelay,
-	letterDuration,
-	textClassName
-}: {
-	text: string
-	staggerDelay: number
-	exitStaggerDelay: number
-	letterDuration: number
-	textClassName?: string
-}) {
-	// Array.from, а не split(''): эмодзи вне BMP (например 🌍) — суррогатная
-	// пара из двух code unit, split('') разорвал бы её на два битых символа.
-	const letters = useMemo(() => Array.from(text), [text])
-
-	return (
-		<motion.div
-			className={cn(
-				'flex gap-[0.1em] text-4xl md:text-6xl font-bold uppercase tracking-wider text-neutral-800 dark:text-neutral-100',
-				textClassName
-			)}
-			initial='initial'
-			animate='animate'
-			exit='exit'
-			variants={{
-				initial: { opacity: 1 },
-				animate: {
-					opacity: 1,
-					transition: {
-						staggerChildren: staggerDelay
-					}
-				},
-				exit: {
-					opacity: 1,
-					transition: {
-						staggerChildren: exitStaggerDelay
-					}
-				}
-			}}
-		>
-			{letters.map((char, i) => (
-				<Letter
-					key={`${char}-${i}`}
-					char={char}
-					letterDuration={letterDuration}
-				/>
-			))}
-		</motion.div>
-	)
-})
-
+/**
+ * Слова, которые сменяются с переворотом каждой буквы.
+ *
+ * Анимация на CSS, а не на framer-motion: библиотека нужна была главной только
+ * здесь (57 КБ), и до её загрузки и гидратации на месте первого слова была
+ * пустота. Теперь первое слово собирается сразу, как только страница нарисована.
+ */
 export function FlipFadeText({
-	words = defaultWords,
-	interval = 2500,
+	words,
+	interval,
 	className,
-	textClassName,
-	letterDuration = 0.6,
-	staggerDelay = 0.1,
-	exitStaggerDelay = 0.05
+	textClassName
 }: FlipFadeTextProps) {
 	const [index, setIndex] = useState(0)
+	const [leaving, setLeaving] = useState(false)
 
-	// Memoize the interval callback
-	const updateIndex = useCallback(() => {
-		setIndex(prev => (prev + 1) % words.length)
-	}, [words.length])
+	// Array.from, а не split(''): эмодзи вне BMP (например 🌍) — суррогатная
+	// пара из двух code unit, split('') разорвал бы её на два битых символа.
+	const letters = Array.from(words[index])
+	const exitMs = ((letters.length - 1) * EXIT_STAGGER + EXIT_DURATION) * 1000
 
 	useEffect(() => {
-		const timer = setInterval(updateIndex, interval)
+		const timer = setInterval(() => setLeaving(true), interval)
 		return () => clearInterval(timer)
-	}, [updateIndex, interval])
+	}, [interval])
 
-	// Memoize the current word
-	const currentWord = useMemo(() => words[index], [words, index])
+	// Следующее слово — только когда улетела последняя буква текущего
+	useEffect(() => {
+		if (!leaving) return
+		const timer = setTimeout(() => {
+			setIndex(prev => (prev + 1) % words.length)
+			setLeaving(false)
+		}, exitMs)
+		return () => clearTimeout(timer)
+	}, [leaving, exitMs, words.length])
 
 	return (
 		<div
@@ -186,19 +67,33 @@ export function FlipFadeText({
 				className='relative flex items-center justify-center'
 				style={{ perspective: '1000px' }}
 			>
-				<AnimatePresence mode='wait'>
-					<Word
-						key={currentWord}
-						text={currentWord}
-						staggerDelay={staggerDelay}
-						exitStaggerDelay={exitStaggerDelay}
-						letterDuration={letterDuration}
-						textClassName={textClassName}
-					/>
-				</AnimatePresence>
+				<div
+					key={index}
+					className={cn(
+						'flex gap-[0.1em] text-4xl md:text-6xl font-bold uppercase tracking-wider text-neutral-800 dark:text-neutral-100',
+						textClassName
+					)}
+				>
+					{letters.map((char, i) => (
+						<span
+							key={i}
+							// whitespace-pre — пробел как отдельная буква в своём собственном
+							// flex-элементе иначе схлопывается до нулевой ширины (браузер
+							// трактует одиночный пробел как обрезаемый), и слова визуально
+							// слипаются.
+							className={cn(
+								'inline-block whitespace-pre',
+								leaving ? 'animate-letter-out' : 'animate-letter-in'
+							)}
+							style={{
+								animationDelay: `${(i * (leaving ? EXIT_STAGGER : ENTER_STAGGER)).toFixed(2)}s`
+							}}
+						>
+							{char}
+						</span>
+					))}
+				</div>
 			</div>
 		</div>
 	)
 }
-
-export default FlipFadeText

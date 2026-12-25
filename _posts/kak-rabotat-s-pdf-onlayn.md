@@ -27,7 +27,7 @@ related:
 
 ## Smallpdf
 
-![Интерфейс Smallpdf](/images/blog/kak-rabotat-s-pdf-onlayn-smallpdf.jpg)
+<p><img src="/images/blog/kak-rabotat-s-pdf-onlayn-smallpdf.jpg" alt="Интерфейс Smallpdf" width="900" height="691" loading="lazy" decoding="async"></p>
 
 [Smallpdf](https://smallpdf.com/ru/), один из самых узнаваемых сервисов, собрал
 30 инструментов в одном месте: объединение, сжатие, конвертация в Word/JPG,
@@ -39,7 +39,7 @@ related:
 
 ## PixelTool
 
-![Объединение PDF: список файлов в нужном порядке и кнопка склейки в один документ](/images/tools/obedinit-pdf-1200.webp)
+<p><img src="/images/tools/obedinit-pdf-1200.webp" alt="Объединение PDF: список файлов в нужном порядке и кнопка склейки в один документ" width="1200" height="675" loading="lazy" decoding="async"></p>
 
 Это наш собственный набор, поэтому сравнивать его с остальными будете вы сами —
 здесь только то, что он делает и чего не делает.
@@ -62,7 +62,7 @@ related:
 
 ## PDF24
 
-![Интерфейс PDF24](/images/blog/kak-rabotat-s-pdf-onlayn-pdf24.jpg)
+<p><img src="/images/blog/kak-rabotat-s-pdf-onlayn-pdf24.jpg" alt="Интерфейс PDF24" width="900" height="692" loading="lazy" decoding="async"></p>
 
 [PDF24](https://tools.pdf24.org/ru/) — редкий для этой ниши случай. Сервис
 честно бесплатен, без скрытых платных уровней и без водяных знаков на
@@ -74,7 +74,7 @@ OCR-распознавание сканов, добавление номеров
 
 ## PDFStorm
 
-![Интерфейс PDFStorm](/images/blog/kak-rabotat-s-pdf-onlayn-pdfstorm.jpg)
+<p><img src="/images/blog/kak-rabotat-s-pdf-onlayn-pdfstorm.jpg" alt="Интерфейс PDFStorm" width="900" height="692" loading="lazy" decoding="async"></p>
 
 [PDFStorm](https://www.pdfstorm.com/ru) выделяется широтой форматов: Word,
 Excel, PowerPoint, изображения и даже электронные книги (EPUB, FB2, DJVU),
@@ -87,7 +87,7 @@ Excel, PowerPoint, изображения и даже электронные к�
 
 ## Sejda
 
-![Интерфейс Sejda](/images/blog/kak-rabotat-s-pdf-onlayn-sejda.jpg)
+<p><img src="/images/blog/kak-rabotat-s-pdf-onlayn-sejda.jpg" alt="Интерфейс Sejda" width="900" height="692" loading="lazy" decoding="async"></p>
 
 [Sejda](https://www.sejda.com/pdf-editor) специализируется на редактировании.
 Добавить подпись под договором, вписать пару слов в поле, объединить или

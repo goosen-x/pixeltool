@@ -3,7 +3,7 @@ import { Code2, Github, Mail, Sparkles } from 'lucide-react'
 import { Logo } from '@/components/global/Logo'
 import { GooseLabsCredit } from '@/components/layout/GooseLabsCredit'
 import { TelegramChannelCard } from '@/components/telegram/TelegramChannelCard'
-import { widgetCategories } from '@/lib/constants/widgets'
+import { widgetCategories } from '@/lib/constants/widget-categories'
 
 export const Footer = () => {
 	const year = new Date().getFullYear()
