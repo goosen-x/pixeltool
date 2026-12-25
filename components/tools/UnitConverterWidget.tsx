@@ -52,10 +52,14 @@ export function UnitConverterWidget({
 	const isEmpty = fromValue.trim() === ''
 	const isInvalid = !isEmpty && fromNumber === null
 
-	const toValue = useMemo(() => {
+	const calculatedValue = useMemo(() => {
 		if (fromNumber === null) return null
 		return convert(categoryId, fromId, toId, fromNumber)
 	}, [categoryId, fromId, toId, fromNumber])
+
+	const isOverflow =
+		calculatedValue !== null && !Number.isFinite(calculatedValue)
+	const toValue = isOverflow ? null : calculatedValue
 
 	const fromUnit = category.units.find(u => u.id === fromId)
 	const toUnit = category.units.find(u => u.id === toId)
@@ -66,6 +70,26 @@ export function UnitConverterWidget({
 		categoryId === 'temperature' || fromId === toId
 			? null
 			: convert(categoryId, fromId, toId, 1)
+
+	const unitNotes: Record<string, string> = {
+		'length:step':
+			'Для расчёта принят шаг 0,75 м. Расстояние приблизительное: длина шага зависит от человека и темпа ходьбы.',
+		'volume:cup':
+			'Здесь метрическая чашка 250 мл. В рецептах из США чашка составляет около 236,6 мл.',
+		'volume:pint':
+			'Здесь британская пинта 568,26125 мл. Пинта США составляет 473,176473 мл.',
+		'volume:tsp':
+			'Здесь метрическая чайная ложка 5 мл. Объём обычной кухонной ложки может отличаться.',
+		'volume:tbsp':
+			'Здесь метрическая столовая ложка 15 мл. В рецептах из других стран объём ложки может отличаться.',
+		'power:hp':
+			'Здесь метрическая лошадиная сила 735,49875 Вт. Английская hp составляет около 745,7 Вт.'
+	}
+	const notes = [
+		...new Set(
+			[fromId, toId].map(id => unitNotes[`${categoryId}:${id}`]).filter(Boolean)
+		)
+	]
 
 	const swap = () => {
 		setFromId(toId)
@@ -92,47 +116,69 @@ export function UnitConverterWidget({
 			</div>
 
 			<div className='grid items-end gap-4 px-5 py-8 sm:grid-cols-[1fr_auto_1fr] sm:px-6'>
-				<label className='block'>
-					<span className='mb-1.5 block text-sm text-muted-foreground'>Из</span>
-					<div className='flex gap-2'>
+				<div className='min-w-0'>
+					<span className='mb-1.5 block text-sm text-muted-foreground'>
+						Исходное значение
+					</span>
+					<div className='flex flex-col gap-2'>
+						<ToolSelect
+							value={fromId}
+							onChange={event => setFromId(event.target.value)}
+							aria-label='Исходная единица'
+							className='h-11 w-full min-w-0'
+						>
+							{category.units.map(u => (
+								<option key={u.id} value={u.id}>
+									{u.symbol === u.nameRu
+										? u.symbol
+										: `${u.symbol} · ${u.nameRu}`}
+								</option>
+							))}
+						</ToolSelect>
 						<input
 							type='text'
 							inputMode='decimal'
 							value={fromValue}
 							onChange={event => setFromValue(event.target.value)}
 							aria-label='Исходное значение'
-							aria-invalid={isInvalid}
+							aria-invalid={isInvalid || isOverflow}
 							placeholder='Например, 12,5'
 							className='w-full min-w-0 rounded-md border bg-background px-3 py-2 font-mono text-lg text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 						/>
-						<ToolSelect
-							value={fromId}
-							onChange={event => setFromId(event.target.value)}
-							aria-label='Исходная единица'
-							className='w-32 shrink-0 sm:w-40'
-						>
-							{category.units.map(u => (
-								<option key={u.id} value={u.id}>
-									{u.symbol === u.nameRu ? u.symbol : `${u.symbol} · ${u.nameRu}`}
-								</option>
-							))}
-						</ToolSelect>
 					</div>
-				</label>
+				</div>
 
 				<Button
 					size='icon'
 					variant='ghost'
 					onClick={swap}
 					title='Поменять местами'
-					className={toolIconButton}
+					aria-label='Поменять местами'
+					disabled={isInvalid || isEmpty || isOverflow}
+					className={`${toolIconButton} justify-self-center`}
 				>
 					<ArrowLeftRight className='h-4 w-4' />
 				</Button>
 
-				<label className='block'>
-					<span className='mb-1.5 block text-sm text-muted-foreground'>В</span>
-					<div className='flex gap-2'>
+				<div className='min-w-0'>
+					<span className='mb-1.5 block text-sm text-muted-foreground'>
+						Результат
+					</span>
+					<div className='flex flex-col gap-2'>
+						<ToolSelect
+							value={toId}
+							onChange={event => setToId(event.target.value)}
+							aria-label='Единица результата'
+							className='h-11 w-full min-w-0'
+						>
+							{category.units.map(u => (
+								<option key={u.id} value={u.id}>
+									{u.symbol === u.nameRu
+										? u.symbol
+										: `${u.symbol} · ${u.nameRu}`}
+								</option>
+							))}
+						</ToolSelect>
 						<input
 							type='text'
 							readOnly
@@ -140,34 +186,27 @@ export function UnitConverterWidget({
 							aria-label='Результат'
 							className='w-full min-w-0 rounded-md border bg-muted/30 px-3 py-2 font-mono text-lg text-foreground focus:outline-none'
 						/>
-						<ToolSelect
-							value={toId}
-							onChange={event => setToId(event.target.value)}
-							aria-label='Единица результата'
-							className='w-32 shrink-0 sm:w-40'
-						>
-							{category.units.map(u => (
-								<option key={u.id} value={u.id}>
-									{u.symbol === u.nameRu ? u.symbol : `${u.symbol} · ${u.nameRu}`}
-								</option>
-							))}
-						</ToolSelect>
 					</div>
-				</label>
+				</div>
 			</div>
 
 			<div
-				className='border-t px-5 py-3 text-sm sm:px-6'
+				className='break-words border-t px-5 py-3 text-sm sm:px-6'
 				aria-live='polite'
 			>
-				{isInvalid ? (
+				{isOverflow ? (
 					<p className='text-destructive'>
-						Не похоже на число. Введите цифры, дробную часть можно через
-						запятую или точку: 12,5 или 1 500.
+						Результат слишком большой для расчёта. Уменьшите число или выберите
+						другие единицы.
+					</p>
+				) : isInvalid ? (
+					<p className='text-destructive'>
+						Не похоже на число. Введите цифры, дробную часть можно через запятую
+						или точку: 12,5 или 1 500.
 					</p>
 				) : isEmpty ? (
 					<p className='text-muted-foreground'>
-						Введите число в поле «Из», результат появится справа.
+						Введите исходное значение. Результат появится автоматически.
 					</p>
 				) : (
 					<p className='text-muted-foreground'>
@@ -184,6 +223,11 @@ export function UnitConverterWidget({
 						)}
 					</p>
 				)}
+				{notes.map(note => (
+					<p key={note} className='mt-2 text-muted-foreground'>
+						{note}
+					</p>
+				))}
 			</div>
 		</Card>
 	)
