@@ -422,9 +422,10 @@ export default function AsciiArtGeneratorPage() {
 				    привычных toolPill (как «Символы» в режиме «Из картинки»). */}
 				{mode === 'text' && (
 					<div className={toolFooterBar}>
-						<label className='flex items-center gap-2 text-sm text-muted-foreground'>
+						<label className='flex max-w-full min-w-0 items-center gap-2 text-sm text-muted-foreground'>
 							<span>Шрифт</span>
 							<ToolSelect
+								className='min-w-0'
 								value={font}
 								onChange={event => setFont(event.target.value as TextFont)}
 							>

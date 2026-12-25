@@ -42,6 +42,7 @@ import {
 	ArrowLeftRight,
 	Moon,
 	CalendarClock,
+	CalendarDays,
 	Wallet,
 	Briefcase,
 	Baby,
@@ -436,6 +437,7 @@ export const toolWidgets: Widget[] = [
 		useCase:
 			'Посчитать количество дней между двумя датами для дедлайна, срока действия документа, юбилея или отчётного периода',
 		recommendedTools: [
+			'production-calendar',
 			'timer-countdown',
 			'random-number-generator',
 			'pet-age-calculator'
@@ -936,6 +938,7 @@ export const toolWidgets: Widget[] = [
 		useCase:
 			'Проверить, сколько начислят за отпуск, и понять, почему месяц с отпуском выходит дешевле обычного',
 		recommendedTools: [
+			'production-calendar',
 			'salary-calculator',
 			'service-length-calculator',
 			'ndfl-calculator'
@@ -1038,6 +1041,7 @@ export const toolWidgets: Widget[] = [
 		useCase:
 			'Перевести оклад из вакансии в деньги на карте или наоборот: назвать оклад, чтобы на руки вышла нужная сумма',
 		recommendedTools: [
+			'production-calendar',
 			'ndfl-calculator',
 			'vacation-pay-calculator',
 			'percent-calculator'
@@ -1068,6 +1072,7 @@ export const toolWidgets: Widget[] = [
 		useCase:
 			'Узнать, сколько осталось до праздника, отпуска или дедлайна, и сколько из этих дней рабочие',
 		recommendedTools: [
+			'production-calendar',
 			'date-difference-calculator',
 			'age-calculator',
 			'timer-countdown'
@@ -1078,6 +1083,45 @@ export const toolWidgets: Widget[] = [
 		updatedAt: '2026-12-25',
 		metaDescription:
 			'Сколько дней осталось до Нового года, лета, 1 сентября или любой своей даты. Разбивка на недели и рабочие дни, счётчик обновляется сам.'
+	},
+	{
+		id: 'production-calendar',
+		// Вордстат 25.12.2026: «производственный календарь 2027» 1 464 107,
+		// «календарь 2027» 3 760 694, «праздники 2027» 1 193 666, «рабочие дни
+		// 2027» 122 316. Пик спроса декабрь и январь. Когда выйдет
+		// постановление на следующий год, добавить его в
+		// lib/utils/production-calendar.ts и поменять год здесь и в текстах.
+		searchVolume: 1464107,
+		icon: CalendarDays,
+		category: 'datetime',
+		translationKey: 'productionCalendar',
+		path: 'production-calendar',
+		gradient: 'from-red-500 to-rose-700',
+		title: 'Производственный календарь 2027',
+		description:
+			'Рабочие и выходные дни 2027 года по месяцам, переносы, короткие дни и норма часов. Можно посчитать свой период и распечатать на А4.',
+		useCase:
+			'Узнать, сколько рабочих дней и часов в месяце, как отдыхаем в праздники и когда взять отпуск',
+		recommendedTools: [
+			'vacation-pay-calculator',
+			'salary-calculator',
+			'days-until',
+			'date-difference-calculator'
+		],
+		difficulty: 'beginner',
+		tags: [
+			'производственный календарь',
+			'календарь 2027',
+			'праздники 2027',
+			'рабочие дни',
+			'норма часов',
+			'выходные'
+		],
+		metaTitle: 'Производственный календарь 2027: праздники и норма часов',
+		updatedAt: '2026-12-25',
+		addedAt: '2026-12-25',
+		metaDescription:
+			'Производственный календарь на 2027 год: 247 рабочих дней, 118 выходных, 1972 часа. Праздники, переносы и короткие дни по месяцам, печать на А4.'
 	},
 	{
 		id: 'moon-calendar',

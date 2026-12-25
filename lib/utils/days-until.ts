@@ -8,6 +8,10 @@
  * ними всегда целое число суток без хвостов от часовых поясов.
  */
 
+import { hasProductionCalendar, isWorkday } from './production-calendar'
+
+export { hasProductionCalendar, isWorkday }
+
 export interface Countdown {
 	/** Полных дней до цели. Отрицательное, если дата уже прошла. */
 	days: number
@@ -67,103 +71,6 @@ export function daysBetween(from: Date, to: Date): number {
 	const a = startOfDay(from)
 	const b = startOfDay(to)
 	return Math.round((b.getTime() - a.getTime()) / DAY_MS)
-}
-
-/**
- * Производственный календарь РФ на годы, по которым вышло постановление.
- *
- * `off` — будни, которые не работают (праздники и перенесённые выходные),
- * `work` — субботы и воскресенья, ставшие рабочими. Для 2026 года это
- * постановление № 1466 от 24.09.2025, для 2027 — № 1187 от 17.09.2026.
- * Сверено с итогом: 247 рабочих дней в каждом из двух лет. Новый год
- * добавляется сюда, когда правительство утвердит переносы (обычно в сентябре).
- */
-const PRODUCTION_CALENDAR: Record<number, { off: string[]; work: string[] }> = {
-	2026: {
-		off: [
-			'01-01',
-			'01-02',
-			'01-05',
-			'01-06',
-			'01-07',
-			'01-08',
-			'01-09',
-			'02-23',
-			'03-09',
-			'05-01',
-			'05-11',
-			'06-12',
-			'11-04',
-			'12-31'
-		],
-		work: []
-	},
-	2027: {
-		off: [
-			'01-01',
-			'01-04',
-			'01-05',
-			'01-06',
-			'01-07',
-			'01-08',
-			'02-22',
-			'02-23',
-			'03-08',
-			'05-03',
-			'05-10',
-			'06-14',
-			'11-04',
-			'11-05',
-			'12-31'
-		],
-		work: ['02-20']
-	}
-}
-
-/**
- * Нерабочие праздники по статье 112 ТК РФ. Для лет без утверждённого
- * календаря вычитаются только они, без переносов.
- */
-const STATUTORY_HOLIDAYS = [
-	'01-01',
-	'01-02',
-	'01-03',
-	'01-04',
-	'01-05',
-	'01-06',
-	'01-07',
-	'01-08',
-	'02-23',
-	'03-08',
-	'05-01',
-	'05-09',
-	'06-12',
-	'11-04'
-]
-
-function monthDay(date: Date): string {
-	const pad = (n: number) => String(n).padStart(2, '0')
-	return `${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
-/** Есть ли утверждённый производственный календарь на этот год. */
-export function hasProductionCalendar(year: number): boolean {
-	return year in PRODUCTION_CALENDAR
-}
-
-/** Рабочий ли день при пятидневке по календарю РФ. */
-export function isWorkday(date: Date): boolean {
-	const key = monthDay(date)
-	const calendar = PRODUCTION_CALENDAR[date.getFullYear()]
-	const weekend = date.getDay() === 0 || date.getDay() === 6
-
-	if (calendar) {
-		if (calendar.work.includes(key)) return true
-		if (calendar.off.includes(key)) return false
-		return !weekend
-	}
-
-	return !weekend && !STATUTORY_HOLIDAYS.includes(key)
 }
 
 /**
