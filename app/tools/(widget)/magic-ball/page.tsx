@@ -65,12 +65,13 @@ export default function MagicBallPage() {
 	}, [])
 
 	const ask = () => {
-		if (shaking) return
+		if (timer.current) return
 
 		setShaking(true)
 		setAnswer(null)
 
 		timer.current = setTimeout(() => {
+			timer.current = null
 			const next = pickAnswer(Math.random, answer?.id, mode)
 			setAnswer(next)
 			setShaking(false)
@@ -94,6 +95,7 @@ export default function MagicBallPage() {
 	}
 
 	const changeMode = (value: BallMode) => {
+		if (timer.current) return
 		setMode(value)
 		setAnswer(null)
 		try {
@@ -128,9 +130,13 @@ export default function MagicBallPage() {
 							<button
 								key={value}
 								type='button'
+								disabled={shaking}
 								onClick={() => changeMode(value)}
 								aria-pressed={mode === value}
-								className={toolToggleOption(mode === value)}
+								className={toolToggleOption(
+									mode === value,
+									'min-h-9 disabled:cursor-wait disabled:opacity-60'
+								)}
 							>
 								{label}
 							</button>
@@ -140,14 +146,15 @@ export default function MagicBallPage() {
 
 				{/* Шар — первое, что видно: ради него сюда и приходят, и он не
 				    должен уезжать под текст. */}
-				<div className='flex flex-col items-center gap-6 px-5 py-10 sm:px-6'>
+				<div className='flex flex-col items-center gap-4 px-5 py-6 sm:gap-6 sm:px-6 sm:py-10'>
 					<button
 						type='button'
 						onClick={ask}
 						aria-label='Встряхнуть шар и получить ответ'
+						disabled={shaking}
 						data-corner='round'
 						className={cn(
-							'group relative aspect-square w-56 cursor-pointer rounded-full transition-transform sm:w-64',
+							'group relative aspect-square w-48 cursor-pointer rounded-full transition-transform sm:w-64',
 							'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
 							shaking
 								? 'animate-[shake_0.9s_ease-in-out]'
@@ -201,7 +208,16 @@ export default function MagicBallPage() {
 					</button>
 
 					<div className='flex w-full max-w-md flex-col items-center gap-3'>
+						<label
+							htmlFor='magic-ball-question'
+							className='text-sm font-medium'
+						>
+							Ваш вопрос (необязательно)
+						</label>
 						<Input
+							id='magic-ball-question'
+							aria-describedby='magic-ball-hint'
+							disabled={shaking}
 							value={question}
 							onChange={event => setQuestion(event.target.value)}
 							onKeyDown={event => {
@@ -211,6 +227,13 @@ export default function MagicBallPage() {
 							aria-label='Ваш вопрос'
 							className='text-center'
 						/>
+						<p
+							id='magic-ball-hint'
+							className='text-center text-sm text-muted-foreground'
+						>
+							Задайте вопрос с ответом «да» или «нет» вслух, про себя или в поле
+							выше. Нажмите на шар или кнопку.
+						</p>
 						<Button
 							onClick={ask}
 							disabled={shaking}
@@ -219,19 +242,20 @@ export default function MagicBallPage() {
 							{shaking ? 'Шар думает…' : 'Спросить шар'}
 						</Button>
 
-						{/* Ответ рисуется внутри кнопки-шара, и скринридер его не
-						    зачитывает. Здесь он объявляется вслух целиком. */}
 						<p
+							role='status'
 							aria-live='polite'
-							className='min-h-5 text-sm text-muted-foreground'
+							aria-atomic='true'
+							className='min-h-12 text-center text-lg font-semibold'
 						>
-							{answer && !shaking && (
-								<>
-									<span className='sr-only'>Ответ шара: {answer.text}. </span>
-									{/* «Да» и «Нет» говорят сами за себя, подпись «скорее нет»
-									    под прямым ответом только сбивала бы. */}
-									{mode === 'classic' && TONE_LABELS[answer.tone]}
-								</>
+							{shaking ? (
+								'Шар думает…'
+							) : answer ? (
+								<>Ответ шара: {answer.text}</>
+							) : (
+								<span className='text-sm font-normal text-muted-foreground'>
+									Здесь появится случайный ответ. Это игра в предсказания.
+								</span>
 							)}
 						</p>
 					</div>
@@ -245,7 +269,7 @@ export default function MagicBallPage() {
 					</span>
 					{history.length > 0 && (
 						<span className='text-sm text-muted-foreground sm:ml-auto'>
-							вопросов задано:{' '}
+							в истории:{' '}
 							<span className='font-mono text-foreground'>
 								{history.length}
 							</span>
@@ -282,7 +306,9 @@ export default function MagicBallPage() {
 								className='flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 text-sm'
 							>
 								{item.question && (
-									<span className='text-muted-foreground'>{item.question}</span>
+									<span className='min-w-0 [overflow-wrap:anywhere] text-muted-foreground'>
+										{item.question}
+									</span>
 								)}
 								<span className='font-medium'>{item.answer}</span>
 								<span className='ml-auto text-xs text-muted-foreground'>
