@@ -7,7 +7,7 @@ import { PostBodyWithHighlight } from '@/components/blog/post-body-with-highligh
 import { PostHeader } from '@/components/blog/post-header'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { TelegramChannelCard } from '@/components/telegram/TelegramChannelCard'
-import { ProjectsRightSidebar } from '@/components/sidebars'
+import { ProjectsRightSidebar } from '@/components/sidebars/ProjectsRightSidebar'
 import { RelatedPosts } from '@/components/blog/related-posts'
 
 export default async function Post(props: Params) {

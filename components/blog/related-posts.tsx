@@ -35,7 +35,16 @@ export async function RelatedPosts({ post }: Props) {
 	return (
 		<section className='mx-auto mt-16 max-w-3xl border-t pt-10'>
 			<h2 className='text-2xl font-bold tracking-tight'>Читайте также</h2>
-			<RelatedPostsCarousel posts={related} />
+			{/* В клиент уходят только поля карточки: вместе с content в HTML
+			    статьи попадал полный текст трёх соседних — до 60 КБ */}
+			<RelatedPostsCarousel
+				posts={related.map(({ slug, title, excerpt, coverImage }) => ({
+					slug,
+					title,
+					excerpt,
+					coverImage
+				}))}
+			/>
 		</section>
 	)
 }

@@ -9,18 +9,26 @@ import localFont from 'next/font/local'
 // files/licenses). Каждый урезан до одного woff2: латиница и кириллица (то, что
 // раньше подключалось через subsets), плюс греческий (π, α, Δ в формулах и
 // статьях) и знак ₽. Как сделаны (fonttools):
-//   fonttools varLib.instancer Inter[opsz,wght].ttf opsz=14   — как отдаёт Google
+//   fonttools varLib.instancer Inter[opsz,wght].ttf opsz=14 wght=400:900
+//     (opsz=14 — как отдаёт Google)
 //   fonttools varLib.instancer RobotoCondensed[wght].ttf wght=700
 //   pyftsubset <font>.ttf --unicodes=<latin>,<cyrillic>,<greek>,U+20BD \
 //     --layout-features='*' --no-hinting --flavor=woff2
 // Диапазоны latin/cyrillic/greek — те же unicode-range, что в CSS Google Fonts.
 // У Anton только латиница, как и раньше.
+//
+// Inter, Onest и Geist Mono предзагружаются на каждой странице, поэтому урезаны
+// сильнее: насыщенность 400–900 (тоньше обычного на сайте ничего нет) и вместо
+// '*' только то, что реально включено, —
+//   --layout-features=kern,liga,clig,calt,ccmp,locl,mark,mkmk,rlig,rclt,rvrn,tnum
+// Стилистические наборы ss01–08, cv01–13, дроби и индексы — это 28% файла Inter.
+// Понадобится font-light или font-feature-settings — файл надо пересобрать.
 
 export const interFont = localFont({
 	src: [
 		{
 			path: './files/Inter-Variable.woff2',
-			weight: '100 900',
+			weight: '400 900',
 			style: 'normal'
 		}
 	],
@@ -52,7 +60,7 @@ export const onestFont = localFont({
 	src: [
 		{
 			path: './files/Onest-Variable.woff2',
-			weight: '100 900',
+			weight: '400 900',
 			style: 'normal'
 		}
 	],
@@ -70,7 +78,7 @@ export const geistMonoFont = localFont({
 	src: [
 		{
 			path: './files/GeistMono-Variable.woff2',
-			weight: '100 900',
+			weight: '400 900',
 			style: 'normal'
 		}
 	],

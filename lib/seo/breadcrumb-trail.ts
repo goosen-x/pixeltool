@@ -1,5 +1,8 @@
 import type { BreadcrumbItem } from '@/components/seo/Breadcrumbs'
-import { CATEGORY_META, isCategoryKey } from '@/lib/constants/categories'
+import {
+	CATEGORY_TITLES,
+	isCategoryKey
+} from '@/lib/constants/widget-categories'
 
 const HOME: BreadcrumbItem = { name: 'Главная', url: '/' }
 
@@ -40,7 +43,7 @@ export function getBreadcrumbItems(pathname: string): BreadcrumbItem[] {
 		return [
 			HOME,
 			{ name: 'Инструменты', url: '/tools' },
-			{ name: CATEGORY_META[categorySegment].title, url: path }
+			{ name: CATEGORY_TITLES[categorySegment], url: path }
 		]
 	}
 

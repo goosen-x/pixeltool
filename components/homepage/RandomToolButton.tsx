@@ -2,7 +2,6 @@
 
 import { useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { publicWidgets } from '@/lib/constants/widgets'
 
 interface Props {
 	className?: string
@@ -14,7 +13,9 @@ interface Props {
 export function RandomToolButton({ className }: Props) {
 	const router = useRouter()
 
-	const goToRandomTool = useCallback(() => {
+	const goToRandomTool = useCallback(async () => {
+		// Реестр — по клику: ради адреса одной ссылки главной он не нужен
+		const { publicWidgets } = await import('@/lib/constants/widgets')
 		const widget =
 			publicWidgets[Math.floor(Math.random() * publicWidgets.length)]
 		router.push(`/tools/${widget.path}`)

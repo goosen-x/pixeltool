@@ -1,5 +1,6 @@
+// «Failed to load chunk …» — так об этом сообщает Turbopack
 const CHUNK_ERROR_PATTERN =
-	/ChunkLoadError|Loading chunk [\w-]+ failed|Failed to fetch dynamically imported module/i
+	/ChunkLoadError|Failed to load chunk|Loading chunk [\w-]+ failed|Failed to fetch dynamically imported module/i
 
 export function isChunkLoadError(message: string): boolean {
 	return CHUNK_ERROR_PATTERN.test(message)

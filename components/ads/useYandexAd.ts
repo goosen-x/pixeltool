@@ -35,7 +35,7 @@ declare global {
  * блок не заполнен, вызывающий компонент не должен занимать место на странице:
  * при заблокированном аккаунте или адблоке пустая рамка висела бы всегда.
  *
- * Запрос уходит сразу при монтировании слота, без ожидания вьюпорта: пробовали
+ * Запрос встаёт в очередь при монтировании слота, без ожидания вьюпорта: пробовали
  * подгружать по IntersectionObserver (см. git-историю), но контейнер до
  * заполнения имеет нулевую высоту, а с нулевой площадью пересечение в части
  * браузеров не засчитывается вовсе — наблюдатель молча никогда не срабатывал,
@@ -60,13 +60,14 @@ export function useYandexAd(blockId: string, containerId: string): boolean {
 		})
 		observer.observe(container, { childList: true, subtree: true })
 
-		// timer объявлен после observer, но читается только из колбэка, который
-		// сработает позже: к тому моменту переменная уже инициализирована.
-		const timer = setTimeout(() => observer.disconnect(), AD_RENDER_TIMEOUT_MS)
+		// Срок ожидания считаем от самого запроса, а не от монтирования: скрипт
+		// рекламы приходит уже после загрузки страницы (loadYandexAds)
+		let timer: ReturnType<typeof setTimeout> | undefined
 
 		loadYandexAds()
 		window.yaContextCb = window.yaContextCb || []
 		window.yaContextCb.push(() => {
+			timer = setTimeout(() => observer.disconnect(), AD_RENDER_TIMEOUT_MS)
 			window.Ya?.Context?.AdvManager?.render({
 				blockId,
 				renderTo: containerId

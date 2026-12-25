@@ -1,14 +1,12 @@
-import { widgetCategories, devSubcategories, publicWidgets } from './widgets'
+import { publicWidgets } from './widgets'
+import type { CategoryKey } from './widget-categories'
 import { pluralizeRu } from '@/lib/utils/pluralize'
 
-/**
- * Ключи навигационных категорий (сайдбар/футер/шапка/поиск) плюс бывшие
- * css/html/javascript — они остались отдельными SEO-страницами-фильтрами
- * внутри «Разработки», просто больше не входят в основную навигацию.
- */
-export type CategoryKey =
-	| keyof typeof widgetCategories
-	| keyof typeof devSubcategories
+export {
+	CATEGORY_KEYS,
+	isCategoryKey,
+	type CategoryKey
+} from './widget-categories'
 
 export interface CategoryIntro {
 	title: string
@@ -785,14 +783,4 @@ export const CATEGORY_META: Record<'' | CategoryKey, CategoryMeta> = {
 		],
 		image: '/images/categories/esoteric.png'
 	}
-}
-
-/** Все ключи категорий, у которых есть отдельная страница. */
-export const CATEGORY_KEYS = [
-	...Object.keys(widgetCategories),
-	...Object.keys(devSubcategories)
-] as CategoryKey[]
-
-export function isCategoryKey(value: string): value is CategoryKey {
-	return CATEGORY_KEYS.includes(value as CategoryKey)
 }

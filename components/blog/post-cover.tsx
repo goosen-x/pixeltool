@@ -9,6 +9,14 @@ type Props = {
 	slug: string
 	/** Обложка статьи. Если её нет — рисуем градиентную заглушку */
 	coverImage?: string
+	/**
+	 * Грузить картинку вперёд остальных. Включать только обложке первого экрана:
+	 * остальные ленивые. Раньше флаг стоял на всех, и листинг /blog на старте
+	 * тянул все 82 обложки разом.
+	 */
+	priority?: boolean
+	/** Ширина обложки в вёрстке — по ней браузер выбирает размер файла */
+	sizes?: string
 } & ComponentProps<'div'>
 
 const coverPatterns = [
@@ -52,7 +60,14 @@ function getPatternForSlug(slug: string): (typeof coverPatterns)[0] {
 	return coverPatterns[index]
 }
 
-export function PostCover({ className, title, slug, coverImage }: Props) {
+export function PostCover({
+	className,
+	title,
+	slug,
+	coverImage,
+	priority = false,
+	sizes = '(max-width: 768px) 100vw, 900px'
+}: Props) {
 	const pattern = getPatternForSlug(slug)
 	const [loadFailed, setLoadFailed] = useState(false)
 
@@ -75,9 +90,10 @@ export function PostCover({ className, title, slug, coverImage }: Props) {
 					src={coverImage as string}
 					alt={title}
 					fill
-					sizes='(max-width: 768px) 100vw, 900px'
+					sizes={sizes}
 					className='object-cover'
-					priority
+					loading={priority ? 'eager' : 'lazy'}
+					fetchPriority={priority ? 'high' : undefined}
 					onError={() => setLoadFailed(true)}
 				/>
 			</div>

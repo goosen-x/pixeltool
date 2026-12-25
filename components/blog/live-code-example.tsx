@@ -11,12 +11,13 @@ import {
 	Minimize2
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
-import {
-	atomDark,
-	oneLight
-} from 'react-syntax-highlighter/dist/esm/styles/prism'
 import { useTheme } from 'next-themes'
+import { useLazyComponent } from '@/lib/hooks/useLazyComponent'
+
+// Подсветка зависит от темы, поэтому и так рисуется только в браузере. Отдельным
+// чанком она не задерживает статью, а виджетам resultOnly не нужна вовсе.
+const loadHighlight = () =>
+	import('./live-code-highlight').then(m => m.LiveCodeHighlight)
 
 interface LiveCodeExampleProps {
 	html?: string
@@ -40,6 +41,11 @@ export function LiveCodeExample({
 	const { resolvedTheme } = useTheme()
 	const [mounted, setMounted] = useState(false)
 	const isDark = resolvedTheme === 'dark'
+	const LiveCodeHighlight = useLazyComponent(
+		loadHighlight,
+		mounted && !resultOnly,
+		false
+	)
 
 	const hasHtml = html.trim() !== ''
 	const hasCss = css.trim() !== ''
@@ -296,35 +302,12 @@ export function LiveCodeExample({
 					</div>
 				) : (
 					<div className='h-[400px] overflow-auto'>
-						{mounted && resolvedTheme ? (
-							<div
-								className='h-full'
-								style={{
-									background: isDark ? 'rgb(15 23 42)' : 'rgb(250 250 250)'
-								}}
-							>
-								<SyntaxHighlighter
-									key={`${activeTab}-${resolvedTheme}`}
-									language={activeTab}
-									style={isDark ? atomDark : oneLight}
-									customStyle={{
-										margin: 0,
-										height: '100%',
-										background: 'transparent',
-										fontSize: '0.875rem',
-										lineHeight: '1.7'
-									}}
-									showLineNumbers
-									lineNumberStyle={{
-										minWidth: '3em',
-										paddingRight: '1em',
-										color: isDark ? 'rgb(100 116 139)' : 'rgb(148 163 184)',
-										userSelect: 'none'
-									}}
-								>
-									{getActiveCode()}
-								</SyntaxHighlighter>
-							</div>
+						{LiveCodeHighlight && resolvedTheme ? (
+							<LiveCodeHighlight
+								language={activeTab}
+								isDark={isDark}
+								code={getActiveCode()}
+							/>
 						) : (
 							<div className='h-full bg-neutral-50 dark:bg-neutral-900 flex items-center justify-center'>
 								<div className='text-neutral-400'>Loading...</div>

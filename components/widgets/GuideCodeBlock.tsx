@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { codeToHtml } from 'shiki'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface Props {
 	code: string
+	/** css, html или jsx; новый язык добавить в guide-code-highlight.ts */
 	language?: string
 	className?: string
 }
@@ -17,21 +17,39 @@ interface Props {
 // Раньше здесь был react-syntax-highlighter с подгонкой под тему сайта —
 // из-за рассинхрона next-themes и отдельного ThemeScript код на светлой
 // странице иногда красился в тёмную палитру (яркий текст на белом фоне).
-const SHIKI_THEME = 'github-dark'
-
 export function GuideCodeBlock({ code, language = 'css', className }: Props) {
 	const [html, setHtml] = useState<string | null>(null)
 	const [copied, setCopied] = useState(false)
+	const blockRef = useRef<HTMLDivElement>(null)
 
+	// Раскрашиваем, когда до блока почти доскроллили: гайд лежит под самим
+	// инструментом, и до кода доходят немногие, а подсветку качали все. root —
+	// колонка прокрутки страницы инструмента: внутри неё rootMargin от окна не
+	// действует.
 	useEffect(() => {
+		const block = blockRef.current
+		if (!block) return
+
 		let cancelled = false
-		codeToHtml(code, { lang: language, theme: SHIKI_THEME })
-			.catch(() => codeToHtml(code, { lang: 'text', theme: SHIKI_THEME }))
-			.then(result => {
-				if (!cancelled) setHtml(result)
-			})
+		const observer = new IntersectionObserver(
+			entries => {
+				if (!entries.some(entry => entry.isIntersecting)) return
+				observer.disconnect()
+				import('./guide-code-highlight')
+					.then(m => m.highlightGuideCode(code, language))
+					.then(result => {
+						if (!cancelled) setHtml(result)
+					})
+					// Не загрузилось — код остаётся читаемым и без раскраски
+					.catch(() => {})
+			},
+			{ root: block.closest('.projects-scroll'), rootMargin: '800px 0px' }
+		)
+		observer.observe(block)
+
 		return () => {
 			cancelled = true
+			observer.disconnect()
 		}
 	}, [code, language])
 
@@ -42,7 +60,7 @@ export function GuideCodeBlock({ code, language = 'css', className }: Props) {
 	}
 
 	return (
-		<div className={cn('code-block', className)}>
+		<div ref={blockRef} className={cn('code-block', className)}>
 			<div className='code-block__header flex items-center gap-2 bg-[#1c2128] px-3.5 py-2.5'>
 				<span className='h-3 w-3 rounded-full bg-[#ff5f56]' />
 				<span className='h-3 w-3 rounded-full bg-[#febc2e]' />

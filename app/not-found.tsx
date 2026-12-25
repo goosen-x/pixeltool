@@ -1,4 +1,4 @@
-import { NotFoundImage } from '@/components/svg/NotFoundImage'
+import { NotFoundImageLazy } from '@/components/svg/NotFoundImageLazy'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { Metadata } from 'next'
@@ -16,7 +16,7 @@ export default async function NotFound() {
 	return (
 		<div className='grid h-screen place-content-center bg-background px-4'>
 			<div className='text-center'>
-				<NotFoundImage />
+				<NotFoundImageLazy />
 
 				<h1 className='mt-6 text-2xl font-bold tracking-tight text-foreground sm:text-4xl'>
 					Страница не найдена

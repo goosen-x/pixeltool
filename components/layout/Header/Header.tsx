@@ -1,11 +1,8 @@
 'use client'
 
 import ThemeToggle from '@/components/global/ThemeToggle'
-import { useState } from 'react'
-import { cn } from '@/lib/utils'
-import { Search } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { GlobalWidgetSearch } from '@/components/global/GlobalWidgetSearch'
+import { useEffect, useState } from 'react'
+import { useLazyComponent, usePageIdle } from '@/lib/hooks/useLazyComponent'
 
 import { Breadcrumbs } from './widgets/Breadcrumbs'
 import { Navigation } from './widgets/Navigation'
@@ -13,8 +10,31 @@ import { Burger } from './widgets/Burger'
 import { SearchButton } from './widgets/SearchButton'
 import { ToolHistoryMenu } from './widgets/ToolHistoryMenu'
 
+// Поиск, меню избранного и список инструментов в бургере держат на себе реестр
+// тулов с иконками — 200 КБ, которых первый экран не ждёт. Каждый приезжает
+// своим чанком, когда страница догрузилась и браузер свободен, или по клику.
+const loadSearch = () =>
+	import('@/components/global/GlobalWidgetSearch').then(
+		m => m.GlobalWidgetSearch
+	)
+
 const Header = () => {
 	const [isSearchOpen, setIsSearchOpen] = useState(false)
+	const idle = usePageIdle()
+	const GlobalWidgetSearch = useLazyComponent(loadSearch, idle, isSearchOpen)
+
+	// ⌘K слушаем в шапке: пока чанк поиска не приехал, больше некому
+	useEffect(() => {
+		const handleKeyDown = (e: KeyboardEvent) => {
+			if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+				e.preventDefault()
+				setIsSearchOpen(true)
+			}
+		}
+
+		window.addEventListener('keydown', handleKeyDown)
+		return () => window.removeEventListener('keydown', handleKeyDown)
+	}, [])
 
 	// data-site-header: якорь для measureChromeHeight() (lib/ui/chrome-height.ts)
 	return (
@@ -37,7 +57,7 @@ const Header = () => {
 					<div className='hidden lg:flex items-center gap-2'>
 						<SearchButton setIsSearchOpen={setIsSearchOpen} />
 						<div className='h-8 w-px bg-border/50' />
-						<ToolHistoryMenu />
+						<ToolHistoryMenu idle={idle} />
 						<ThemeToggle />
 					</div>
 					{/* Один flex-контейнер на оба блока: у родителя justify-between, и
@@ -54,15 +74,20 @@ const Header = () => {
 						    телефоне не нажать. Иконкой, потому что рядом ещё три кнопки
 						    и бургер. */}
 						<SearchButton setIsSearchOpen={setIsSearchOpen} compact />
-						<ToolHistoryMenu />
+						<ToolHistoryMenu idle={idle} />
 						<ThemeToggle />
-						<Burger />
+						<Burger idle={idle} />
 					</div>
 				</div>
 			</div>
 
 			{/* Global Widget Search */}
-			<GlobalWidgetSearch open={isSearchOpen} onOpenChange={setIsSearchOpen} />
+			{GlobalWidgetSearch && (
+				<GlobalWidgetSearch
+					open={isSearchOpen}
+					onOpenChange={setIsSearchOpen}
+				/>
+			)}
 		</header>
 	)
 }

@@ -28,12 +28,16 @@ export function CategoryHero({ category }: Props) {
 	return (
 		<section className='relative isolate hidden overflow-hidden rounded-3xl border bg-background px-6 py-10 dark:bg-[#050816] sm:block sm:px-10 sm:py-14'>
 			<div aria-hidden className='pointer-events-none absolute inset-0'>
+				{/* lazy у картинок первого экрана — намеренно: скрытую ленивую браузер
+				    не качает вовсе. С priority телефон предзагружал все три (карточка
+				    там скрыта), а десктоп — фон обеих тем. */}
 				<Image
 					src='/images/tools-hero-bg-light.avif'
 					alt=''
 					aria-hidden
 					fill
-					priority
+					loading='lazy'
+					fetchPriority='high'
 					sizes='100vw'
 					className='select-none object-cover object-center dark:hidden'
 				/>
@@ -42,7 +46,8 @@ export function CategoryHero({ category }: Props) {
 					alt=''
 					aria-hidden
 					fill
-					priority
+					loading='lazy'
+					fetchPriority='high'
 					sizes='100vw'
 					className='hidden select-none object-cover object-center dark:block'
 				/>
@@ -88,7 +93,7 @@ export function CategoryHero({ category }: Props) {
 									alt=''
 									aria-hidden
 									fill
-									priority
+									loading='lazy'
 									sizes='256px'
 									quality={90}
 									className='object-contain drop-shadow-2xl'
