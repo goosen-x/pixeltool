@@ -275,7 +275,7 @@ export const cssWidgets: Widget[] = [
 			'nested-border-radius'
 		],
 		difficulty: 'intermediate',
-		updatedAt: '2026-12-04',
+		updatedAt: '2026-12-25',
 		tags: ['css', 'gradient', 'linear', 'radial', 'conic', 'generator'],
 		useCase:
 			'Создание линейных, радиальных и конических CSS градиентов с визуальным редактором',
