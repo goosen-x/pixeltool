@@ -117,7 +117,7 @@ function PeriodCounter() {
 	let message = ''
 	if (!start || !end) message = 'Укажите обе даты'
 	else if (!inRange(start) || !inRange(end))
-		message = `Календарь есть на ${FIRST_YEAR} и ${LAST_YEAR} год`
+		message = `Календарь есть на ${FIRST_YEAR} и ${LAST_YEAR} годы`
 	else if (end < start) message = 'Конец раньше начала'
 
 	const summary = !message && start && end ? summarize(start, end) : null

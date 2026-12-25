@@ -30,7 +30,7 @@ describe('производственный календарь', () => {
 		expect(screen.getByRole('status')).toHaveTextContent('Конец раньше начала')
 		fireEvent.change(end, { target: { value: '2028-01-10' } })
 		expect(screen.getByRole('status')).toHaveTextContent(
-			'Календарь есть на 2026 и 2027 год'
+			'Календарь есть на 2026 и 2027 годы'
 		)
 		fireEvent.change(end, { target: { value: '' } })
 		expect(screen.getByRole('status')).toHaveTextContent('Укажите обе даты')
