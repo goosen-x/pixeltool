@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Code2, Github, Mail, Sparkles } from 'lucide-react'
 import { Logo } from '@/components/global/Logo'
 import { GooseLabsCredit } from '@/components/layout/GooseLabsCredit'
+import { TelegramChannelCard } from '@/components/telegram/TelegramChannelCard'
 import { widgetCategories } from '@/lib/constants/widgets'
 
 export const Footer = () => {
@@ -90,6 +91,7 @@ export const Footer = () => {
 								</Link>
 							))}
 						</div>
+						<TelegramChannelCard placement='footer' className='mt-6 max-w-sm' />
 					</div>
 
 					{/* Links Sections */}

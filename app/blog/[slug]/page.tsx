@@ -6,6 +6,7 @@ import Alert from '@/components/blog/alert'
 import { PostBodyWithHighlight } from '@/components/blog/post-body-with-highlight'
 import { PostHeader } from '@/components/blog/post-header'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
+import { TelegramChannelCard } from '@/components/telegram/TelegramChannelCard'
 import { ProjectsRightSidebar } from '@/components/sidebars'
 import { RelatedPosts } from '@/components/blog/related-posts'
 
@@ -92,6 +93,7 @@ export default async function Post(props: Params) {
 							content={post.content}
 						/>
 						<PostBodyWithHighlight content={content} />
+						<TelegramChannelCard placement='article' className='mt-12' />
 						<RelatedPosts post={post} />
 					</article>
 
