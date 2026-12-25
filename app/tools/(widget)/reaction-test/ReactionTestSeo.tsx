@@ -10,32 +10,43 @@ export function ReactionTestSeo() {
 				<p className='mt-3 text-muted-foreground'>
 					После первого нажатия на серую зону она краснеет и ждёт случайную
 					паузу от 1,2 до 4 секунд, чтобы момент нельзя было предугадать по
-					ритму. Секундомер стартует, когда зелёный цвет уже отрисован, и
+					ритму. Секундомер стартует при смене цвета поля на зелёный и
 					останавливается в момент нажатия кнопки мыши или касания экрана, а не
-					при отпускании. Так в результат не попадает время, пока палец лежит
-					на кнопке.
+					при отпускании. Так в результат не попадает время, пока палец лежит на
+					кнопке.
 				</p>
 			</section>
 
 			<section>
 				<h2 className='text-2xl font-bold tracking-tight'>
-					Что считается нормальным результатом
+					Как сравнивать результаты
 				</h2>
 				<p className='mt-3 text-muted-foreground'>
-					В лабораторных замерах простая реакция на свет у взрослого занимает
-					200–250 мс. В браузере к ней добавляется задержка мыши, экрана и
-					сенсора телефона, поэтому онлайн чаще выходит 250–300 мс: на
-					англоязычном Human Benchmark медиана всех попыток около 270 мс.
-					Нажатие до зелёного и всё, что быстрее 100 мс, тест не засчитывает:
-					так быстро на сигнал никто не успевает, это угадывание. Итоговая цифра считается как среднее из пяти раундов,
-					поэтому одно случайно быстрое или медленное нажатие картину не
-					портит. Ещё один навык, который легко измерить и сравнить с
-					нормой, это скорость печати, для неё есть{' '}
+					Сравнивайте свои попытки на одном устройстве и с одним способом
+					нажатия. На результат влияют задержка экрана, мыши или сенсора,
+					усталость и внимание. По одному числу нельзя определить уровень игрока
+					или состояние здоровья. Для сравнения можно пройти{' '}
+					<a
+						href='https://humanbenchmark.com/tests/reactiontime'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						такой же тест на Human Benchmark
+					</a>
+					. Даже на одном устройстве результаты двух сайтов могут различаться.
+					Нажатие до сигнала и результат меньше 100 мс не засчитываются. Это
+					порог нашего теста для отсечения вероятного угадывания.
+				</p>
+				<p className='mt-3 text-muted-foreground'>
+					Среднее считается как сумма времени пяти раундов, делённая на пять.
+					Например, 200, 220, 240, 260 и 280 мс дают 240 мс, лучшая попытка
+					составляет 200 мс. Если последний результат будет 1000 мс, среднее
+					вырастет до 384 мс. Отвлечение заметно влияет на итог, поэтому такую
+					серию лучше пройти заново. Ещё можно проверить{' '}
 					<Link
 						href='/tools/typing-speed-test'
 						className='cursor-pointer font-medium text-primary hover:underline'
 					>
-						тест скорости печати
+						тесте скорости печати
 					</Link>
 					.
 				</p>
@@ -43,43 +54,29 @@ export function ReactionTestSeo() {
 					<table className='w-full border-collapse text-sm'>
 						<thead>
 							<tr className='border-b text-left'>
-								<th className='py-2 pr-4 font-semibold'>Категория</th>
-								<th className='py-2 font-semibold'>
-									Время реакции (ориентировочно)
-								</th>
+								<th className='py-2 pr-4 font-semibold'>Пример серии, мс</th>
+								<th className='py-2 font-semibold'>Среднее / лучшее, мс</th>
 							</tr>
 						</thead>
 						<tbody>
-							<tr className='border-b last:border-0'>
-								<td className='py-2 pr-4 align-top'>Обычный результат онлайн</td>
-								<td className='py-2 align-top text-muted-foreground'>
-									250–300 мс
-								</td>
-							</tr>
-							<tr className='border-b last:border-0'>
-								<td className='py-2 pr-4 align-top'>Быстрее большинства</td>
-								<td className='py-2 align-top text-muted-foreground'>
-									200–250 мс
-								</td>
-							</tr>
-							<tr className='border-b last:border-0'>
-								<td className='py-2 pr-4 align-top'>Геймер, киберспортсмен</td>
-								<td className='py-2 align-top text-muted-foreground'>
-									150–200 мс
-								</td>
-							</tr>
-							<tr className='border-b last:border-0'>
-								<td className='py-2 pr-4 align-top'>Меньше 100 мс</td>
-								<td className='py-2 align-top text-muted-foreground'>
-									угадывание, не засчитывается
-								</td>
-							</tr>
+							{[
+								['200, 220, 240, 260, 280', '240 / 200'],
+								['250, 250, 250, 250, 250', '250 / 250'],
+								['200, 220, 240, 260, 1000', '384 / 200'],
+								['100, 101, 102, 103, 104', '102 / 100']
+							].map(([attempts, result]) => (
+								<tr key={attempts} className='border-b last:border-0'>
+									<td className='py-2 pr-4 align-top'>{attempts}</td>
+									<td className='py-2 align-top text-muted-foreground'>
+										{result}
+									</td>
+								</tr>
+							))}
 						</tbody>
 					</table>
 					<p className='mt-2 text-xs text-muted-foreground'>
-						Диапазоны ориентировочные, а не медицинский норматив: реакция
-						зависит от возраста, усталости, освещения и того, каким устройством
-						пользуетесь для клика.
+						Среднее округляется до целой миллисекунды. Этот тест подходит для
+						развлечения и сравнения своих попыток, а не для медицинской оценки.
 					</p>
 				</div>
 			</section>
