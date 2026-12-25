@@ -26,7 +26,33 @@ export interface Countdown {
 
 /** Полночь локального дня — общий знаменатель для всех расчётов. */
 export function startOfDay(date: Date): Date {
-	return new Date(date.getFullYear(), date.getMonth(), date.getDate())
+	const result = new Date(date)
+	result.setHours(0, 0, 0, 0)
+	return result
+}
+
+/** Строгий разбор значения поля даты без автозамены 31 февраля на март. */
+export function parseCountdownDate(value: string): Date | null {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+	const [year, month, day] = value.split('-').map(Number)
+	if (
+		year < 1 ||
+		year > 9999 ||
+		month < 1 ||
+		month > 12 ||
+		day < 1 ||
+		day > 31
+	) {
+		return null
+	}
+	const date = new Date(0)
+	date.setFullYear(year, month - 1, day)
+	date.setHours(0, 0, 0, 0)
+	return date.getFullYear() === year &&
+		date.getMonth() === month - 1 &&
+		date.getDate() === day
+		? date
+		: null
 }
 
 const DAY_MS = 86_400_000
@@ -34,9 +60,8 @@ const DAY_MS = 86_400_000
 /**
  * Число календарных дней между днями.
  *
- * Считается по разнице полуночей, а не делением миллисекунд: при переходе
- * на летнее время сутки бывают длиной 23 или 25 часов, и деление дало бы
- * дробь. Округление её скрывает, но на длинных промежутках ошибка копится.
+ * Разница локальных полуночей округляется до целых суток, чтобы переход
+ * на летнее или зимнее время не давал дробное число дней.
  */
 export function daysBetween(from: Date, to: Date): number {
 	const a = startOfDay(from)
@@ -56,16 +81,40 @@ export function daysBetween(from: Date, to: Date): number {
 const PRODUCTION_CALENDAR: Record<number, { off: string[]; work: string[] }> = {
 	2026: {
 		off: [
-			'01-01', '01-02', '01-05', '01-06', '01-07', '01-08', '01-09',
-			'02-23', '03-09', '05-01', '05-11', '06-12', '11-04', '12-31'
+			'01-01',
+			'01-02',
+			'01-05',
+			'01-06',
+			'01-07',
+			'01-08',
+			'01-09',
+			'02-23',
+			'03-09',
+			'05-01',
+			'05-11',
+			'06-12',
+			'11-04',
+			'12-31'
 		],
 		work: []
 	},
 	2027: {
 		off: [
-			'01-01', '01-04', '01-05', '01-06', '01-07', '01-08',
-			'02-22', '02-23', '03-08', '05-03', '05-10', '06-14',
-			'11-04', '11-05', '12-31'
+			'01-01',
+			'01-04',
+			'01-05',
+			'01-06',
+			'01-07',
+			'01-08',
+			'02-22',
+			'02-23',
+			'03-08',
+			'05-03',
+			'05-10',
+			'06-14',
+			'11-04',
+			'11-05',
+			'12-31'
 		],
 		work: ['02-20']
 	}
@@ -76,8 +125,20 @@ const PRODUCTION_CALENDAR: Record<number, { off: string[]; work: string[] }> = {
  * календаря вычитаются только они, без переносов.
  */
 const STATUTORY_HOLIDAYS = [
-	'01-01', '01-02', '01-03', '01-04', '01-05', '01-06', '01-07', '01-08',
-	'02-23', '03-08', '05-01', '05-09', '06-12', '11-04'
+	'01-01',
+	'01-02',
+	'01-03',
+	'01-04',
+	'01-05',
+	'01-06',
+	'01-07',
+	'01-08',
+	'02-23',
+	'03-08',
+	'05-01',
+	'05-09',
+	'06-12',
+	'11-04'
 ]
 
 function monthDay(date: Date): string {
