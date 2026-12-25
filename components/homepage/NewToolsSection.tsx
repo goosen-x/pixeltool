@@ -1,5 +1,3 @@
-'use client'
-
 import { publicWidgets } from '@/lib/constants/widgets'
 import { ToolCard } from '@/components/tools/ToolCard'
 import { newestTools } from '@/lib/utils/new-tools'
@@ -11,6 +9,8 @@ const NEW_TOOLS = newestTools(publicWidgets, 8)
  * страницу до этого вели только каталог и карта сайта, и робот Google неделями
  * до неё не доходил. Все ссылки лежат в HTML сразу, поэтому здесь обычная
  * сетка, а на телефоне прокрутка вбок средствами CSS, без карусели на JS.
+ * Серверный компонент: иначе ради восьми карточек в браузер уезжал бы весь
+ * реестр инструментов.
  */
 export function NewToolsSection() {
 	if (NEW_TOOLS.length === 0) return null
