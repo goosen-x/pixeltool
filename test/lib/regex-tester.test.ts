@@ -44,7 +44,9 @@ describe('поиск совпадений', () => {
 	})
 
 	it('отдаёт имена групп по номеру', () => {
-		const r = runRegex('(?<y>\\d{4})-(\\d{2})-(?<d>\\d{2})', '2026-12-06', ['g'])
+		const r = runRegex('(?<y>\\d{4})-(\\d{2})-(?<d>\\d{2})', '2026-12-06', [
+			'g'
+		])
 		expect(r.matches[0].names).toEqual(['y', undefined, 'd'])
 		expect(r.matches[0].groups).toEqual(['2026', '12', '06'])
 	})
@@ -57,9 +59,9 @@ describe('поиск совпадений', () => {
 
 	it('не зацикливается на пустых совпадениях, в том числе на эмодзи с u', () => {
 		expect(runRegex('x*', 'ab', ['g']).matches).toHaveLength(3)
-		expect(runRegex('(?:)', '😀a', ['g', 'u']).matches.map(m => m.index)).toEqual([
-			0, 2, 3
-		])
+		expect(
+			runRegex('(?:)', '😀a', ['g', 'u']).matches.map(m => m.index)
+		).toEqual([0, 2, 3])
 	})
 
 	it('режет вывод по лимиту', () => {
@@ -86,7 +88,9 @@ describe('поиск совпадений', () => {
 
 describe('замена', () => {
 	it('JS-синтаксис $1', () => {
-		const r = runRegex('(\\w+)@(\\w+)', 'a@b', ['g'], { replacement: '$2 у $1' })
+		const r = runRegex('(\\w+)@(\\w+)', 'a@b', ['g'], {
+			replacement: '$2 у $1'
+		})
 		expect(r.replaced).toBe('b у a')
 	})
 
@@ -144,6 +148,13 @@ describe('подсказки', () => {
 })
 
 describe('вставка выражения со слэшами', () => {
+	it.each(['/a/y', '/a/d', '/a/x', '/a/v', '/a/gg'])(
+		'не теряет неподдерживаемые или повторные флаги в %s',
+		literal => {
+			expect(parseRegexLiteral(literal)).toBeNull()
+		}
+	)
+
 	it('разбирает /шаблон/флаги', () => {
 		expect(parseRegexLiteral('/\\d+\\/x/gi')).toEqual({
 			pattern: '\\d+\\/x',
@@ -194,6 +205,17 @@ describe('код для вставки', () => {
 })
 
 describe('готовые шаблоны', () => {
+	it.each(['+7 (999 123-45-67', '+7 999) 123-45-67', '+7\\n9991234567'])(
+		'телефон отклоняет неверные скобки и переносы: %s',
+		text => {
+			const phone = REGEX_TEMPLATES.find(t => t.name === 'Телефон (RU)')!
+			expect(
+				runRegex(phone.pattern, text.replace('\\n', '\n'), templateFlags(phone))
+					.matches
+			).toHaveLength(0)
+		}
+	)
+
 	it.each(REGEX_TEMPLATES.map(t => [t.name, t] as const))(
 		'%s находит совпадение в своём примере',
 		(_, t) => {

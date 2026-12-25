@@ -62,6 +62,7 @@ const REPLACE_PLACEHOLDER: Record<RegexFlavor, string> = {
 
 type RunState =
 	| { kind: 'idle' }
+	| { kind: 'pending' }
 	| { kind: 'done'; result: RegexRunResult }
 	| { kind: 'timeout' }
 
@@ -76,6 +77,7 @@ function createWorker(): Worker | null {
 
 export default function RegexTesterPage() {
 	const [pattern, setPattern] = useState('')
+	const [pasteError, setPasteError] = useState<string | null>(null)
 	const [testText, setTestText] = useState('')
 	const [flavor, setFlavor] = useState<RegexFlavor>('javascript')
 	const [rawFlags, setRawFlags] = useState<RegexFlag[]>(['g'])
@@ -97,7 +99,10 @@ export default function RegexTesterPage() {
 
 	useEffect(() => {
 		const id = ++jobRef.current
-		if (!pattern || !testText) {
+		if (!pattern) {
+			workerRef.current?.terminate()
+			workerRef.current = null
+			busyRef.current = false
 			setRun({ kind: 'idle' })
 			return
 		}
@@ -119,6 +124,7 @@ export default function RegexTesterPage() {
 		}
 		workerRef.current = worker
 		busyRef.current = true
+		setRun({ kind: 'pending' })
 
 		const timer = window.setTimeout(() => {
 			if (jobRef.current !== id) return
@@ -202,13 +208,23 @@ export default function RegexTesterPage() {
 
 	const onPatternPaste = (e: ClipboardEvent<HTMLInputElement>) => {
 		const parsed = parseRegexLiteral(e.clipboardData.getData('text'))
-		if (!parsed) return
+		if (!parsed) {
+			if (/^\/[\s\S]+\/[a-z]*$/.test(e.clipboardData.getData('text').trim())) {
+				e.preventDefault()
+				setPasteError(
+					'Не удалось вставить выражение. Поддерживаются флаги g, i, m, s, u без повторений. Другие флаги тестер не применяет.'
+				)
+			}
+			return
+		}
+		setPasteError(null)
 		e.preventDefault()
 		setPattern(parsed.pattern)
 		setRawFlags(parsed.flags)
 	}
 
 	const reset = () => {
+		setPasteError(null)
 		setPattern('')
 		setTestText('')
 		setReplacePattern('')
@@ -223,6 +239,7 @@ export default function RegexTesterPage() {
 				{/* Верхняя полоса: язык, под который генерируется код, и флаги. */}
 				<div className={toolBar}>
 					<div className='flex flex-wrap items-center gap-1.5'>
+						<span className='text-sm text-muted-foreground'>Код для</span>
 						{FLAVORS.map(({ id, label }) => (
 							<button
 								key={id}
@@ -299,10 +316,7 @@ export default function RegexTesterPage() {
 				{/* Само выражение — главное поле инструмента, поэтому оно крупное
 				    и в привычной записи со слэшами и флагами. */}
 				<div className='px-5 pt-5 pb-4 sm:px-6'>
-					<label
-						htmlFor='pattern'
-						className='text-xs text-muted-foreground'
-					>
+					<label htmlFor='pattern' className='text-xs text-muted-foreground'>
 						Регулярное выражение, без слэшей по краям
 					</label>
 					<div className='mt-1 flex items-center gap-2 font-mono'>
@@ -310,7 +324,10 @@ export default function RegexTesterPage() {
 						<input
 							id='pattern'
 							value={pattern}
-							onChange={e => setPattern(e.target.value)}
+							onChange={e => {
+								setPattern(e.target.value)
+								setPasteError(null)
+							}}
 							onPaste={onPatternPaste}
 							placeholder='\d{3}-\d{2}-\d{2}'
 							spellCheck={false}
@@ -322,15 +339,18 @@ export default function RegexTesterPage() {
 								error && 'text-destructive'
 							)}
 						/>
-						<span className='text-xl text-muted-foreground'>
-							/{flagSuffix}
-						</span>
+						<span className='text-xl text-muted-foreground'>/{flagSuffix}</span>
 						{error ? (
 							<AlertCircle className='h-5 w-5 shrink-0 text-destructive' />
 						) : matches.length > 0 ? (
 							<CheckCircle className='h-5 w-5 shrink-0 text-green-600 dark:text-green-400' />
 						) : null}
 					</div>
+					{pasteError && (
+						<p role='alert' className='mt-2 text-sm text-destructive'>
+							{pasteError}
+						</p>
+					)}
 					{error ? (
 						<p className='mt-2 text-sm text-destructive'>{error}</p>
 					) : activeHints.length > 0 ? (
@@ -341,37 +361,53 @@ export default function RegexTesterPage() {
 					{flavor !== 'javascript' && (
 						<p className='mt-1 text-xs text-muted-foreground'>
 							{flavor === 'php'
-								? 'Проверка идёт движком JavaScript, основной синтаксис PCRE тот же. Готовый код с preg_match копирует кнопка </>.'
-								: 'Проверка идёт движком JavaScript. Запись (?P<name>…) и \\1 в замене тоже понимается. Готовый код с модулем re копирует кнопка </>.'}
+								? 'Поиск выполняет JavaScript. Результат PCRE в PHP может отличаться, в том числе для Unicode. Кнопка </> копирует код для PHP.'
+								: 'Поиск выполняет JavaScript. В Python иначе работают \\w, \\d и границы слов Unicode. Запись (?P<name>…) и \\1 в замене поддерживается. Кнопка </> копирует код для Python.'}
 						</p>
 					)}
 				</div>
 
 				<div className='grid border-t lg:grid-cols-2'>
-					<Textarea
-						id='test-text'
-						value={testText}
-						onChange={e => setTestText(e.target.value)}
-						placeholder='Текст, на котором проверяем'
-						spellCheck={false}
-						aria-label='Тестовый текст'
-						className='min-h-[10rem] resize-y rounded-none border-0 px-5 py-5 font-mono text-base focus-visible:ring-0 sm:px-6 md:text-sm lg:min-h-[16rem] lg:border-r'
-					/>
-
+					<div className='min-w-0 lg:border-r'>
+						<label
+							htmlFor='test-text'
+							className='block px-5 pt-4 text-sm text-muted-foreground sm:px-6'
+						>
+							Текст для проверки
+						</label>
+						<Textarea
+							id='test-text'
+							value={testText}
+							onChange={e => setTestText(e.target.value)}
+							placeholder='Текст, на котором проверяем'
+							spellCheck={false}
+							aria-label='Тестовый текст'
+							className='min-h-[10rem] resize-y rounded-none border-0 px-5 py-5 font-mono text-base focus-visible:ring-0 sm:px-6 md:text-sm lg:min-h-[16rem]'
+						/>
+					</div>
 					<div
-						className='min-h-[6rem] border-t px-5 py-5 sm:px-6 lg:min-h-[16rem] lg:border-t-0'
+						className='min-w-0 min-h-[6rem] border-t px-5 py-5 sm:px-6 lg:min-h-[16rem] lg:border-t-0'
 						aria-live='polite'
 					>
-						{!testText ? (
-							<p className='flex h-full items-center justify-center text-center text-sm text-muted-foreground'>
-								{pattern
-									? 'Вставьте текст слева, совпадения подсветятся здесь'
-									: 'Введите выражение и текст или выберите шаблон ниже'}
+						<p className='mb-3 text-sm text-muted-foreground'>
+							Результат поиска
+						</p>
+						{!pattern ? (
+							<p className='flex items-center justify-center text-center text-sm text-muted-foreground'>
+								Введите выражение или выберите шаблон ниже. Пустой текст тоже
+								можно проверить.
 							</p>
+						) : error ? (
+							<p className='text-sm text-destructive'>
+								Исправьте ошибку в выражении, чтобы увидеть совпадения.
+							</p>
+						) : run.kind === 'pending' ? (
+							<p className='text-sm text-muted-foreground'>Ищем совпадения…</p>
 						) : run.kind === 'timeout' ? (
 							<p className='text-sm text-destructive'>
-								Поиск не уложился в {(TIMEOUT_MS / 1000).toLocaleString('ru-RU')} с и остановлен. Так
-								бывает с вложенными квантификаторами вроде (a+)+ или (.*)*:
+								Поиск не уложился в{' '}
+								{(TIMEOUT_MS / 1000).toLocaleString('ru-RU')} с и остановлен.
+								Так бывает с вложенными квантификаторами вроде (a+)+ или (.*)*:
 								движок перебирает миллионы вариантов. Уберите вложенное
 								повторение или сделайте его точнее.
 							</p>
@@ -380,10 +416,16 @@ export default function RegexTesterPage() {
 								<p className='text-sm text-muted-foreground'>
 									совпадений{' '}
 									<span className='font-mono text-foreground'>
-										{result?.truncated ? `больше ${matches.length}` : matches.length}
+										{result?.truncated
+											? `больше ${matches.length}`
+											: matches.length}
 									</span>
 									{!flags.includes('g') && matches.length > 0 && (
-										<span> (только первое, для всех включите «{flagOptions[0].label}»)</span>
+										<span>
+											{' '}
+											(только первое, для всех включите «{flagOptions[0].label}
+											»)
+										</span>
 									)}
 								</p>
 								<div className='mt-3 font-mono text-sm break-all whitespace-pre-wrap'>
@@ -421,10 +463,7 @@ export default function RegexTesterPage() {
 				{hints.length > 0 && (
 					<div className='space-y-1 border-t px-5 py-3 sm:px-6'>
 						{hints.map(h => (
-							<p
-								key={h}
-								className='flex gap-2 text-sm text-muted-foreground'
-							>
+							<p key={h} className='flex gap-2 text-sm text-muted-foreground'>
 								<Info className='mt-0.5 h-4 w-4 shrink-0 text-primary' />
 								{h}
 							</p>
@@ -491,7 +530,11 @@ export default function RegexTesterPage() {
 												<span key={gi}>
 													{match.names[gi] ?? `$${gi + 1}`}:{' '}
 													<span className='text-foreground'>
-														{g === undefined ? '(нет)' : g === '' ? '(пусто)' : g}
+														{g === undefined
+															? '(нет)'
+															: g === ''
+																? '(пусто)'
+																: g}
 													</span>
 												</span>
 											))}
@@ -521,6 +564,7 @@ export default function RegexTesterPage() {
 							key={item.name}
 							type='button'
 							onClick={() => {
+								setPasteError(null)
 								setPattern(item.pattern)
 								setTestText(item.example)
 								setRawFlags(templateFlags(item))
