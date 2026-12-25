@@ -30,6 +30,24 @@ describe('арифметика дробей', () => {
 		expect(calculate(f(1, 2), f(0, 5), 'divide')).toBeNull()
 	})
 
+	it.each([
+		['multiply', f(99999999, 100000000), f(99999999, 100000000)],
+		['divide', f(99999999, 100000000), f(100000000, 99999999)],
+		['add', f(1, 99999999), f(1, 100000000)],
+		['subtract', f(1, 99999999), f(1, 100000000)],
+		['add', f(Number.MAX_SAFE_INTEGER, 1), f(2, 1)]
+	] as const)('не выдаёт округлённую арифметику за точную: %s', (op, a, b) => {
+		expect(calculate(a, b, op)).toBeNull()
+	})
+
+	it('принимает безопасную границу и отвергает неверные дроби', () => {
+		expect(calculate(f(Number.MAX_SAFE_INTEGER, 1), f(0, 1), 'add')).toEqual(
+			f(Number.MAX_SAFE_INTEGER, 1)
+		)
+		expect(calculate(f(1, 0), f(1, 2), 'add')).toBeNull()
+		expect(calculate(f(1.5, 2), f(1, 2), 'add')).toBeNull()
+	})
+
 	it('ноль без знака минус', () => {
 		expect(formatMixed(calculate(f(-1, 2), f(-1, 2), 'subtract')!)).toBe('0')
 	})
@@ -54,23 +72,48 @@ describe('разбор ввода', () => {
 		parseFractionFields({ whole, num, den }, FIRST_FRACTION)
 
 	it('обычная дробь', () => {
-		expect(parse('', '3', '4')).toEqual({ ok: true, value: f(3, 4), mixed: false })
+		expect(parse('', '3', '4')).toEqual({
+			ok: true,
+			value: f(3, 4),
+			mixed: false
+		})
 	})
 
 	it('смешанное число переводится в неправильную дробь', () => {
-		expect(parse('2', '1', '3')).toEqual({ ok: true, value: f(7, 3), mixed: true })
-		expect(parse('-2', '1', '3')).toEqual({ ok: true, value: f(-7, 3), mixed: true })
+		expect(parse('2', '1', '3')).toEqual({
+			ok: true,
+			value: f(7, 3),
+			mixed: true
+		})
+		expect(parse('-2', '1', '3')).toEqual({
+			ok: true,
+			value: f(-7, 3),
+			mixed: true
+		})
 		expect(parse('−0', '1', '3')).toMatchObject({ value: f(-1, 3) })
 	})
 
 	it('только целая часть это целое число', () => {
-		expect(parse('5', '', '')).toEqual({ ok: true, value: f(5, 1), mixed: false })
+		expect(parse('5', '', '')).toEqual({
+			ok: true,
+			value: f(5, 1),
+			mixed: false
+		})
+	})
+
+	it('не округляет смешанное число при переводе в неправильную дробь', () => {
+		expect(parse('9007199254740991', '1', '2')).toMatchObject({
+			ok: false,
+			empty: false,
+			error: 'В первой дроби слишком большие числа для точного счёта'
+		})
 	})
 
 	it('десятичные и мусор не обрезаются молча', () => {
 		expect(parse('', '1,5', '2')).toMatchObject({
 			ok: false,
-			error: 'В первой дроби только целые числа. Десятичную 0,5 запишите как 1/2'
+			error:
+				'В первой дроби только целые числа. Десятичную 0,5 запишите как 1/2'
 		})
 		expect(parse('', '3abc', '4')).toMatchObject({ ok: false })
 		expect(parse('', '1.5', '2').ok).toBe(false)
