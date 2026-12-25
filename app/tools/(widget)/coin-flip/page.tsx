@@ -14,6 +14,7 @@ import {
 import Image from 'next/image'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
+import { removeStorage } from '@/lib/utils/safe-storage'
 import { CoinFlipSeo } from './CoinFlipSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
@@ -210,8 +211,8 @@ export default function CoinFlipPage() {
 			setFlipHistory(parsed)
 			setTotals(loadedTotals)
 		} catch {
-			localStorage.removeItem(HISTORY_KEY)
-			localStorage.removeItem(TOTALS_KEY)
+			removeStorage('local', HISTORY_KEY)
+			removeStorage('local', TOTALS_KEY)
 		}
 	}, [selectedCoin.name])
 
@@ -389,12 +390,8 @@ export default function CoinFlipPage() {
 		setFlipHistory([])
 		setTotals({ heads: 0, tails: 0 })
 		setBatch(null)
-		try {
-			localStorage.removeItem(HISTORY_KEY)
-			localStorage.removeItem(TOTALS_KEY)
-		} catch {
-			// хранилище недоступно, чистить нечего
-		}
+		removeStorage('local', HISTORY_KEY)
+		removeStorage('local', TOTALS_KEY)
 	}, [])
 
 	const changeLabels = useCallback((mode: LabelMode) => {
