@@ -221,6 +221,21 @@ function decodeLine(line: string, reverse: Record<string, string>): string {
 		.trim()
 }
 
+/** Неизвестные группы отдельно от настоящего вопросительного знака «..--..». */
+export function findUnknownMorseCodes(
+	morse: string,
+	lang: MorseLang
+): string[] {
+	const reverse = REVERSE_TABLES[lang]
+	return [
+		...new Set(
+			normalizeMorse(morse)
+				.split(/[\s/]+/)
+				.filter(code => code && !reverse[code])
+		)
+	]
+}
+
 export function morseToText(morse: string, lang: MorseLang): string {
 	const reverse = REVERSE_TABLES[lang]
 
