@@ -1625,7 +1625,7 @@ export const toolWidgets: Widget[] = [
 		difficulty: 'beginner',
 		tags: ['proportion', 'calculator', 'ratio', 'пропорция', 'math'],
 		metaTitle: 'Калькулятор пропорции онлайн: правило креста',
-		updatedAt: '2026-12-05',
+		updatedAt: '2026-12-25',
 		metaDescription:
 			'Калькулятор пропорции онлайн: решите a/b = c/d по правилу креста. Оставьте одно число пустым, и калькулятор найдёт его по трём остальным.'
 	},
