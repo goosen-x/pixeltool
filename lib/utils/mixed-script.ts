@@ -87,6 +87,8 @@ export const LATIN_TO_CYRILLIC: Record<string, string> = {
 }
 
 export type Script = 'cyrillic' | 'latin'
+/** В явном режиме ищем все буквы выбранного алфавита, без догадок по контексту. */
+export type CheckMode = 'auto' | Script
 
 const CYRILLIC = /\p{Script=Cyrillic}/u
 const LATIN = /\p{Script=Latin}/u
@@ -236,7 +238,10 @@ function isTwinWordOutOfPlace(
 	return (prev === null || prev === other) && (next === null || next === other)
 }
 
-export function analyzeText(text: string): AnalysisResult {
+export function analyzeText(
+	text: string,
+	mode: CheckMode = 'auto'
+): AnalysisResult {
 	const words: MixedWord[] = []
 	const issues: ScriptIssue[] = []
 	let cyrillicCount = 0
@@ -285,8 +290,10 @@ export function analyzeText(text: string): AnalysisResult {
 		whole: boolean
 	) => {
 		const wordIssues: ScriptIssue[] = []
-		for (let offset = 0; offset < raw.word.length; offset++) {
-			const char = raw.word[offset]
+		let offset = 0
+		for (const char of raw.word) {
+			const index = raw.start + offset
+			offset += char.length
 			const script = scriptOf(char)
 			if (!script || script === dominant) continue
 
@@ -297,7 +304,7 @@ export function analyzeText(text: string): AnalysisResult {
 					: (CYRILLIC_TO_LATIN[char] ?? null)
 
 			wordIssues.push({
-				index: raw.start + offset,
+				index,
 				char,
 				from: script,
 				suggestion
@@ -317,6 +324,10 @@ export function analyzeText(text: string): AnalysisResult {
 	}
 
 	raws.forEach((raw, i) => {
+		if (mode !== 'auto') {
+			collect(raw, mode === 'latin' ? 'cyrillic' : 'latin', false, false)
+			return
+		}
 		if (raw.hasCyrillic && raw.hasLatin) {
 			const { script, ambiguous } = detectScript(raw.word)
 			collect(raw, script, ambiguous, false)
