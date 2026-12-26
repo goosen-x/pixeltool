@@ -1,21 +1,29 @@
-name: Deploy to Production
+name: Deploy
 
 # PR: проверки и пробная сборка образа, без публикации и выкладки.
-# Push в main: то же самое, затем образ уходит в ghcr.io и на сервер.
+# Push в dev: то же самое, затем выкладка на preview.pixeltool.pro.
+# Push в main: то же самое, затем выкладка на pixeltool.pro, и dev догоняет main.
+# Что можно выложить, решает сервер. Превью, откат и настройка: deploy/README.md
 on:
   push:
-    branches: [main]  # dev не деплоит: прод тянет образ latest, он собирается только из main
+    branches: [main, dev]
   pull_request:
   workflow_dispatch:
 
-# Выкладки идут по очереди и не прерываются, проверки старых коммитов PR отменяются
+permissions:
+  contents: read
+
+# Выкладки одной ветки идут по очереди и не прерываются. В очереди остаётся только последний коммит:
+# ночью роботы Goose Radar пушат в main каждые несколько минут. Проверки старых коммитов PR отменяются
 concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  IMAGE: ghcr.io/goosen-x/pixeltool
+  DEPLOY_ENV: ${{ (github.ref == 'refs/heads/dev' || github.base_ref == 'dev') && 'preview' || 'production' }}
+  SITE_URL: ${{ (github.ref == 'refs/heads/dev' || github.base_ref == 'dev') && 'https://preview.pixeltool.pro' || 'https://pixeltool.pro' }}
+  TAG: ${{ github.ref == 'refs/heads/dev' && format('preview-{0}', github.sha) || github.sha }}
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
@@ -24,10 +32,8 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
-    # Выкладку останавливают только ошибки типов, как и раньше. Линтер и тесты
-    # отмечаются красным, но статьи и правки роботов из-за них не застревают
+    # Выкладку останавливают только ошибки типов. Линтер и тесты отмечаются
+    # красным, но статьи и правки роботов из-за них не застревают
     continue-on-error: ${{ matrix.name != 'Типы' && github.event_name != 'pull_request' }}
     strategy:
       fail-fast: false
@@ -40,21 +46,16 @@ jobs:
             run: pnpm lint --quiet
           - name: Тесты
             run: pnpm exec vitest run
-
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7
-
-    - uses: pnpm/action-setup@v6
-
-    - uses: actions/setup-node@v7
-      with:
-        node-version: 24
-        cache: pnpm
-
-    - run: pnpm install --frozen-lockfile
-
-    - run: ${{ matrix.run }}
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          # Как у роботов на Mac mini. На Node 20 тест text-diff падает: Intl.Segmenter съедает всю память
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.run }}
 
   build:
     name: Сборка образа
@@ -63,205 +64,131 @@ jobs:
     permissions:
       contents: read
       packages: write
-
+      actions: read
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
 
-    - uses: pnpm/action-setup@v6
+      # Сайт собирается здесь, а не внутри Docker: там пакеты ставились с нуля и
+      # копировались между слоями на каждом деплое
+      - name: Сборка сайта
+        run: pnpm build
+        env:
+          # Типы проверяет задание check, второй раз не нужно
+          SKIP_TYPE_CHECK: 1
+          # Заглушки на время сборки, настоящие значения контейнер получает на сервере
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder_key
+          DATABASE_URL: postgresql://user:pass@localhost/db
+          # От этих значений зависят адреса в canonical и sitemap, Метрика и реклама (lib/config/env.ts).
+          # Они вшиваются в код при сборке, переменные на сервере их не меняют
+          NEXT_PUBLIC_DEPLOY_ENV: ${{ env.DEPLOY_ENV }}
+          NEXT_PUBLIC_SITE_URL: ${{ env.SITE_URL }}
 
-    - uses: actions/setup-node@v7
-      with:
-        node-version: 24
-        cache: pnpm
+      # Вход нужен и в PR: сборка читает слои прошлого образа
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-    - run: pnpm install --frozen-lockfile
+      # Неизменившиеся слои (картинки из public) берутся из прошлого образа сайта: их не отправляют и не скачивают
+      # заново. Образ ищем по отпечатку в последней сборке main, которую запустил владелец. По метке нельзя:
+      # её может переписать любая ветка, и чужой слой попал бы на сайт
+      - name: Прошлый образ сайта
+        id: last
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: repos/${{ github.repository }}/actions/workflows/deploy.yml/runs?branch=main&event=push&status=success&per_page=1
+        run: |
+          run=$(gh api "$RUNS&actor=$GITHUB_REPOSITORY_OWNER" --jq '.workflow_runs[0].id // empty') || true
+          name=$([ -z "$run" ] || gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" \
+            --jq '[.artifacts[].name | select(test("^image-[0-9a-f]{64}$"))][0] // empty') || true
+          [ -z "$name" ] || echo "image=type=registry,ref=$IMAGE@sha256:${name#image-}" | tee -a "$GITHUB_OUTPUT"
 
-    # Сайт собирается здесь, а не внутри Docker: там пакеты ставились с нуля и
-    # копировались между слоями на каждом деплое
-    - name: Сборка сайта
-      run: pnpm build
-      env:
-        # Типы проверяет задание check, второй раз не нужно
-        SKIP_TYPE_CHECK: 1
-        # Заглушки на время сборки, настоящие значения контейнер получает на сервере
-        NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder_key
-        DATABASE_URL: postgresql://user:pass@localhost/db
+      - name: Образ
+        id: image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE }}:${{ env.TAG }}
+          cache-from: ${{ steps.last.outputs.image }}
+          cache-to: type=inline
 
-    # Вход нужен и в PR: сборка читает слои прошлого образа
-    - name: Log in to the Container registry
-      uses: docker/login-action@v4
-      with:
-        registry: ${{ env.REGISTRY }}
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+      # Сломанный образ не должен дойти до сервера. Картинка — через оптимизатор:
+      # он держится на sharp, а у того свой бинарник под каждую систему
+      - name: Образ запускается и отвечает
+        run: |
+          docker run -d --name app -p 3000:3000 ${{ steps.image.outputs.imageid }}
+          for i in $(seq 40); do curl -sf -o /dev/null http://127.0.0.1:3000/ && break; sleep 0.5; done
+          for path in / /tools '/_next/image?url=%2Fimages%2Favatar.jpeg&w=128&q=75'; do
+            curl -sf -o /dev/null -w "$path %{http_code} %{time_total} с, %{size_download} байт\n" "http://127.0.0.1:3000$path" \
+              || { echo "$path не отвечает"; docker logs app; exit 1; }
+          done
 
-    - name: Extract metadata
-      id: meta
-      uses: docker/metadata-action@v6
-      with:
-        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-        # Тег pr-N живёт только на машине сборки: из PR образ никуда не уходит
-        tags: |
-          type=ref,event=branch
-          type=ref,event=pr
-          type=sha,prefix={{branch}}-,enable=${{ github.event_name != 'pull_request' }}
-          type=raw,value=latest,enable={{is_default_branch}}
-
-    - name: Build Docker image
-      id: image
-      uses: docker/build-push-action@v7
-      with:
-        context: .
-        load: true
-        tags: ${{ steps.meta.outputs.tags }}
-        labels: ${{ steps.meta.outputs.labels }}
-        # Неизменившиеся слои (картинки из public) берутся из прошлого образа:
-        # их не отправляют заново, и сервер их не скачивает
-        cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
-        cache-to: type=inline
-
-    # Сломанный образ не должен дойти до сервера. Картинка — через оптимизатор:
-    # он держится на sharp, а у того свой бинарник под каждую систему
-    - name: Образ запускается и отвечает
-      run: |
-        docker run -d --name app -p 3000:3000 -e HOSTNAME=0.0.0.0 ${{ steps.image.outputs.imageid }}
-        for i in $(seq 40); do curl -sf -o /dev/null http://127.0.0.1:3000/ && break; sleep 0.5; done
-        for path in / /tools '/_next/image?url=%2Fimages%2Favatar.jpeg&w=128&q=75'; do
-          curl -sf -o /dev/null -w "$path %{http_code} %{time_total} с, %{size_download} байт\n" "http://127.0.0.1:3000$path" \
-            || { echo "$path не отвечает"; docker logs app; exit 1; }
-        done
-
-    - name: Push Docker image
-      if: github.event_name != 'pull_request'
-      run: docker push --all-tags ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+      - name: Отправка образа
+        id: push
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
+        run: |
+          docker push "$IMAGE:$TAG"
+          digest=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE:$TAG" | sed -n "s|^$IMAGE@sha256:||p" | head -1)
+          [[ $digest =~ ^[0-9a-f]{64}$ ]] || { echo "Нет отпечатка образа"; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "$IMAGE@sha256:$digest" > image.txt
+      # Отпечаток в имени: сервер прочитает его у GitHub и возьмёт ровно этот образ, даже если метку перепишут
+      - uses: actions/upload-artifact@v7
+        if: steps.push.outputs.digest
+        with:
+          name: image-${{ steps.push.outputs.digest }}
+          path: image.txt
+          overwrite: true
 
   deploy:
+    name: Выкладка
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
     needs: [check, build]
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-
+    # Сервер может 10 минут ждать соседнюю выкладку и ещё 5 качать образ
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+      actions: read
+    # Окружения нужны для списка выкладок на GitHub: Production берёт только main, Preview только dev
+    environment:
+      name: ${{ github.ref == 'refs/heads/dev' && 'Preview' || 'Production' }}
+      url: ${{ github.ref == 'refs/heads/dev' && 'https://preview.pixeltool.pro' || 'https://pixeltool.pro' }}
     steps:
-    - name: Deploy to server
-      uses: appleboy/ssh-action@v1.2.5
-      env:
-        REGISTRY: ${{ env.REGISTRY }}
-        IMAGE_NAME: ${{ env.IMAGE_NAME }}
-        DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        NEXT_PUBLIC_YANDEX_METRIKA_ID: ${{ secrets.NEXT_PUBLIC_YANDEX_METRIKA_ID }}
-        SMTP_HOST: ${{ secrets.SMTP_HOST }}
-        SMTP_PORT: ${{ secrets.SMTP_PORT }}
-        SMTP_USER: ${{ secrets.SMTP_USER }}
-        SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-        SMTP_FROM: ${{ secrets.SMTP_FROM }}
-        TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-        TELEGRAM_CHAT_ID: '204887498' # отчёты обратной связи — в личку владельцу, не в группу (04.12.2026); номер чата не секрет
-        TELEGRAM_PROXY_URL: ${{ secrets.TELEGRAM_PROXY_URL }}
-        TELEGRAM_LEADS_BOT_TOKEN: ${{ secrets.TELEGRAM_LEADS_BOT_TOKEN }}
-        TELEGRAM_LEADS_CHAT_ID: ${{ secrets.TELEGRAM_LEADS_CHAT_ID }}
-        KINOPOISK_API_KEY: ${{ secrets.KINOPOISK_API_KEY }}
-      with:
-        host: ${{ secrets.SERVER_HOST }}
-        username: ${{ secrets.SERVER_USER }}
-        key: ${{ secrets.SERVER_SSH_KEY }}
-        port: 22
-        envs: REGISTRY,IMAGE_NAME,DATABASE_URL,NEXT_PUBLIC_YANDEX_METRIKA_ID,SMTP_HOST,SMTP_PORT,SMTP_USER,SMTP_PASSWORD,SMTP_FROM,TELEGRAM_BOT_TOKEN,TELEGRAM_CHAT_ID,TELEGRAM_PROXY_URL,TELEGRAM_LEADS_BOT_TOKEN,TELEGRAM_LEADS_CHAT_ID,KINOPOISK_API_KEY
-        script: |
-          mkdir -p ~/pixeltool
-          cd ~/pixeltool
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Переключение на сервере
+        run: bash scripts/ci-deploy.sh
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          RUN_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Проверка сайта снаружи
+        run: node scripts/check-environment.mjs "$SITE_URL" "$DEPLOY_ENV" "$GITHUB_SHA"
 
-          # .env.production перезаписывается на КАЖДОМ деплое — раньше файл
-          # создавался только "если не существует", поэтому один раз записанные
-          # (сломанные) значения оставались навсегда даже после исправления
-          # секретов. Heredoc-делимитер БЕЗ кавычек (не 'ENVEOF') — только так
-          # bash подставляет ${DATABASE_URL} и остальные переменные вместо того,
-          # чтобы записать их в файл буквально как текст "${DATABASE_URL}".
-          cat > .env.production << ENVEOF
-          # Production environment variables
-          DATABASE_URL=${DATABASE_URL}
-          NEXT_PUBLIC_YANDEX_METRIKA_ID=${NEXT_PUBLIC_YANDEX_METRIKA_ID}
-          SMTP_HOST=${SMTP_HOST}
-          SMTP_PORT=${SMTP_PORT}
-          SMTP_USER=${SMTP_USER}
-          SMTP_PASSWORD=${SMTP_PASSWORD}
-          SMTP_FROM=${SMTP_FROM}
-          TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
-          TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
-          TELEGRAM_PROXY_URL=${TELEGRAM_PROXY_URL}
-          TELEGRAM_LEADS_BOT_TOKEN=${TELEGRAM_LEADS_BOT_TOKEN}
-          TELEGRAM_LEADS_CHAT_ID=${TELEGRAM_LEADS_CHAT_ID}
-          KINOPOISK_API_KEY=${KINOPOISK_API_KEY}
-          NEXT_PUBLIC_SITE_URL=https://pixeltool.pro
-          NODE_ENV=production
-          PORT=3000
-          HOSTNAME=0.0.0.0
-          ENVEOF
-
-          # Сеть с БД (pixeltool-net) создана вручную на сервере — держим
-          # создание идемпотентным здесь на случай пересоздания сервера.
-          docker network create pixeltool-net 2>/dev/null || true
-
-          # Pull latest image
-          docker pull ${REGISTRY}/${IMAGE_NAME}:latest
-
-          # Хеш-файлы _next/static копим в постоянный кеш на хосте, а не
-          # оставляем только внутри контейнера, который на следующем шаге
-          # снесём — иначе записи Вебвизора Яндекс.Метрики, сделанные до
-          # этого деплоя, теряют CSS/JS сразу же (старый хеш физически
-          # исчезает вместе со старым контейнером, реальные посетители
-          # при этом ничего не замечают, они видели актуальный файл live).
-          # docker cp с /. на конце сливает, а не затирает — коллизий имён
-          # не бывает благодаря хешу в названии файла. nginx отдаёт эту
-          # директорию напрямую (см. /etc/nginx/sites-available/pixeltool.conf
-          # на сервере, location /_next/static/).
-          mkdir -p ~/pixeltool/static-cache/_next/static
-          STATIC_CID=$(docker create ${REGISTRY}/${IMAGE_NAME}:latest)
-          docker cp "$STATIC_CID:/app/.next/static/." ~/pixeltool/static-cache/_next/static/
-          docker rm "$STATIC_CID" > /dev/null
-          find ~/pixeltool/static-cache/_next/static -type f -mtime +90 -delete 2>/dev/null || true
-
-          # Stop existing container
-          docker stop pixeltool || true
-          docker rm pixeltool || true
-
-          # Start new container
-          docker run -d \
-            --name pixeltool \
-            --restart unless-stopped \
-            --network pixeltool-net \
-            --env-file ~/pixeltool/.env.production \
-            -p 3000:3000 \
-            ${REGISTRY}/${IMAGE_NAME}:latest
-          
-          # Check if container is running
-          if docker ps | grep -q pixeltool; then
-            echo "Deployment successful! Container is running."
-            docker logs pixeltool --tail 50
-          else
-            echo "Deployment failed! Container is not running."
-            docker logs pixeltool
-            exit 1
-          fi
-
-    # Отдельный шаг, не внутри SSH-скрипта: IndexNow нужен только исходящий
-    # доступ к pixeltool.pro и api.indexnow.org, серверу для этого заходить
-    # не обязательно. Покрывает Яндекс/Bing — у Google автоматизации для
-    # обычных страниц нет в принципе (см. scripts/indexnow.mjs).
-    - name: Checkout repository
-      uses: actions/checkout@v7
-
-    - name: Notify IndexNow (Яндекс/Bing)
-      # Ключи S3 нужны для общего снапшота переобхода: он хранит, какие URL с
-      # какими датами уже объявлены, и делает отправку дельтой вместо всего
-      # sitemap на каждый push. Без секретов шаг не падает, но шлёт страницы,
-      # изменённые за последнюю неделю, и состояние между запусками не живёт.
-      env:
-        # Регион и бакет не секреты — держим их здесь открытым текстом, чтобы
-        # в настройках репозитория заводить только то, что действительно
-        # секретно: две строки вместо четырёх.
-        S3_REGION: ru-1
-        S3_BUCKET: pixeltool
-        S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
-        S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
-      run: node scripts/indexnow.mjs
+  # Статьи и правки роботов попадают сразу в main. Без этого шага dev отставала бы каждую ночь
+  sync-dev:
+    name: dev догоняет main
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/dev" -f sha="$GITHUB_SHA" --silent 2>/dev/null ||
+            gh api "repos/$GITHUB_REPOSITORY/merges" -f base=dev -f head=main --silent ||
+            echo "::warning title=dev не догнала main::Слейте main в dev руками: git switch dev && git merge origin/main"
