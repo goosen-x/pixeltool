@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 vi.mock('dns/promises', () => {
-	const lookup = vi.fn(async () => [{ address: '109.196.103.242', family: 4 }])
+	const lookup = vi.fn(async () => [{ address: '93.184.216.34', family: 4 }])
 	return { lookup, default: { lookup } }
 })
 
@@ -48,24 +48,24 @@ describe('GET /api/opengraph-validator', () => {
 		vi.unstubAllGlobals()
 	})
 
-	// Отзыв 24.11.2026: https://og:inbox@yuriyp.ru. Логин отбрасываем, а сам сайт
-	// отдаёт сертификат от scan-build.ru: человек должен узнать именно это.
+	// Логин из адреса отбрасываем. Сам сайт отдаёт сертификат другого домена,
+	// и человек должен узнать именно это.
 	it('называет проблему с сертификатом, а не «не удалось соединиться»', async () => {
 		const fetchMock = vi.fn(async () => {
 			throw tlsFailure('ERR_TLS_CERT_ALTNAME_INVALID')
 		})
 		vi.stubGlobal('fetch', fetchMock)
 
-		const { status, body } = await check('https://og:inbox@yuriyp.ru')
+		const { status, body } = await check('https://og:inbox@example.ru')
 
-		expect(fetchMock.mock.calls[0][0]).toBe('https://yuriyp.ru/')
+		expect(fetchMock.mock.calls[0][0]).toBe('https://example.ru/')
 		expect(status).toBe(502)
 		expect(body.expected).toBe(true)
 		expect(body.error).toMatch(/выписан на другой домен/)
 	})
 
-	// Отзыв 04.12.2026, hvalynsk.com: заголовки пришли сразу, а тело страницы
-	// упёрлось в AbortSignal.timeout() из safeFetch. Раньше это был общий 500.
+	// Заголовки приходят сразу, а тело страницы упирается в AbortSignal.timeout()
+	// из safeFetch. Раньше это был общий 500.
 	it('медленную отдачу страницы объясняет как таймаут, а не как наш сбой', async () => {
 		vi.stubGlobal(
 			'fetch',
@@ -74,7 +74,7 @@ describe('GET /api/opengraph-validator', () => {
 					({
 						ok: true,
 						status: 200,
-						url: 'https://www.hvalynsk.com/kafe/',
+						url: 'https://www.example.ru/kafe/',
 						headers: new Headers(),
 						text: async () => {
 							// В Node undici бросает DOMException, она наследует
@@ -90,7 +90,7 @@ describe('GET /api/opengraph-validator', () => {
 			)
 		)
 
-		const { status, body } = await check('https://www.hvalynsk.com/kafe/')
+		const { status, body } = await check('https://www.example.ru/kafe/')
 
 		expect(status).toBe(408)
 		expect(body.expected).toBe(true)
@@ -130,7 +130,7 @@ describe('формат страницы и изображения', () => {
 				}))
 			)
 			const { status, body } = await check(
-				'https://li-pic.com/img/4e8e/a9770a70f8.jpg'
+				'https://example.ru/img/photo.jpg'
 			)
 			expect(status).toBe(422)
 			expect(body.expected).toBe(true)

@@ -114,9 +114,8 @@ function toSearchable(widget: Widget): Searchable {
 	return {
 		widget,
 		// Заголовок и описание берём из реестра: это единственный источник
-		// правды. Раньше глобальный поиск держал свой словарь по
-		// translationKey, и 103 инструмента из 119 показывались в нём сырым
-		// ключом вроде «tvSize», а по-русски не находились вовсе.
+		// правды. Второй словарь для поиска не нужен: он отстанет от реестра, и
+		// новые инструменты по-русски находиться не будут.
 		title: normalizeSearchText(widget.title ?? widget.translationKey),
 		description: normalizeSearchText(widget.description ?? ''),
 		useCase: normalizeSearchText(widget.useCase ?? ''),
@@ -226,9 +225,9 @@ export function searchWidgets(
 
 	scored.sort((a, b) => {
 		if (b.score !== a.score) return b.score - a.score
-		// При равном счёте вперёд идёт то, что чаще ищут: спрос из Вордстата.
-		const volume = (b.widget.searchVolume ?? 0) - (a.widget.searchVolume ?? 0)
-		if (volume !== 0) return volume
+		// При равном счёте вперёд идёт то, что чаще ищут.
+		const popularity = (b.widget.popularity ?? 0) - (a.widget.popularity ?? 0)
+		if (popularity !== 0) return popularity
 		return (a.widget.title ?? '').localeCompare(b.widget.title ?? '', 'ru')
 	})
 

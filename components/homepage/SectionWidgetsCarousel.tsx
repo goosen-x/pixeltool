@@ -10,16 +10,14 @@ import {
 } from '@/components/ui/carousel'
 import { AutoplayCarousel } from './AutoplayCarousel'
 
-// Порядок — по замеренному спросу Вордстата, а не по алфавиту или
-// порядку в коде. Раньше здесь стоял widgets.slice(0, 15), и поскольку widgets
-// собран как [...cssWidgets, ...htmlWidgets, ...], блок «Популярные инструменты»
-// показывал 12 CSS и 3 HTML — то есть ровно тот кластер, который даёт 0,3%
-// спроса, и ни одного из тех, что дают 72%.
+// Порядок по спросу, а не по алфавиту или порядку в коде. Взять просто начало
+// widgets нельзя: он собран как [...cssWidgets, ...htmlWidgets, ...], и в блоке
+// «Популярные инструменты» оказались бы одни CSS и HTML.
 const POPULAR_IDS = [
-	'random-number-generator', // случайное число — 507k/мес
-	'emoji-list', // эмодзи — 541k валовых
-	'password-generator', // генератор паролей — 103k
-	'qr-generator', // генератор qr — 41k
+	'random-number-generator',
+	'emoji-list',
+	'password-generator',
+	'qr-generator',
 	'coin-flip',
 	'dice-roller',
 	'team-randomizer',
@@ -29,8 +27,8 @@ const POPULAR_IDS = [
 	'text-case-converter',
 	'uuid-generator',
 	'base64-encoder',
-	'color-contrast', // контраст — 4244, топ CSS-раздела
-	'css-box-shadow' // тень — 2758
+	'color-contrast',
+	'css-box-shadow'
 ] as const
 
 // Серверный компонент: с 'use client' ради пятнадцати карточек в браузер уезжал

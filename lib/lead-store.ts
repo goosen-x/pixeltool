@@ -1,12 +1,7 @@
 /* eslint-disable no-console */
-// Общая база заявок всех сайтов GooseLabs. Одинаковый файл во всех проектах
-// (gooselabs.ru, pixeltool.pro, portfolio.gooselabs.ru): меняешь здесь,
-// переноси и туда.
-//
-// База одна: Postgres pixeltool на том же сервере, контейнеры сайтов
-// подключены к сети pixeltool-net. Строка подключения в DATABASE_URL.
+// Заявки и сообщения с сайта в Postgres. Строка подключения в DATABASE_URL.
 // Таблицы создаются сами при первой заявке. Заявки в site_leads: имя leads
-// в этой базе уже занято подписчиками лид-магнита pixeltool.
+// уже занято подписчиками лид-магнита.
 
 import { Pool } from 'pg'
 

@@ -51,8 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
 	// Static routes
 	// /settings сюда сознательно не входит — у неё noindex (app/settings/layout.tsx),
-	// присутствие в sitemap.xml противоречило бы этому и путало Google (Ahrefs issue
-	// "Noindex page in sitemap", 01.08.2026).
+	// присутствие в sitemap.xml противоречило бы этому и путало Google.
 	const staticRoutes = [
 		'',
 		'/contact',

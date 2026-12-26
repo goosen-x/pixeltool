@@ -73,8 +73,7 @@ pnpm check:all   # безопасность, импорты, бандл, ско�
 
 ## Контакты
 
-Дмитрий Борисенко —
-[dmitryborisenko.msk@gmail.com](mailto:dmitryborisenko.msk@gmail.com)
+Дмитрий Борисенко, [pixeltool@gooselabs.ru](mailto:pixeltool@gooselabs.ru)
 
 ## Лицензия
 

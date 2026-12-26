@@ -34,7 +34,6 @@
 		"node_modules",
 		"**/*.test.tsx",
 		"**/*.test.ts",
-		"test/**/*",
-		"backups/**/*"
+		"test/**/*"
 	]
 }

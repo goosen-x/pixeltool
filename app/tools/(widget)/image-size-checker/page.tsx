@@ -371,10 +371,8 @@ export default function ImageSizeCheckerPage() {
 		[handleFiles]
 	)
 
-	// Разворачивает панель сжатия прямо под карточкой/строкой — раньше здесь
-	// был переход на отдельный тул compress-image с передачей файла через
-	// IndexedDB (lib/tools/file-handoff.ts), но именно тот путь ломал
-	// картинку после передачи. Панель сжимает тот же File на месте.
+	// Разворачивает панель сжатия прямо под карточкой/строкой. Панель сжимает
+	// тот же File на месте, без перехода в отдельный тул compress-image.
 	const togglePanel = useCallback((index: number, kind: PanelKind) => {
 		setExpanded(current =>
 			current?.index === index && current.kind === kind ? null : { index, kind }

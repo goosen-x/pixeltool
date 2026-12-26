@@ -8,11 +8,11 @@
 // Источник правды тот же, что у check:internal-links — lib/seo/internal-links.ts,
 // плюс реестр виджетов и константы подстраниц. Ничего не парсится по HTML.
 //
-// Если рядом лежат выгрузки боевой БД (docs/stats/*.csv, снимаются вручную
-// по ssh — наружу база не опубликована), к узлам подмешиваются просмотры и
-// оценки. Файлов нет — граф собирается без них, это не ошибка.
+// Если рядом лежат выгрузки статистики в CSV (пути в начале main), к узлам
+// подмешиваются просмотры и оценки. Файлов нет — граф собирается без них, это
+// не ошибка.
 //
-//   pnpm link-graph            → docs/seo/link-graph.json
+//   pnpm link-graph            → в файл (путь в outPath)
 //   pnpm link-graph --stdout   → в stdout
 import fs from 'node:fs'
 import path from 'node:path'
@@ -104,6 +104,18 @@ function readSearchCsv(filePath: string): Map<string, SearchStats> {
 	return stats
 }
 
+/** Частоты запросов: «адрес страницы<TAB>число». Файл личный, в репозиторий не попадает. */
+function readDemand(filePath: string): Map<string, number> {
+	if (!fs.existsSync(filePath)) return new Map()
+	const lines = fs.readFileSync(filePath, 'utf-8').trim().split('\n')
+	return new Map(
+		lines.map(line => {
+			const [url, count] = line.split('\t')
+			return [url, Number(count) || 0]
+		})
+	)
+}
+
 interface GraphNode {
 	id: string
 	kind: NodeKind
@@ -113,6 +125,7 @@ interface GraphNode {
 	cluster: string
 	subcategory?: string
 	demo?: boolean
+	/** Сколько раз в месяц ищут. Есть, только если рядом лежит свой файл с числами. */
 	searchVolume?: number
 	tags?: string[]
 	parent?: string
@@ -150,6 +163,7 @@ function main(): void {
 	const searchStats = readSearchCsv(
 		path.join(repoRoot, 'docs/stats/webmaster_url_stats.csv')
 	)
+	const demand = readDemand(path.join(repoRoot, 'docs/seo/search-volume.tsv'))
 
 	const applyStats = (
 		node: GraphNode,
@@ -239,7 +253,7 @@ function main(): void {
 					cluster: widget.category,
 					subcategory: widget.subcategory,
 					demo: widget.demo === true,
-					searchVolume: widget.searchVolume,
+					searchVolume: demand.get(`/tools/${widget.path}`),
 					tags: widget.tags
 				},
 				toolStats.get(widget.id)
@@ -289,7 +303,7 @@ function main(): void {
 				label: item.label,
 				url: `/tools/${family.parentPath}/${item.slug}`,
 				cluster: parent.category,
-				searchVolume: item.searchVolume,
+				searchVolume: demand.get(`/tools/${family.parentPath}/${item.slug}`),
 				parent: `tool:${family.parentPath}`
 			})
 			addEdge(`tool:${family.parentPath}`, id, 'subpage')

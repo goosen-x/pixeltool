@@ -4,7 +4,7 @@ import { FileCode, FileImage, GitBranch, Globe } from 'lucide-react'
 export const htmlWidgets: Widget[] = [
 	{
 		id: 'html-tree',
-		searchVolume: 1071,
+		popularity: 210,
 		icon: GitBranch,
 		category: 'development',
 		subcategory: 'html',
@@ -31,7 +31,7 @@ export const htmlWidgets: Widget[] = [
 	},
 	{
 		id: 'html-xml-parser',
-		searchVolume: 670,
+		popularity: 180,
 		icon: FileCode,
 		category: 'development',
 		subcategory: 'html',
@@ -52,7 +52,7 @@ export const htmlWidgets: Widget[] = [
 	},
 	{
 		id: 'favicon-generator',
-		searchVolume: 5945,
+		popularity: 420,
 		icon: FileImage,
 		category: 'development',
 		subcategory: 'html',
@@ -82,7 +82,7 @@ export const htmlWidgets: Widget[] = [
 	},
 	{
 		id: 'opengraph-validator',
-		searchVolume: 1207,
+		popularity: 260,
 		path: 'opengraph-validator',
 		translationKey: 'openGraphValidator',
 		icon: Globe,

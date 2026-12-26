@@ -3,20 +3,9 @@ import https from 'https'
 import http from 'http'
 
 /**
- * Запрос наружу через HTTP-прокси — для площадок, до которых прод-сервер не
- * достаёт напрямую.
- *
- * Тот же барьер, что описан в lib/telegram/proxy-fetch.ts: TCP на 443 молча
- * дропается на уровне провайдера, а не файрволом сервера. Под него попадают
- * t.me, youtube.com, instagram.com, при этом habr.com, x.com и vk.com с того
- * же сервера открываются нормально. Раньше валидатор Open Graph объяснял это
- * тем, что площадки якобы блокируют запросы с хостингов, — проверка 31.08.2026
- * показала обратное: t.me и youtube.com отдают полный набор og-тегов любому
- * клиенту, если до них удаётся дойти. Проблема была в маршруте, а не в них.
- *
- * Адрес берётся из OUTBOUND_PROXY_URL, а если её нет — из TELEGRAM_PROXY_URL:
- * прокси там уже настроен и работает, отдельная переменная нужна только если
- * когда-нибудь захочется развести эти два потока.
+ * Запрос наружу через HTTP-прокси: запасной путь, когда соединиться напрямую не
+ * получилось. Адрес берётся из переменной OUTBOUND_PROXY_URL, а если она не
+ * задана, из TELEGRAM_PROXY_URL.
  */
 
 export function getOutboundProxyUrl(): string | null {
@@ -77,8 +66,8 @@ export function fetchViaProxy(
 				hostname: url.hostname,
 				port: url.port || (url.protocol === 'http:' ? 80 : 443),
 				// pathname + search, а не один pathname: у ссылок вида
-				// youtube.com/watch?v=... вся суть в query, и без него сайт
-				// отдаёт совсем другую страницу.
+				// /watch?v=... вся суть в query, и без него сайт отдаёт
+				// совсем другую страницу.
 				path: url.pathname + url.search,
 				method: init.method || 'GET',
 				headers: (init.headers as Record<string, string>) ?? {},

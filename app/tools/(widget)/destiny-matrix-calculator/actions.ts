@@ -49,8 +49,7 @@ export async function fetchPositionalMeanings(
  * вместо 24 отдельных round trip'ов по одному на точку. Для каждой
  * точки — текст, написанный для связного чтения (getNarrativeMeaning),
  * иначе карточный текст (getPositionalMeaning), иначе общее значение
- * аркана — так блок работает уже сейчас, до того как датасет
- * lib/data/destiny-matrix-narrative заполнен.
+ * аркана.
  */
 export async function fetchNarrativeBlock(
 	result: FullDestinyMatrixResult

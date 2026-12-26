@@ -14,7 +14,7 @@ import {
 export const generatorWidgets: Widget[] = [
 	{
 		id: 'team-randomizer',
-		searchVolume: 2881,
+		popularity: 350,
 		icon: Users,
 		category: 'generators',
 		translationKey: 'teamRandomizer',
@@ -40,7 +40,7 @@ export const generatorWidgets: Widget[] = [
 	},
 	{
 		id: 'draw-lots',
-		searchVolume: 6515,
+		popularity: 450,
 		icon: Shuffle,
 		category: 'generators',
 		translationKey: 'drawLots',
@@ -64,14 +64,10 @@ export const generatorWidgets: Widget[] = [
 	},
 	{
 		id: 'secret-santa',
-		// Вордстат 12.11.2026 (ноябрь, до сезонного пика): «тайный санта» 16097,
-		// но заметная часть это фильм («фильм», «2022», «смотреть») и Hyundai
-		// Santa Fe. Организаторский интент: «онлайн» 986, «игра» 936, «как
-		// играть» 601, «правила» 478, «жеребьевка» 449, «сайт» 446, «онлайн
-		// бесплатно» 267, «онлайн жеребьевка» 262. «Что подарить на тайного
-		// санту» 709 закрыт таблицей в SecretSantaSeo. В топе выдачи
-		// santa-secret.ru, mysanta.ru, osanta.ru, все с регистрацией.
-		searchVolume: 4500,
+		// «Тайный санта» это ещё и фильм, поэтому в заголовке рядом стоят «онлайн»
+		// и «жеребьёвка»: так ищут те, кто проводит игру. На «что подарить на
+		// тайного санту» отвечает таблица в SecretSantaSeo.
+		popularity: 410,
 		icon: Gift,
 		category: 'generators',
 		translationKey: 'secretSanta',
@@ -92,7 +88,7 @@ export const generatorWidgets: Widget[] = [
 	},
 	{
 		id: 'random-number-generator',
-		searchVolume: 507142,
+		popularity: 1220,
 		icon: Binary,
 		category: 'generators',
 		translationKey: 'randomNumberGenerator',
@@ -117,7 +113,7 @@ export const generatorWidgets: Widget[] = [
 	},
 	{
 		id: 'random-list-generator',
-		searchVolume: 467,
+		popularity: 150,
 		icon: List,
 		category: 'generators',
 		translationKey: 'randomListGenerator',
@@ -143,13 +139,10 @@ export const generatorWidgets: Widget[] = [
 	},
 	{
 		id: 'coin-flip',
-		// Wordstat 04.09.2026: «орёл или решка» 12982 (минус «...фильм 1978/1980»
-		// ~1600). Головной термин с «или» (выбор), с «и» это телешоу. Спрос
-		// сидит в глаголе + «монетку онлайн»: бросить 2838, подбросить 2495,
-		// кинуть 2334, подкинуть 1388, плюс «орёл или решка онлайн» 2400.
-		// «монетка онлайн» 23083 не берём: засорено сетью «Монетка» и магазинами
-		// нумизматов. Было 2366, занижено втрое.
-		searchVolume: 12982,
+		// «Орёл или решка» пишем с «или»: с «и» это телешоу. «Монетка онлайн» без
+		// глагола не подходит, так ищут сеть магазинов «Монетка» и лавки
+		// нумизматов, поэтому в заголовке «подбросить монетку».
+		popularity: 580,
 		icon: Coins,
 		category: 'generators',
 		translationKey: 'coinFlip',
@@ -175,17 +168,13 @@ export const generatorWidgets: Widget[] = [
 	},
 	{
 		id: 'dice-roller',
-		searchVolume: 7171,
+		popularity: 470,
 		icon: Dices,
 		category: 'generators',
 		translationKey: 'diceRoller',
 		path: 'dice-roller',
 		gradient: 'from-red-500 to-pink-600',
-		// Wordstat: «бросить кубик онлайн» 7171 — головной термин говорит
-		// «кубик» (единственное число, обиходное слово), а не «кости»
-		// (жаргон настольных игр, множественное число). Title поправлен под
-		// язык запроса — см. память mock-data-generator-capability-trap про
-		// такой же класс несовпадений.
+		// В заголовке «кубик», обиходное слово, а не «кости» из настольных игр.
 		title: 'Бросить кубик онлайн',
 		description:
 			'Бросьте от одного до шести игральных кубиков: сумма очков, последние броски и статистика по граням',
@@ -205,13 +194,9 @@ export const generatorWidgets: Widget[] = [
 	},
 	{
 		id: 'fortune-wheel',
-		// Вордстат 23.08.2026: «колесо фортуны онлайн» 18875/мес чистых —
-		// сырой головной терм (583909) зашумлён тёзкой, телепередачей «Поле
-		// чудес»/«Колесо фортуны». Интент подтверждён WebSearch — топ-6
-		// сплошь конструкторы колеса с своими вариантами (piliapp, randpad,
-		// madtest), не телешоу. Крупнее любого другого тула категории, кроме
-		// password-generator.
-		searchVolume: 18875,
+		// «Колесо фортуны» это ещё и телепередача, поэтому в заголовке рядом стоят
+		// «онлайн» и «своё колесо со своими вариантами».
+		popularity: 680,
 		icon: PieChart,
 		category: 'generators',
 		translationKey: 'fortuneWheel',
@@ -239,15 +224,11 @@ export const generatorWidgets: Widget[] = [
 	{
 		id: 'nickname-generator',
 		addedAt: '2026-12-01',
-		// Вордстат 01.12.2026: «генератор ников» 27340 (план называл 35559),
-		// хвосты «на английском» 1866, «рп ника» 1052, «красивых ников» 930,
-		// «рандомайзер ников» 3267. Спрос крупнее в задаче, а не в слове
-		// «генератор»: «придумать ник» 48026, «ник для игры» 34387, «ник на
-		// английском» 52585, «ник для тг» 18210. Подкластер «красивые ники
-		// шрифтом» 945 и «пустой ник для тг» 1147 закрыты fancy-text-generator
-		// и invisible-character, сюда не тянем. Топ-5 WebSearch: toolfox,
-		// handlegrab, somake, alucare, генераторы слов, а не справочники.
-		searchVolume: 27340,
+		// В заголовке и «генератор ников», и сама задача («придумать ник на
+		// английском»): ищут и так, и так. «Красивые ники шрифтом» и «пустой ник
+		// для тг» закрыты fancy-text-generator и invisible-character, сюда не
+		// тянем.
+		popularity: 790,
 		icon: AtSign,
 		category: 'generators',
 		translationKey: 'nicknameGenerator',

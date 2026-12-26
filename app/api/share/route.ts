@@ -7,7 +7,7 @@ import { hashIp } from '@/lib/tool-stats/vote-log'
 import { createRateLimiter } from '@/lib/tool-stats/rate-limit'
 
 // Нажатия «Поделиться»: какой тул или статью и куда. Счётчик не публичный,
-// его читает ночной разбор Goose Radar, поэтому лимит мягкий — только от скрипта.
+// поэтому лимит мягкий: только от скрипта.
 const schema = z.object({
 	kind: z.enum(['tool', 'blog']),
 	targetId: z.string().min(1).max(200),

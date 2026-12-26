@@ -34,7 +34,7 @@ export function getPostBySlugFromFile(slug: string): Post {
 		slug: realSlug,
 		title: data.title || realSlug,
 		date: data.date || new Date().toISOString(),
-		// Дата последней правки текста (ставит ночной разбор Goose Radar), идёт в lastmod и dateModified
+		// Дата последней правки текста, идёт в lastmod и dateModified
 		updated:
 			data.updated instanceof Date
 				? data.updated.toISOString().slice(0, 10)

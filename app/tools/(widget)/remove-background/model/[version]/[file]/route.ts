@@ -1,9 +1,8 @@
 import { upstreamUrl } from '../../../model-source'
 
-// Отдаёт модель и wasm для удаления фона через наш сервер, а не напрямую
-// со staticimgly.com: из России без VPN Cloudflare-CDN обрывает загрузку
-// (подробности в model-source.ts). Файлы неизменяемые (имя = sha256
-// содержимого), поэтому браузер кэширует их на год.
+// Отдаёт модель и wasm для удаления фона: напрямую они докачиваются не у всех
+// (см. model-source.ts). Файлы неизменяемые (имя = sha256 содержимого),
+// поэтому браузер кэширует их на год.
 export async function GET(
 	_request: Request,
 	{ params }: { params: Promise<{ version: string; file: string }> }

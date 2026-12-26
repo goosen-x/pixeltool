@@ -63,8 +63,8 @@ export async function GET(request: NextRequest) {
 	try {
 		const response = await fetch(`${KINOPOISK_API_URL}?${params}`, {
 			headers: { 'X-API-KEY': apiKey },
-			// Кинопоиск — не наши данные, кэшировать час достаточно и укладывается
-			// в дневную квоту бесплатного тарифа (500 запросов/день).
+			// Данные чужие и меняются редко: часа в кэше достаточно, и запросы к
+			// API не тратятся зря.
 			next: { revalidate: 3600 }
 		})
 

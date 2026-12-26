@@ -6,7 +6,7 @@
  * берётся из toolScreenshots (транслит русского запроса). Под responsive
  * srcset в <ToolScreenshot>.
  *
- * Запуск: npx tsx scripts/optimize-tool-images.ts [<src-dir>]
+ * Запуск: npx tsx scripts/optimize-tool-images.ts <src-dir>
  */
 import * as fs from 'fs'
 import * as path from 'path'
@@ -14,9 +14,11 @@ import sharp from 'sharp'
 import { widgets } from '../lib/constants/widgets'
 import { toolScreenshots } from '../lib/constants/tool-screenshots'
 
-const SRC_DIR =
-	process.argv[2] ||
-	'/Users/dmitryborisenko/Documents/Codex/2026-09-02/new-chat/outputs/pixeltool-tool-images'
+const SRC_DIR = process.argv[2]
+if (!SRC_DIR) {
+	console.error('Укажите папку с исходниками первым аргументом')
+	process.exit(1)
+}
 
 const OUT_DIR = path.join(process.cwd(), 'public/images/tools')
 const WIDTHS = [1200, 800] as const

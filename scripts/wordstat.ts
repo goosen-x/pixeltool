@@ -3,7 +3,7 @@
  * Сбор частотности запросов через Wordstat API.
  *
  *   pnpm wordstat "конвертер цветов" "html дерево"
- *   pnpm wordstat --file lib/seo/phrases.txt --region 213
+ *   pnpm wordstat --file список.txt --region 213
  *   pnpm wordstat "css градиент" --json > out.json
  *
  * Флаги:

@@ -7,10 +7,7 @@ import { WebmasterStatsTable } from '@/components/dev/WebmasterStatsTable'
 import { WebmasterStatsImportForm } from '@/components/dev/WebmasterStatsImportForm'
 
 /**
- * Внутренняя, как /dev/candidates и /dev/serp: 404 на проде (флаг dev
- * ниже). Читает боевую БД напрямую — локально доступна через SSH-туннель
- * (см. комментарий у DATABASE_URL в .env.local), отдельной прод-версии
- * страницы не нужно.
+ * Внутренняя, как /dev/candidates и /dev/serp: 404 на проде (флаг dev ниже).
  */
 export const metadata: Metadata = {
 	robots: {

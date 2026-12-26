@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
 			timestamp: new Date().toISOString()
 		})
 		// Атрибуция CLS (см. components/analytics/WebVitals.tsx) — одной
-		// строкой JSON, чтобы её было удобно грепать из docker logs.
+		// строкой JSON, чтобы её было удобно искать в журнале.
 		if (body.metric === 'CLS' && Array.isArray(body.shifts)) {
 			console.log(
 				'CLS attribution:',

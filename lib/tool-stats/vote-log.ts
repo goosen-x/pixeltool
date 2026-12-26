@@ -1,4 +1,4 @@
-import { createHash } from 'crypto'
+import { createHash, randomBytes } from 'crypto'
 import type { NextRequest } from 'next/server'
 import type { Pool } from 'pg'
 
@@ -8,7 +8,8 @@ import type { Pool } from 'pg'
  * Пишется рядом с агрегатом и не должен ронять сам голос: если журнал не
  * записался, оценка всё равно засчитана, ошибка уходит в лог контейнера.
  */
-const SALT = process.env.VOTE_HASH_SALT || 'pixeltool-rating-votes'
+// Без переменной соль своя у каждого запуска: в разработке этого хватает.
+const SALT = process.env.VOTE_HASH_SALT || randomBytes(16).toString('hex')
 
 export function hashIp(ip: string): string {
 	return createHash('sha256').update(`${SALT}:${ip}`).digest('hex').slice(0, 16)

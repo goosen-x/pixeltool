@@ -13,15 +13,13 @@ export interface SerpRow {
 	category: string
 	/** Позиция в Яндексе 1–30; пусто — проверено и не найдено в топ-30. */
 	yandex: string
-	/** То же для Google; пусто у всех, пока нет оплаченного Custom Search API. */
+	/** То же для Google. */
 	google: string
 	competitor: string
 	top3: string
 	/**
 	 * 'title' — фраза взята из заголовка страницы тула, реальный запрос может
-	 * отличаться. 'wordstat' — фраза подтверждена Вордстатом при принятии
-	 * решения делать тул (см. docs/seo/candidates.tsv, статус built:), это
-	 * надёжнее.
+	 * отличаться. 'wordstat' — фраза проверена по Вордстату, это надёжнее.
 	 */
 	source: 'title' | 'wordstat'
 }

@@ -21,8 +21,6 @@ export interface ToolSubpage {
 	slug: string
 	/** H1 страницы — для карт и отчётов, где нужно человеческое имя. */
 	label: string
-	/** Показы/мес по головной фразе, Вордстат. */
-	searchVolume?: number
 }
 
 export interface ToolSubpageFamily {
@@ -36,59 +34,49 @@ export const TOOL_SUBPAGE_FAMILIES: ToolSubpageFamily[] = [
 		parentPath: 'unit-converter',
 		items: unitPairs.map(p => ({
 			slug: p.slug,
-			label: p.h1,
-			searchVolume: p.searchVolume
+			label: p.h1
 		}))
 	},
 	{
 		parentPath: 'area-calculator',
 		items: GEOMETRY_PAGES.filter(p => p.kind === 'area').map(p => ({
 			slug: p.slug,
-			label: p.h1,
-			searchVolume: p.searchVolume
+			label: p.h1
 		}))
 	},
 	{
 		parentPath: 'volume-calculator',
 		items: GEOMETRY_PAGES.filter(p => p.kind === 'volume').map(p => ({
 			slug: p.slug,
-			label: p.h1,
-			searchVolume: p.searchVolume
+			label: p.h1
 		}))
 	},
 	{
 		parentPath: 'zodiac-sign',
 		items: ZODIAC_PAGES.map(p => ({
 			slug: p.id,
-			label: p.h1,
-			searchVolume: p.searchVolume
+			label: p.h1
 		}))
 	},
 	{
 		parentPath: 'days-until',
 		items: DAYS_UNTIL_PAGES.map(p => ({
 			slug: p.slug,
-			label: p.h1,
-			searchVolume: p.searchVolume
+			label: p.h1
 		}))
 	},
 	{
 		parentPath: 'image-converter',
 		items: IMAGE_PAIRS.map(p => ({
 			slug: p.slug,
-			label: p.h1,
-			searchVolume: p.searchVolume
+			label: p.h1
 		}))
 	},
 	{
 		parentPath: 'destiny-matrix-calculator',
 		items: [
-			{ slug: 'arkany', label: 'Арканы в матрице судьбы', searchVolume: 77372 },
-			{
-				slug: 'sovmestimost',
-				label: 'Совместимость по матрице судьбы',
-				searchVolume: 46744
-			},
+			{ slug: 'arkany', label: 'Арканы в матрице судьбы' },
+			{ slug: 'sovmestimost', label: 'Совместимость по матрице судьбы' },
 			...ARCANA_PAGES.map(p => ({ slug: p.slug, label: p.h1 }))
 		]
 	},
@@ -96,8 +84,7 @@ export const TOOL_SUBPAGE_FAMILIES: ToolSubpageFamily[] = [
 		parentPath: 'tv-size',
 		items: TV_SIZE_PAGES.map(p => ({
 			slug: p.slug,
-			label: p.h1,
-			searchVolume: p.searchVolume
+			label: p.h1
 		}))
 	}
 ]

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Последний шаг в GitHub Actions: попросить сервер выложить собранный образ.
-# DEPLOY_KEY умеет только это. Что можно выложить и куда, решает сервер (deploy/goosen-deploy.sh).
+# DEPLOY_KEY умеет только это. Что можно выложить и куда, решает сам сервер.
 set -euo pipefail
 : "${DEPLOY_KEY:?нет ключа выкладки: проверьте секрет репозитория DEPLOY_KEY}"
 dir=$(mktemp -d)

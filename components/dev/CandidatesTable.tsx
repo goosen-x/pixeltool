@@ -16,7 +16,7 @@ export interface Candidate {
 	comment: string
 	/** Позиция в Яндексе по головной фразе; пусто — не измеряли, '>30' — вне глубины. */
 	yandex: string
-	/** То же для Google. Пока пусто у всех: нужен Custom Search API и cx. */
+	/** То же для Google. */
 	google: string
 	/** Какой фразой мерили — без неё цифра непроверяема. */
 	serpPhrase: string

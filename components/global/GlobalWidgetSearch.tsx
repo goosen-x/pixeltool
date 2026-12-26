@@ -51,10 +51,10 @@ export function GlobalWidgetSearch({
 	const { favorites } = useFavorites()
 
 	// Данные берём из реестра виджетов: заголовок, описание и категория живут
-	// там и там же поддерживаются. Раньше здесь лежали два словаря по
-	// translationKey на 60 ключей, из-за чего 103 инструмента из 119
-	// показывались сырым ключом («tvSize» вместо «Калькулятор размеров
-	// телевизора») и не находились ни по одному русскому слову.
+	// там и там же поддерживаются. Отдельный словарь по translationKey здесь не
+	// нужен: инструмент, которого в нём нет, показался бы сырым ключом («tvSize»
+	// вместо «Калькулятор размеров телевизора») и не нашёлся бы ни по одному
+	// русскому слову.
 	const searchableWidgets = useMemo(() => {
 		return publicWidgets.map(widget => ({
 			widget,
@@ -79,7 +79,7 @@ export function GlobalWidgetSearch({
 			)
 			.filter((item): item is (typeof searchableWidgets)[0] => Boolean(item))
 		const popular = [...searchableWidgets].sort(
-			(a, b) => (b.widget.searchVolume ?? 0) - (a.widget.searchVolume ?? 0)
+			(a, b) => (b.widget.popularity ?? 0) - (a.widget.popularity ?? 0)
 		)
 
 		const seen = new Set<string>()

@@ -13,7 +13,7 @@ import { JWTIcon } from '@/components/icons/JWTIcon'
 export const securityWidgets: Widget[] = [
 	{
 		id: 'qr-generator',
-		searchVolume: 815073,
+		popularity: 1250,
 		icon: QrCode,
 		category: 'security',
 		translationKey: 'qrGenerator',
@@ -34,7 +34,7 @@ export const securityWidgets: Widget[] = [
 	},
 	{
 		id: 'qr-scanner',
-		searchVolume: 63151,
+		popularity: 1000,
 		icon: ScanQrCode,
 		category: 'security',
 		translationKey: 'qrScanner',
@@ -55,7 +55,7 @@ export const securityWidgets: Widget[] = [
 	},
 	{
 		id: 'password-generator',
-		searchVolume: 103438,
+		popularity: 1080,
 		icon: Key,
 		category: 'security',
 		translationKey: 'passwordGenerator',
@@ -87,7 +87,7 @@ export const securityWidgets: Widget[] = [
 	},
 	{
 		id: 'base64-encoder',
-		searchVolume: 25350,
+		popularity: 760,
 		icon: Lock,
 		category: 'development',
 		translationKey: 'base64Encoder',
@@ -112,13 +112,9 @@ export const securityWidgets: Widget[] = [
 	},
 	{
 		id: 'jwt-decoder',
-		// Вордстат 03.08.2026: «jwt» 8949 — головной, но внутри есть шум
-		// (tongou jwt 189 — китайские автоматы TOGNOU, jwt secret/keys — чужой
-		// интент). Инструментальный срез: jwt decode 458 + jwt decoder 294 +
-		// jwt online 178 на латинице против «jwt декодер» всего 43. Ведущая
-		// русская форма — глагол: «расшифровка jwt» 115 + «расшифровать jwt» 75.
-		// Поэтому в заголовках «расшифровать», а не «декодер».
-		searchVolume: 10391,
+		// В заголовках «расшифровать», а не «декодер»: по-русски ищут глаголом.
+		// Слово decoder пишут латиницей, так оно и стоит в metaTitle.
+		popularity: 530,
 		icon: JWTIcon,
 		category: 'development',
 		translationKey: 'jwtDecoder',
@@ -138,23 +134,15 @@ export const securityWidgets: Widget[] = [
 	},
 	{
 		id: 'uuid-generator',
-		// Не сырое «uuid» (35662): оно на две трети не генераторное — «yandex uuid»
-		// 4571, «uuid did» 2498, «www uuid» 2538, «uuid com» 2280, «uuid xiaomi»
-		// 1855, «autoteka ru report web uuid» 1234 — люди выясняют, что значит
-		// КОНКРЕТНЫЙ увиденный ими ID, а не как сгенерировать новый. Здесь сумма
-		// собственно генераторного кластера: «uuid generator» 881 + «генератор
-		// uuid» 682 + «guid generator» 594 + «generate uuid» 491 + «генератор
-		// guid» 423. По searchVolume сортируется внутренний поиск по сайту, и с
-		// 34872 тул задирался в топ мимо инструментов с реально большим спросом.
-		searchVolume: 3071,
+		// Место для самого генератора, а не для слова «uuid»: его вводят и те, кто
+		// хочет понять, что значит увиденный ими ID.
+		popularity: 370,
 		icon: Fingerprint,
 		category: 'development',
 		translationKey: 'uuidGenerator',
 		path: 'uuid-generator',
 		gradient: 'from-indigo-500 to-blue-600',
-		// В H1 вынесены версии: «uuid version» — 4611/мес, самый крупный чистый
-		// подкластер после самого «генератор uuid» (702). Раньше H1 был просто
-		// «Генератор UUID» и этот спрос не нёс, хотя metaTitle его уже закрывал.
+		// В H1 вынесены версии: их ищут отдельно («uuid version»).
 		title: 'Генератор UUID: v4, v7 и v1',
 		metaTitle: 'Генератор UUID онлайн - v4, v7 и v1',
 		description:
@@ -173,7 +161,7 @@ export const securityWidgets: Widget[] = [
 	},
 	{
 		id: 'caesar-cipher',
-		searchVolume: 18722,
+		popularity: 670,
 		icon: Disc3,
 		category: 'security',
 		translationKey: 'caesarCipher',
@@ -207,7 +195,7 @@ export const securityWidgets: Widget[] = [
 	},
 	{
 		id: 'atbash-cipher',
-		searchVolume: 2951,
+		popularity: 360,
 		icon: FlipHorizontal2,
 		category: 'security',
 		translationKey: 'atbashCipher',

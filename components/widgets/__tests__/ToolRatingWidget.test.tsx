@@ -136,8 +136,8 @@ describe('ToolRatingWidget', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Оценить на 2 из 5' }))
 
-		// Причины кликаются в один тап — за всё время работы старой формы с
-		// пустым полем текст написали один раз на 115 оценок.
+		// Причины кликаются в один тап: пустое поле для текста почти никто не
+		// заполняет.
 		expect(await screen.findByText('Что не так?')).toBeInTheDocument()
 		const reason = screen.getByRole('button', { name: 'неудобно на телефоне' })
 

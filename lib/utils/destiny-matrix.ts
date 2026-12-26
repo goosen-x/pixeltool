@@ -45,8 +45,7 @@ export function getBirthDateInputError(
 
 // Методика «матрица судьбы»: свод больших чисел к диапазону 1-22 сделан
 // повторным суммированием цифр (не вычитанием 22) — один из двух
-// распространённых вариантов, единого стандарта у метода нет (см.
-// searchVolume-комментарий в lib/constants/widgets/tools.ts).
+// распространённых вариантов, единого стандарта у метода нет.
 export function digitSum(n: number): number {
 	return Math.abs(n)
 		.toString()

@@ -18,8 +18,6 @@ const nextConfig = {
 			{ protocol: 'https', hostname: 'www.codewars.com' }
 		]
 	},
-	// SEO Redirects - захват 5.7M поисковых запросов/месяц
-	// "рассчитать" (4.1M) + "посчитать" (1.6M) + синонимы
 	async redirects() {
 		return SEO_REDIRECTS
 	},
