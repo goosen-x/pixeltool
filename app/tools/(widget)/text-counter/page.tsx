@@ -517,7 +517,13 @@ ${stats.commonWords.map(({ word, count }) => `• ${word} (${count})`).join('\n'
 											: `${Math.abs(remaining)} лишних`}
 									</span>
 								</div>
-								<Progress value={progress} className='h-1.5' />
+								<Progress
+									value={progress}
+									aria-label={[platform.name, platform.description]
+										.filter(Boolean)
+										.join(', ')}
+									className='h-1.5'
+								/>
 							</div>
 						)
 					})}

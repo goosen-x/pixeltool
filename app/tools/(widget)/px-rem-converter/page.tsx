@@ -200,7 +200,7 @@ export default function PxRemConverterPage() {
 									<span className='font-mono text-xs tracking-wide text-muted-foreground'>
 										<span className='uppercase'>{item.label}</span>
 										{item.hint && (
-											<span className='ml-2 font-sans normal-case opacity-70'>
+											<span className='ml-2 font-sans normal-case'>
 												{item.hint}
 											</span>
 										)}

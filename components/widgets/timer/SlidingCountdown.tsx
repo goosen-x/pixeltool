@@ -43,6 +43,7 @@ export function SlidingCountdown({
 						variant='ghost'
 						size='icon'
 						className='h-6 w-6'
+						aria-label='Больше часов'
 						onClick={() => onTimeChange?.('hours', true)}
 					>
 						<ChevronUp className='h-4 w-4' />
@@ -54,6 +55,7 @@ export function SlidingCountdown({
 						variant='ghost'
 						size='icon'
 						className='h-6 w-6'
+						aria-label='Меньше часов'
 						onClick={() => onTimeChange?.('hours', false)}
 					>
 						<ChevronDown className='h-4 w-4' />
@@ -66,7 +68,7 @@ export function SlidingCountdown({
 			)}
 
 			<span
-				className='text-4xl sm:text-6xl md:text-9xl font-black tracking-wider tabular-nums text-muted-foreground/40'
+				className='text-4xl sm:text-6xl md:text-9xl font-black tracking-wider tabular-nums text-muted-foreground/70'
 				style={{
 					fontFamily:
 						'ui-monospace, "SF Mono", "Monaco", "Inconsolata", "Fira Code", "Source Code Pro", monospace'
@@ -82,6 +84,7 @@ export function SlidingCountdown({
 						variant='ghost'
 						size='icon'
 						className='h-6 w-6'
+						aria-label='Больше минут'
 						onClick={() => onTimeChange?.('minutes', true)}
 					>
 						<ChevronUp className='h-4 w-4' />
@@ -93,6 +96,7 @@ export function SlidingCountdown({
 						variant='ghost'
 						size='icon'
 						className='h-6 w-6'
+						aria-label='Меньше минут'
 						onClick={() => onTimeChange?.('minutes', false)}
 					>
 						<ChevronDown className='h-4 w-4' />
@@ -105,7 +109,7 @@ export function SlidingCountdown({
 			)}
 
 			<span
-				className='text-4xl sm:text-6xl md:text-9xl font-black tracking-wider tabular-nums text-muted-foreground/40'
+				className='text-4xl sm:text-6xl md:text-9xl font-black tracking-wider tabular-nums text-muted-foreground/70'
 				style={{
 					fontFamily:
 						'ui-monospace, "SF Mono", "Monaco", "Inconsolata", "Fira Code", "Source Code Pro", monospace'
@@ -121,6 +125,7 @@ export function SlidingCountdown({
 						variant='ghost'
 						size='icon'
 						className='h-6 w-6'
+						aria-label='Больше секунд'
 						onClick={() => onTimeChange?.('seconds', true)}
 					>
 						<ChevronUp className='h-4 w-4' />
@@ -132,6 +137,7 @@ export function SlidingCountdown({
 						variant='ghost'
 						size='icon'
 						className='h-6 w-6'
+						aria-label='Меньше секунд'
 						onClick={() => onTimeChange?.('seconds', false)}
 					>
 						<ChevronDown className='h-4 w-4' />

@@ -1,7 +1,20 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { DitherShader } from '@/components/motion/dither-shader'
+
+const subscribeNoop = () => () => {}
+let webgl: boolean | undefined
+
+/** Без WebGL шейдер только пишет ошибку в консоль. Тёмный фон под ним есть и так. */
+function hasWebGL() {
+	if (webgl === undefined) {
+		const gl = document.createElement('canvas').getContext('webgl2')
+		webgl = Boolean(gl)
+		gl?.getExtension('WEBGL_lose_context')?.loseContext()
+	}
+	return webgl
+}
 
 // Обёртка над шейдером Dithering с оптимизациями стоимости:
 // 1) maxPixelCount/minPixelRatio ограничивают разрешение рендера (на retina
@@ -11,6 +24,7 @@ import { DitherShader } from '@/components/motion/dither-shader'
 export function DitherHeroBackground() {
 	const ref = useRef<HTMLDivElement>(null)
 	const [inView, setInView] = useState(true)
+	const canDraw = useSyncExternalStore(subscribeNoop, hasWebGL, () => false)
 
 	useEffect(() => {
 		const el = ref.current
@@ -25,7 +39,7 @@ export function DitherHeroBackground() {
 
 	return (
 		<div ref={ref} className='absolute inset-0 bg-[#060912]' aria-hidden>
-			{inView && (
+			{inView && canDraw && (
 				<DitherShader
 					colorBack='#060912'
 					colorFront='#4a90e2'

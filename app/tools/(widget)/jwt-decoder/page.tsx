@@ -497,6 +497,7 @@ export default function JWTDecoderPage() {
 
 				<div className='space-y-3 px-5 py-6 sm:px-6'>
 					<textarea
+						aria-label='JWT-токен'
 						value={jwt}
 						onChange={e => setJwt(e.target.value)}
 						placeholder='Вставьте JWT токен'

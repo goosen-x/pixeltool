@@ -12,7 +12,7 @@ const buttonVariants = cva(
 		variants: {
 			variant: {
 				default:
-					'bg-gradient-to-r from-primary to-primary/90 text-primary-foreground hover:scale-105 active:scale-100',
+					'bg-gradient-to-r from-primary to-primary/95 text-primary-foreground hover:scale-105 active:scale-100',
 				destructive:
 					'bg-gradient-to-r from-destructive to-destructive/90 text-destructive-foreground hover:scale-105 active:scale-100',
 				outline:

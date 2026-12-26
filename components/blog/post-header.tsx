@@ -83,7 +83,7 @@ export function PostHeader({
 							<div className='font-semibold group-hover:text-primary transition-colors'>
 								{author.name}
 							</div>
-							<div className='text-sm text-gray-500'>
+							<div className='text-sm text-muted-foreground'>
 								<DateFormatter dateString={date} /> · {readingTime}{' '}
 								{pluralizeRu(readingTime, ['минута', 'минуты', 'минут'])} чтения
 							</div>

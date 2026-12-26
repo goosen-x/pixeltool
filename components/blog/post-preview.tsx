@@ -60,7 +60,7 @@ export function PostPreview({
 					<div className='font-semibold group-hover:text-primary transition-colors'>
 						{author.name}
 					</div>
-					<div className='text-sm text-gray-500'>
+					<div className='text-sm text-muted-foreground'>
 						<DateFormatter dateString={date} />
 					</div>
 				</div>

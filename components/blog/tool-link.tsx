@@ -85,7 +85,7 @@ export function ToolLink({
 					)}
 				</div>
 				{subtitle && (
-					<p className='text-sm font-medium text-primary/80'>{subtitle}</p>
+					<p className='text-sm font-medium text-primary'>{subtitle}</p>
 				)}
 				{description && (
 					<p className='text-base leading-relaxed text-muted-foreground'>

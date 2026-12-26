@@ -590,6 +590,7 @@ export default function CSSBoxShadowGeneratorPage() {
 				className='h-7 w-9 cursor-pointer rounded-md border bg-background p-0.5'
 			/>
 			<input
+				aria-label={`${label}, код цвета`}
 				value={value}
 				onChange={event => onChange(event.target.value)}
 				spellCheck={false}

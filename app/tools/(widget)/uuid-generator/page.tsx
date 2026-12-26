@@ -244,7 +244,7 @@ export default function UUIDGeneratorPage() {
 								className={toolPill(version === item.value)}
 							>
 								<span className='font-mono'>{item.label}</span>
-								<span className='ml-1.5 text-xs opacity-70'>{item.hint}</span>
+								<span className='ml-1.5 text-xs'>{item.hint}</span>
 							</button>
 						))}
 					</div>
@@ -293,6 +293,7 @@ export default function UUIDGeneratorPage() {
 				<div className='px-5 py-6 sm:px-6 sm:py-8'>
 					{isSingle ? (
 						<input
+							aria-label='UUID'
 							value={value}
 							onChange={event => setValue(event.target.value)}
 							spellCheck={false}
@@ -301,6 +302,7 @@ export default function UUIDGeneratorPage() {
 						/>
 					) : (
 						<textarea
+							aria-label='Список UUID'
 							value={value}
 							onChange={event => setValue(event.target.value)}
 							spellCheck={false}
