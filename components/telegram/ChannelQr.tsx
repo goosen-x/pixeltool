@@ -41,7 +41,7 @@ export function ChannelQr({ url }: { url: string }) {
 				y={top + 1}
 				width={LOGO_WIDTH - 2}
 				height={LOGO_HEIGHT - 2}
-				viewBox='38 84 169 82'
+				viewBox='37 84 170 82'
 			>
 				<path d={BEAK} fill='#FEC200' />
 				<circle cx='140' cy='106' r='3' fill='black' />
