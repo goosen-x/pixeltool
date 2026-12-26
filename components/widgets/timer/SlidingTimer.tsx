@@ -37,7 +37,7 @@ export function SlidingTimer({
 			</div>
 
 			<span
-				className='text-muted-foreground/40 font-black tabular-nums'
+				className='text-muted-foreground/70 font-black tabular-nums'
 				style={{
 					fontFamily:
 						'ui-monospace, "SF Mono", "Monaco", "Inconsolata", "Fira Code", "Source Code Pro", monospace'
@@ -52,7 +52,7 @@ export function SlidingTimer({
 			</div>
 
 			<span
-				className='text-muted-foreground/40 font-black tabular-nums'
+				className='text-muted-foreground/70 font-black tabular-nums'
 				style={{
 					fontFamily:
 						'ui-monospace, "SF Mono", "Monaco", "Inconsolata", "Fira Code", "Source Code Pro", monospace'
@@ -70,7 +70,7 @@ export function SlidingTimer({
 			{showMilliseconds && (
 				<>
 					<span
-						className='text-2xl sm:text-4xl md:text-6xl text-muted-foreground/40 font-black tabular-nums'
+						className='text-2xl sm:text-4xl md:text-6xl text-muted-foreground/70 font-black tabular-nums'
 						style={{
 							fontFamily:
 								'ui-monospace, "SF Mono", "Monaco", "Inconsolata", "Fira Code", "Source Code Pro", monospace'

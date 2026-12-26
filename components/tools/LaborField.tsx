@@ -25,7 +25,7 @@ export function LaborField({
 		<label className='block'>
 			<span className='mb-1.5 block text-sm text-muted-foreground'>
 				{label}
-				{suffix && <span className='text-muted-foreground/70'>, {suffix}</span>}
+				{suffix && <span>, {suffix}</span>}
 			</span>
 			<input
 				type='text'

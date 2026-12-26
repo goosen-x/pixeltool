@@ -167,8 +167,7 @@ export default function CtrCalculatorPage() {
 					)}
 					<label className='block'>
 						<span className='mb-1.5 block text-sm text-muted-foreground'>
-							Расход, ₽{' '}
-							<span className='text-muted-foreground/70'>(необязательно)</span>
+							Расход, ₽ <span>(необязательно)</span>
 						</span>
 						<input
 							type='text'

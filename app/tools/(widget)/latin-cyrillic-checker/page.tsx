@@ -283,7 +283,7 @@ export default function LatinCyrillicCheckerPage() {
 								part.bad ? (
 									<mark
 										key={index}
-										className='rounded-sm bg-red-500/25 px-0.5 font-bold text-red-700 underline decoration-2 underline-offset-2 dark:text-red-300'
+										className='rounded-sm bg-red-500/25 px-0.5 font-bold text-red-800 underline decoration-2 underline-offset-2 dark:text-red-200'
 									>
 										{part.text}
 									</mark>

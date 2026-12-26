@@ -63,7 +63,7 @@ export function ToolOfMonthBannerDismiss({
 	return (
 		<div
 			id={TOOL_OF_MONTH_BANNER_ID}
-			className='relative flex items-center bg-gradient-to-r from-primary to-primary/80 text-primary-foreground'
+			className='relative flex items-center bg-gradient-to-r from-primary to-primary/95 text-primary-foreground'
 		>
 			<script dangerouslySetInnerHTML={{ __html: HIDE_IF_DISMISSED }} />
 			<div className='min-w-0 flex-1'>{children}</div>

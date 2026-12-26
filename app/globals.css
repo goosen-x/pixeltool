@@ -471,6 +471,20 @@ code.inline-code {
 	--color-foreground: hsl(var(--foreground));
 
 	--color-primary: hsl(var(--primary));
+	/* bg-primary: своя заливка, чтобы белый текст на ней читался в обеих темах */
+	--background-color-primary: hsl(var(--primary-fill));
+
+	/* Цвета состояний в тексте («в норме», «внимание», ошибка). Обычный оттенок 600 на белом
+	   слишком бледный: 2,9–4,1 при норме 4,5. Поэтому у текста оттенки свои: на светлом темнее,
+	   на тёмном светлее. На фоны и рамки это не влияет. */
+	--text-color-green-600: var(--tone-green);
+	--text-color-emerald-600: var(--tone-emerald);
+	--text-color-amber-600: var(--tone-amber);
+	--text-color-orange-600: var(--tone-orange);
+	--text-color-yellow-600: var(--tone-yellow);
+	--text-color-sky-600: var(--tone-sky);
+	--text-color-red-600: var(--tone-red);
+	--text-color-destructive: var(--tone-red);
 	--color-primary-foreground: hsl(var(--primary-foreground));
 
 	--color-secondary: hsl(var(--secondary));
@@ -573,9 +587,19 @@ code.inline-code {
 		--popover: 0 0% 100%;
 		--popover-foreground: 222 84% 5%;
 
-		/* Vibrant blue primary color */
-		--primary: 217 91% 60%; /* Blue #4A90E2 */
+		/* Vibrant blue primary color. Темнее прежних 60%: белый текст на кнопке и синий на белом
+		   читаются с контрастом не ниже 4,5 */
+		--primary: 217 91% 48%;
+		--primary-fill: 217 91% 50%;
 		--primary-foreground: 0 0% 100%;
+
+		--tone-green: #137a39;
+		--tone-emerald: #047857;
+		--tone-amber: #a94d08;
+		--tone-orange: #b93c0b;
+		--tone-yellow: #925906;
+		--tone-sky: #0369a1;
+		--tone-red: #b91c1c;
 
 		--secondary: 220 14% 96%;
 		--secondary-foreground: 222 84% 5%;
@@ -583,7 +607,7 @@ code.inline-code {
 		--muted: 220 14% 96%;
 		--muted-foreground: 220 10% 40%; /* затемнён с 46% для контраста WCAG AA (≥4.5:1) */
 
-		--accent: 217 91% 60%; /* Blue #4A90E2 */
+		--accent: 217 91% 50%;
 		--accent-foreground: 0 0% 100%;
 
 		--destructive: 0 84% 60%;
@@ -615,8 +639,18 @@ code.inline-code {
 		--popover: 217 33% 11%;
 		--popover-foreground: 210 40% 98%;
 
-		--primary: 217 91% 60%; /* Blue #4A90E2 */
+		/* На тёмном синий текст светлее, а заливка кнопки под белыми буквами темнее */
+		--primary: 217 91% 64%;
+		--primary-fill: 217 91% 50%;
 		--primary-foreground: 0 0% 100%;
+
+		--tone-green: #4ade80;
+		--tone-emerald: #34d399;
+		--tone-amber: #fbbf24;
+		--tone-orange: #fb923c;
+		--tone-yellow: #facc15;
+		--tone-sky: #38bdf8;
+		--tone-red: #f87171;
 
 		--secondary: 217 33% 17%;
 		--secondary-foreground: 210 40% 98%;

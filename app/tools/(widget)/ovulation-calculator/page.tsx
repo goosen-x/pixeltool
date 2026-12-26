@@ -227,7 +227,7 @@ function CycleCalendar({
 							{cell.date.getDate()}
 						</span>
 						{(cell.date.getDate() === 1 || cell.cycleDay === 1) && (
-							<span className='mt-0.5 text-[10px] leading-none opacity-70'>
+							<span className='mt-0.5 text-[10px] leading-none'>
 								{formatShort(cell.date).split(' ')[1]}
 							</span>
 						)}

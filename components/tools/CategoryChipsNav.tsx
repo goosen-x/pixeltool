@@ -60,7 +60,9 @@ export function CategoryChipsNav({ category, className }: Props) {
 								)}
 							>
 								{chipMeta.title}
-								<span className='opacity-60'>{countIn(key)}</span>
+								<span className={active ? undefined : 'text-muted-foreground'}>
+									{countIn(key)}
+								</span>
 							</Link>
 						</li>
 					)
@@ -88,7 +90,7 @@ export function CategoryChipsNav({ category, className }: Props) {
 									)}
 								>
 									{title}
-									<span className='opacity-60'>{countIn(key)}</span>
+									<span>{countIn(key)}</span>
 								</Link>
 							</li>
 						)
