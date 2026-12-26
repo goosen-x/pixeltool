@@ -14,6 +14,7 @@
 #
 # Код из dev никто не смотрел. Поэтому превью живёт в сети без выхода наружу, со своей базой и без ключей сайта,
 # на диск не пишет, а при нехватке памяти система остановит его первым.
+{ # bash читает файл по кускам. Скобка до самого конца заставляет прочитать его сразу, и замена скрипта не оборвёт идущую выкладку
 set -euo pipefail
 umask 077
 
@@ -26,7 +27,20 @@ PREVIEW_DIR=/root/pixeltool-preview
 CI=$HOME_DIR/ci
 
 die() { echo "$*" >&2; exit 1; }
-d() { timeout -k 5 60 docker "$@"; } # зависший Docker не должен держать сайт выключенным
+late= # Docker не ответил за минуту. Команду он может доделать позже и уронить то, что мы уже подняли
+d() { # зависший Docker не должен держать сайт выключенным
+  local code=0
+  timeout -k 5 60 docker "$@" || code=$?
+  [[ $code != 124 && $code != 137 ]] || late=1
+  return "$code"
+}
+
+# Ключ прочитает каждый, кто может писать в репозиторий. Мест шесть, остальным отказ сразу: толпа в очереди съела бы память сервера
+for seat in 1 2 3 4 5 6 ''; do
+  [[ $seat ]] || die "Слишком много выкладок сразу"
+  exec 7>"$CI/lock-seat-$seat"
+  flock -n 7 && break
+done
 
 read -r sha run extra <<<"${SSH_ORIGINAL_COMMAND:-}" || true
 [[ ${sha:-} =~ ^[0-9a-f]{40}$ && ${run:-} =~ ^[0-9]{1,20}$ && -z ${extra:-} ]] || die "Нужно: <коммит> <номер запуска>"
@@ -117,11 +131,15 @@ mkdir "$DOCKER_CONFIG"
 d login ghcr.io -u "$OWNER" --password-stdin <<<"$token" >/dev/null 2>&1 || die "Реестр образов не пустил"
 unset token
 
-# Диск один на все сайты и базы, поэтому за местом следим и во время скачивания
-room() { df --output=avail -BG "$HOME_DIR" | tail -n 1 | tr -dc 0-9; }
-before=$(room)
-((before >= 15)) || die "На сервере свободно $before ГБ, нужно хотя бы 15. Ничего не меняю"
-fits() { ((before - $(room) <= 4)); }
+# Диск один на все сайты и базы, поэтому за местом следим и во время скачивания. Кончиться может и число файлов
+room() { df -BG --output=avail,iavail "$HOME_DIR" | tail -n 1 | tr -d G; }
+read -r space files < <(room) || true
+((space >= 15 && files >= 1000000)) || die "На сервере свободно $space ГБ и место на $files файлов, нужно хотя бы 15 ГБ и миллион. Ничего не меняю"
+fits() {
+  local s f
+  read -r s f < <(room)
+  ((space - s <= 4 && files - f <= 500000))
+}
 timeout -k 5 300 docker pull -q "$image" >/dev/null 2>&1 &
 pull=$!
 while kill -0 "$pull" 2>/dev/null; do
@@ -129,7 +147,7 @@ while kill -0 "$pull" 2>/dev/null; do
   sleep 1
 done
 wait "$pull" || problem=1
-fits || die "Образ занимает больше 4 ГБ, такой не выкладываю"
+fits || die "Пока качался образ, на диске убыло больше 4 ГБ или полмиллиона файлов. Ничего не меняю"
 [[ -z ${problem:-} ]] || die "Образ не скачался: $image"
 if [[ $target = preview && $(d image inspect -f '{{len .Config.Volumes}}' "$image") != 0 ]]; then
   die "В образе объявлен VOLUME: это место на диске в обход запрета. Уберите его из Dockerfile"
@@ -140,17 +158,21 @@ start() { # имя и порт на сервере, если он нужен
     "${limits[@]}" ${2:+-p "127.0.0.1:$2:3000"} "$image" >/dev/null
 }
 code() { curl -s -o /dev/null --max-time 15 -w '%{http_code}' "http://$1$2" || true; }
-healthy() { # адрес: отвечает именно эта версия, база доступна, основные страницы открываются
-  local answer path got end=$((SECONDS + 60))
+pages() { # адрес: основные страницы открываются
+  local path got
+  for path in / /tools /tools/qr-generator /blog /robots.txt /sitemap.xml; do
+    got=$(code "$1" "$path")
+    [[ $got = 200 ]] || { problem="$path: ответ $got, нужен 200"; return 1; }
+  done
+}
+healthy() { # адрес: отвечает именно эта версия, база доступна, страницы открываются
+  local answer end=$((SECONDS + 60))
   until answer=$(curl -fsS --max-time 3 --max-filesize 10000 "http://$1/api/health" 2>/dev/null || true)
     [[ $answer = *"\"release\":\"$sha\""* ]]; do
     ((SECONDS < end)) || { problem="/api/health не ответил: приложение не запустилось или не видит базу"; return 1; }
     sleep 0.5
   done
-  for path in / /tools /tools/qr-generator /blog /robots.txt /sitemap.xml; do
-    got=$(code "$1" "$path")
-    [[ $got = 200 ]] || { problem="$path: ответ $got, нужен 200"; return 1; }
-  done
+  pages "$1"
 }
 report() { # журнал упавшего контейнера. У сайта он остаётся на сервере: репозиторий открыт, вывод GitHub видят все
   if [[ $target = preview ]]; then cat "$work/log" >&2; else
@@ -177,35 +199,61 @@ if [[ $target = production ]]; then
 fi
 
 # ── переключение. Пишем в конце: если GitHub отключится, вывод не должен оборвать возврат ─────
-exists() { d container inspect "$1" >/dev/null 2>&1; } # просто inspect нашёл бы и образ с таким именем
-if exists "$previous"; then
-  # Остался от оборванной выкладки. Рабочая версия та, что сейчас отвечает
-  if [[ $(d container inspect -f '{{.State.Running}}' "$name" 2>/dev/null) = true && $(code "$at" /) = 200 ]]; then
-    d rm -fv "$previous" >/dev/null 2>&1 || die "Docker не убрал остаток прошлой выкладки $previous. Ничего не менял"
+# Старую версию дальше зовём по номеру: имя pixeltool достанется новой
+list=$(d ps -a --no-trunc --format '{{.Names}} {{.ID}}') || die "Docker не отвечает. Ничего не менял"
+named() { awk -v name="$1" '$1 == name { print $2 }' <<<"$list"; }
+running() { [[ $(d container inspect -f '{{.State.Running}}' "$1" 2>/dev/null) = true ]]; }
+old=$(named "$name") rest=$(named "$previous")
+if [[ $rest ]]; then
+  # Остался от оборванной выкладки. Рабочая версия та, у которой открываются страницы
+  if [[ $old ]] && running "$old" && pages "$at"; then
+    d rm -fv "$rest" >/dev/null 2>&1 || die "Docker не убрал остаток прошлой выкладки $previous. Ничего не менял"
   else
-    d rm -fv "$name" >/dev/null 2>&1 || true
+    [[ -z $old ]] || d rm -fv "$old" >/dev/null 2>&1 || true
+    old=$rest
   fi
 fi
-if exists "$name"; then d rename "$name" "$previous" || die "Docker не переименовал $name. Ничего не менял"; fi
-d stop "$previous" >/dev/null 2>&1 || true
+if [[ $old != "$rest" ]]; then
+  d rename "$old" "$previous" || die "Docker не переименовал $name. Ничего не менял"
+fi
+
+# Возврат старой версии. Остановка, повисшая на минуту, может выполниться и после её запуска. Поэтому ждём пять хороших ответов
+# подряд, а если Docker подводил, следим все пять минут и поднимаем её снова
+back() {
+  local new good=0 end=$((SECONDS + 300))
+  while :; do
+    if running "$old" && [[ $(code "$at" /) = 200 ]]; then
+      good=$((good + 1))
+    else
+      good=0
+      new=$(d container inspect -f '{{.Id}}' "$name" 2>/dev/null) || new=
+      [[ -z $new ]] || d rm -fv "$new" >/dev/null 2>&1 || { late=1; d stop "$new" >/dev/null 2>&1 || true; }
+      d start "$old" >/dev/null 2>&1 || late=1
+    fi
+    if ((SECONDS >= end)); then break; fi
+    if [[ -z $late ]] && ((good >= 5)); then break; fi
+    sleep 3
+  done
+  ((good > 0))
+}
 problem=
-if ! { start "$name" "$port" && healthy "$at"; }; then
+[[ -z $old ]] || d stop "$old" >/dev/null 2>&1 || { late=1 problem="Docker не остановил старую"; }
+if [[ $problem ]] || ! { start "$name" "$port" && healthy "$at"; }; then
   d logs --tail 60 "$name" >"$work/log" 2>&1 || true
-  # Старую запускаем раньше, чем возвращаем ей имя: если Docker не отдаст имя, сайт всё равно должен подняться
-  d rm -fv "$name" >/dev/null 2>&1 || d stop "$name" >/dev/null 2>&1 || true
-  back="Возвращать было нечего"
-  if exists "$previous"; then
-    d start "$previous" >/dev/null 2>&1 || true
-    d rename "$previous" "$name" >/dev/null 2>&1 || true
-    end=$((SECONDS + 60)) back="Вернул старую"
-    until [[ $(code "$at" /) = 200 ]]; do
-      ((SECONDS < end)) || { back="СТАРАЯ НЕ ОТВЕЧАЕТ, нужны руки: deploy/README.md, «Если Actions недоступен»"; break; }
-      sleep 1
-    done
+  if [[ -z $old ]]; then
+    d rm -fv "$name" >/dev/null 2>&1 || d stop "$name" >/dev/null 2>&1 || true
+    result="Возвращать было нечего"
+  elif back; then
+    d rename "$old" "$name" >/dev/null 2>&1 || true # не вышло: имя вернёт следующая выкладка
+    result="Вернул старую"
+  else
+    result="СТАРАЯ НЕ ОТВЕЧАЕТ, нужны руки: deploy/README.md, «Если Actions недоступен»"
   fi
   report
-  die "Новая версия не поднялась (${problem:-контейнер не запустился}). $back"
+  die "Новая версия не поднялась (${problem:-контейнер не запустился}). $result"
 fi
-d rm -fv "$previous" >/dev/null 2>&1 || true
+[[ -z $old ]] || d rm -fv "$old" >/dev/null 2>&1 || true
 d tag "$image" "$IMAGE:$label-$sha" || true # по этой метке версию находят при ручном откате
 echo "ВЫЛОЖЕНО: $name работает на $sha"
+exit
+}

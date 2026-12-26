@@ -5,6 +5,7 @@
 У каждого случая свой поддельный сервер в отдельной папке, поэтому они идут одновременно.
 """
 import concurrent.futures
+import fcntl
 import json
 import os
 import pathlib
@@ -47,55 +48,62 @@ DOCKER = r'''#!/usr/bin/env python3
 import fcntl, fnmatch, json, os, sys, time
 H = os.environ["HARNESS"]; a = sys.argv[1:]; said = " ".join(a) + " "
 open(H + "/docker.log", "a").write(said.strip() + "\n")
-if any(x and said.startswith(x + " ") for x in os.environ.get("HANG", "").split(",")): time.sleep(30)
-if any(x and said.startswith(x + " ") for x in os.environ.get("FAIL", "").split(",")): sys.exit(1)
+def asked(name): return any(x and said.startswith(x + " ") for x in os.environ.get(name, "").split(","))
+if asked("SLOW"): time.sleep(1.5)
+if asked("HANG"): time.sleep(30)
+if asked("LATE"): # как у настоящего: docker в консоли уже закрыт или ответил ошибкой, а служба доделывает команду
+    if os.fork(): time.sleep(0 if "REFUSED" in os.environ else 30); sys.exit(1)
+    os.setsid(); os.dup2(os.open(os.devnull, os.O_RDWR), 1); os.dup2(1, 2); time.sleep(4)
+if asked("FAIL"): sys.exit(1)
 lock = open(H + "/state.lock", "w"); fcntl.flock(lock, fcntl.LOCK_EX)
 F = H + "/state.json"; st = json.load(open(F)); box, images = st["containers"], st["images"]
 def save(): open(F + ".new", "w").write(json.dumps(st)); os.replace(F + ".new", F)
 def opt(name): return a[a.index(name) + 1] if name in a else ""
 def image(ref): return next((i for i in images if ref == i["id"] or ref.split("@")[-1] == i["id"] or ref in i["tags"]), None)
 def busy(at, but=""): return any(c["run"] and c["at"] == at for n, c in box.items() if n != but)
+def find(ref): return next((n for n, c in box.items() if ref in (n, c["id"])), None)
 if a[0] == "run":
     n = opt("--name"); at = opt("-p").rpartition(":")[0] or opt("--ip") + ":3000"
     if n in box or not image(a[-1]) or busy(at): sys.exit(125)
     where, _, bad = os.environ.get("BAD", "").partition("=")
     mine = where == "candidate" and n.endswith("candidate") or where == "switch" and not n.endswith("candidate")
-    box[n] = {"run": True, "at": at, "release": opt("-e").split("=")[1], "image": image(a[-1])["id"], "bad": bad if mine else "", "args": " ".join(a)}
+    box[n] = {"id": n + "#" + opt("-e").split("=")[1][0], "run": True, "at": at, "release": opt("-e").split("=")[1], "image": image(a[-1])["id"], "bad": bad if mine else "", "args": " ".join(a)}
     save()
 elif a[:2] == ["container", "inspect"]:
-    if a[-1] not in box: sys.exit(1)
-    if "-f" in a: print(str(box[a[-1]]["run"]).lower())
+    if not find(a[-1]): sys.exit(1)
+    print({"{{.Id}}": box[find(a[-1])]["id"], "{{.State.Running}}": str(box[find(a[-1])]["run"]).lower()}[opt("-f")])
+elif a == ["ps", "-a", "--no-trunc", "--format", "{{.Names}} {{.ID}}"]: print("\n".join(n + " " + c["id"] for n, c in box.items()))
 elif a[:2] == ["network", "inspect"]: print(os.environ.get("INTERNAL", "true"))
 elif a[:2] == ["image", "inspect"]: print(os.environ.get("VOLUMES", "0"))
 elif a[0] == "rm":
-    if not box.pop(a[-1], None): sys.exit(1)
-    save()
+    box.pop(find(a[-1]), None); save() # с ключом -f отсутствие контейнера не ошибка
 elif a[0] == "stop":
-    if a[1] not in box: sys.exit(1)
-    box[a[1]]["run"] = False; save()
+    if not find(a[1]): sys.exit(1)
+    box[find(a[1])]["run"] = False; save()
 elif a[0] == "start":
     if a[1] == "pixeltool-preview-db": sys.exit("DBDOWN" in os.environ)
-    if a[1] not in box or busy(box[a[1]]["at"], a[1]): sys.exit(1)
-    box[a[1]]["run"] = True; save()
+    n = find(a[1])
+    if not n or busy(box[n]["at"], n): sys.exit(1)
+    box[n]["run"] = True; save()
 elif a[0] == "rename":
-    if a[2] in box or a[1] not in box: sys.exit(1)
-    box[a[2]] = box.pop(a[1]); save()
+    if a[2] in box or not find(a[1]): sys.exit(1)
+    box[a[2]] = box.pop(find(a[1])); save()
 elif a[0] == "login": sys.stdin.read()
 elif a[0] == "pull":
-    if "HUGE" in os.environ: open(H + "/free", "w").write("20"); fcntl.flock(lock, fcntl.LOCK_UN); time.sleep(float(os.environ["HUGE"]))
+    if "HUGE" in os.environ: open(H + "/free", "w").write(os.environ.get("EATS", "20G 13000000")); fcntl.flock(lock, fcntl.LOCK_UN); time.sleep(float(os.environ["HUGE"]))
     if not image(a[-1]): images.insert(0, {"id": a[-1].split("@")[1], "tags": []}); save()
 elif a[0] == "tag": image(a[1])["tags"].append(a[2]); save()
 elif a[0] == "images":
     for i in images:
         if ":" not in a[1] or any(fnmatch.fnmatchcase(t, a[1]) for t in i["tags"]): print(i["id"])
 elif a[0] == "rmi":
-    used = {c["image"] for c in box.values()}
-    st["images"] = [i for i in images if i["id"] not in a[1:] or i["id"] in used]; save(); sys.exit(bool(used & set(a[1:])))
+    keep = {c["image"] for c in box.values()} | {i["id"] for i in images if len(i["tags"]) > 1}
+    st["images"] = [i for i in images if i["id"] not in a[1:] or i["id"] in keep]; save(); sys.exit(bool(keep & set(a[1:])))
 elif a[0] == "logs": print("ошибка запуска, ''' + LOG + r'''")
 elif a[0] == "cp": open(a[-1] + "/new.js", "w").write("x")
 else: open(H + "/unknown", "a").write(said + "\n"); sys.exit(64)
 '''
-DF = '#!/bin/sh\necho Avail; echo " $(cat "$HARNESS/free")G"\n'
+DF = '#!/bin/sh\n[ "$1 $2" = "-BG --output=avail,iavail" ] || exit 1\necho "Avail IFree"; echo " $(cat "$HARNESS/free")"\n'
 RULE = {"type": "pull_request", "parameters": {"required_approving_review_count": 1, "require_code_owner_review": True}}
 
 
@@ -104,7 +112,8 @@ def digest(sha):
 
 
 def old(at=SITE, sha=OLD, **more):
-    return {"run": True, "at": at, "release": sha, "image": digest(sha), "bad": "", "args": "", **more}
+    return {"id": f"{'pixeltool' if at == SITE else 'pixeltool-preview'}#{sha[0]}", "run": True, "at": at, "release": sha, "image": digest(sha),
+            "bad": "", "args": "", **more}
 
 
 def stamp(tail, created="2", expired=False):
@@ -126,20 +135,23 @@ def answers(sha=NEW, actor=OWNER, trigger=None, event="push", branch="main", sta
 
 
 class Server:
-    """Поддельный goosen: по умолчанию работает прошлая версия сайта, свободно 66 ГБ."""
+    """Поддельный goosen: по умолчанию работает прошлая версия сайта, свободно 66 ГБ и место на 13 миллионов файлов."""
 
-    def __init__(self, containers=None, free=66, **run):
+    def __init__(self, containers=None, free="66G 13000000", **run):
         self.dir = pathlib.Path(tempfile.mkdtemp(dir=ROOT))
         (self.dir / "bin").mkdir()
         (self.dir / "preview").mkdir()
         (self.dir / "site/ci").mkdir(parents=True)
-        for name, text in (("curl", CURL), ("docker", DOCKER), ("df", DF), ("sleep", "#!/bin/sh\n")):
+        for name, text in (("curl", CURL), ("docker", DOCKER), ("df", DF), ("sleep", "#!/bin/sh\nexec /bin/sleep 0.05\n")):
             (self.dir / "bin" / name).write_text(text)
             (self.dir / "bin" / name).chmod(0o755)
         s = SCRIPT.replace("HOME_DIR=/root/pixeltool\n", f"HOME_DIR={self.dir}/site\n").replace("PREVIEW_DIR=/root/pixeltool-preview\n", f"PREVIEW_DIR={self.dir}/preview\n")
-        assert s.count(str(self.dir)) == 2 and "SECONDS + 60" in s and "timeout -k 5 60 docker" in s
-        (self.dir / "deploy.sh").write_text(s.replace("SECONDS + 60", "SECONDS + 1").replace("timeout -k 5 60 docker", "timeout -k 1 3 docker"))
-        (self.dir / "free").write_text(str(free))
+        assert s.count(str(self.dir)) == 2
+        for real, fast in (("SECONDS + 60", "SECONDS + 1"), ("SECONDS + 300", "SECONDS + 8"), ("timeout -k 5 60 docker", "timeout -k 1 3 docker")):
+            assert real in s, real
+            s = s.replace(real, fast)
+        (self.dir / "deploy.sh").write_text(s)
+        (self.dir / "free").write_text(free)
         self.before = {"pixeltool": old()} if containers is None else containers
         images = [{"id": x, "tags": []} for x in dict.fromkeys(c["image"] for c in self.before.values())]
         (self.dir / "state.json").write_text(json.dumps({"containers": self.before, "images": images}))
@@ -280,18 +292,24 @@ for bad in ("dead", "/tools"):
 
 for name, env in {
     "реестр не пустил": dict(FAIL="login"), "образ не скачался": dict(FAIL="pull"), "файлы сборки не скопировались": dict(FAIL="cp"),
-    "контейнер не переименовался": dict(FAIL="rename pixeltool pixeltool-previous"), "docker run завис": dict(HANG="run -d --name pixeltool-candidate"),
-    "старая не остановилась": dict(HANG="stop pixeltool-previous"),
+    "контейнер не переименовался": dict(FAIL="rename pixeltool#1"), "docker run завис": dict(HANG="run -d --name pixeltool-candidate"),
+    "Docker завис и не остановил старую": dict(HANG="stop"), "Docker отказался остановить старую": dict(FAIL="stop"),
+    "Docker не показал список контейнеров": dict(FAIL="ps"),
+    "остановка старой повисла и выполнилась позже": dict(LATE="stop"),
+    "Docker ответил ошибкой, а старую всё же остановил, но позже": dict(LATE="stop", REFUSED="1"),
+    "новая отвечает не на всё, её удаление повисло и выполнилось позже": dict(BAD="switch=/tools", LATE="rm -fv pixeltool#a"),
+    "новая мертва, её удаление повисло и выполнилось позже": dict(BAD="switch=dead", LATE="rm -fv pixeltool#a"),
 }.items():
     @case(f"{name}: сайт на старой")
     def _(env=env):
         s = Server().go(**env)
+        time.sleep(4.5 if "LATE" in env else 0) # Docker уже доделал всё, что начал
         assert s.code == 1 and s.state == s.before and s.clean() and s.out.strip(), s
 
 
 @case("Docker не удалил сломанную новую: сайт поднят на старой, следующая выкладка чинит остальное")
 def _():
-    s = Server().go(BAD="switch=dead", FAIL="rm -fv pixeltool")
+    s = Server().go(BAD="switch=dead", FAIL="rm -fv pixeltool#a")
     assert s.code == 1 and s.state["pixeltool-previous"] == old() and not s.state["pixeltool"]["run"] and "Вернул старую" in s.out, s
     s.go(BAD="switch=dead")
     assert s.code == 1 and s.state == s.before, s
@@ -299,10 +317,16 @@ def _():
     assert s.code == 0 and set(s.state) == {"pixeltool"} and s.state["pixeltool"]["image"] == digest(NEW), s
 
 
-@case("старая не поднялась: в выводе сказано, что нужны руки")
-def _():
-    s = Server().go(BAD="switch=dead", FAIL="start pixeltool-previous")
-    assert s.code == 1 and "нужны руки" in s.out, s
+for name, env in {
+    "старая не поднялась": dict(BAD="switch=dead", FAIL="start"),
+    "остановка старой выполнилась позже, и снова она не запускается": dict(LATE="stop", FAIL="start"),
+    "главная старой не открывается": dict(BAD="switch=dead", OLDBAD="1"),
+    "Docker не убрал сломанную новую, и главная открывается у неё": dict(BAD="switch=/tools", FAIL="rm -fv pixeltool#a,stop pixeltool#a"),
+}.items():
+    @case(f"{name}: в выводе сказано, что нужны руки")
+    def _(env=env):
+        s = Server({"pixeltool": old(bad="/" if env.pop("OLDBAD", "") else "")}).go(**env)
+        assert s.code == 1 and "нужны руки" in s.out and "Вернул" not in s.out, s
 
 
 @case("сервер упал посреди переключения: чинится")
@@ -317,10 +341,33 @@ def _():
     assert s.state == {"pixeltool": old()}, s
 
 
-@case("остаток, а текущая сломана: возвращается рабочая из остатка")
+for bad in ("dead", "/blog"):
+    @case(f"остаток, а текущая сломана ({bad}): возвращается рабочая из остатка")
+    def _(bad=bad):
+        s = Server({"pixeltool": old(sha="0" * 40, bad=bad), "pixeltool-previous": old(run=False)}).go(BAD="switch=dead")
+        assert s.state == {"pixeltool": old()}, s
+
+
+@case("скрипт заменили прямо во время выкладки: она доходит до конца")
 def _():
-    s = Server({"pixeltool": old(sha="0" * 40, bad="dead"), "pixeltool-previous": old(run=False)}).go(BAD="switch=dead")
-    assert s.state == {"pixeltool": old()}, s
+    s = Server()
+    p = s.start(SLOW="pull,stop")
+    time.sleep(2)
+    (s.dir / "deploy.sh").write_text("exit 9\n" * 3000)
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == 0 and s.state["pixeltool"]["image"] == digest(NEW), (out, str(s))
+
+
+@case("толпа в очереди: шесть ждут, седьмому отказ сразу")
+def _():
+    s = Server()
+    seats = [open(s.dir / f"site/ci/lock-seat-{n}", "w") for n in "123456"]
+    for f in seats[1:]:
+        fcntl.flock(f, fcntl.LOCK_EX)
+    assert s.go().code == 0, s
+    fcntl.flock(seats[0], fcntl.LOCK_EX)
+    s = s.go()
+    assert s.code == 1 and "Слишком много" in s.out, s
 
 
 for bad in ("", "candidate=dead", "switch=dead", "switch=/tools"):
@@ -336,10 +383,11 @@ for bad in ("", "candidate=dead", "switch=dead", "switch=/tools"):
         assert set(s.state) == {"pixeltool"} and s.clean(), s
 
 
-@case("мало места: ничего не меняется")
-def _():
-    s = Server(free=14).go()
-    assert s.refused() and "14 ГБ" in s.out, s
+for free in ("14G 13000000", "66G 900000"):
+    @case(f"мало места ({free}): ничего не меняется")
+    def _(free=free):
+        s = Server(free=free).go()
+        assert s.refused() and f"свободно {free.split('G')[0]} ГБ" in s.out, s
 
 
 for wait in ("0", "30"):
@@ -349,6 +397,12 @@ for wait in ("0", "30"):
         s = Server().go(HUGE=wait)
         assert s.code == 1 and s.state == s.before and "больше 4 ГБ" in s.out and s.images == "1", s
         assert time.monotonic() - since < 20, "скачивание не остановлено"
+
+
+@case("в образе миллион мелких файлов: отказ, образ удалён")
+def _():
+    s = Server().go(HUGE="0", EATS="65G 12000000")
+    assert s.code == 1 and s.state == s.before and "полмиллиона файлов" in s.out and s.images == "1", s
 
 
 # ── превью ──────────────────────────────────────────────────────────────────

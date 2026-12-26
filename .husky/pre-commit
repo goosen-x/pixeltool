@@ -1,101 +1,24 @@
 #!/usr/bin/env sh
+# Оформление правим только у файлов этого коммита, весь проект проверяет GitHub Actions.
+# Файл, добавленный частично (git add -p), не трогаем: иначе в коммит ушло бы и то, что вы отложили.
+files=$(mktemp)
+trap 'rm -f "$files" "$files.code"' EXIT
+git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR -- \
+	'*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.json' '*.css' |
+	while IFS= read -r file; do
+		if git diff --quiet -- "$file"; then printf '%s\n' "$file"; fi
+	done >"$files"
 
-echo "🚀 Senior Developer Pre-Commit Checks Starting..."
+if [ -s "$files" ]; then
+	echo "Оформление, файлов: $(grep -c . "$files")"
+	if grep -E '\.(tsx?|jsx?|mjs)$' "$files" >"$files.code"; then
+		tr '\n' '\0' <"$files.code" | xargs -0 npx eslint --fix --quiet --no-warn-ignored
+	fi
+	tr '\n' '\0' <"$files" | xargs -0 npx prettier --write --log-level=error
+	tr '\n' '\0' <"$files" | xargs -0 git add --
+fi
 
-# Auto-fix ESLint issues before checking
-echo "🔧 Auto-fixing ESLint issues..."
-npx eslint --fix "**/*.{ts,tsx,js,jsx}" --quiet || echo "⚠️  Some ESLint issues couldn't be auto-fixed"
-
-# Auto-format code with Prettier
-echo "💅 Auto-formatting code with Prettier..."
-npx prettier --write "**/*.{ts,tsx,js,jsx,json,css,md}" --log-level=error
-
-# Translation checks removed - project no longer uses i18n
-
-# TypeScript type checking (блокирует коммит при ошибках типов)
-echo "🔧 Running TypeScript type check..."
+echo "Типы"
 npx tsc --noEmit
-
-if [ $? -ne 0 ]; then
-  echo "❌ TypeScript type check failed. Please fix type errors before committing."
-  exit 1
-fi
-
-echo "✅ TypeScript type check passed!"
-
-# Security checks (блокирует критические уязвимости)
-echo "🔒 Running security checks..."
+echo "Пароли и опасный код"
 pnpm run check:security
-
-if [ $? -ne 0 ]; then
-  echo "❌ Critical security issues found. Please fix before committing."
-  exit 1
-fi
-
-echo "✅ Security checks passed!"
-
-# Check for new widgets validation - temporarily disabled for bulk commit
-echo "🎯 Widget standards check temporarily disabled for this commit"
-# WIDGET_FILES=$(git diff --cached --name-only | grep "app/\[locale\]/(tools)/tools/.*/page.tsx" || true)
-
-# if [ ! -z "$WIDGET_FILES" ]; then
-#   echo "📋 New/modified widget detected. Validating widget standards..."
-#   
-#   for file in $WIDGET_FILES; do
-#     # Check for required widget patterns (useTranslations for client, getTranslations for server)
-#     if ! grep -q "useTranslations\|getTranslations" "$file"; then
-#       echo "❌ Widget $file missing translations hook (useTranslations or getTranslations)"
-#       exit 1
-#     fi
-#     
-#     # Skip WidgetContainer check for server components (they use getTranslations)
-#     if grep -q "'use client'" "$file"; then
-#       if ! grep -q "WidgetContainer\|WidgetLayout" "$file"; then
-#         echo "❌ Widget $file missing proper container/layout component"
-#         exit 1
-#       fi
-#     fi
-#     
-#     if ! grep -q "trackEvent\|useAnalytics" "$file"; then
-#       echo "⚠️  Widget $file missing analytics tracking (recommended)"
-#     fi
-#     
-#     echo "✅ Widget $file follows standards"
-#   done
-# fi
-
-# Run linting with auto-fix attempts
-echo "🔍 Final ESLint check..."
-pnpm run lint
-
-# Check build (проверяем что проект собирается)
-# echo "🏗️  Testing build process..."
-# pnpm run build
-
-# if [ $? -ne 0 ]; then
-#   echo "❌ Build failed. Please fix build errors before committing."
-#   exit 1
-# fi
-
-# echo "✅ Build check passed!"
-echo "⚠️  Build check temporarily disabled for this commit"
-
-# Bundle size check (предупреждение)
-echo "📦 Checking bundle size..."
-pnpm run check:bundle || echo "⚠️  Bundle size check failed, but allowing commit"
-
-# Import optimization check
-echo "📄 Checking imports..."
-pnpm run check:imports || echo "⚠️  Import issues found, but allowing commit"
-
-echo ""
-echo "🎉 All senior-level checks passed!"
-echo "📝 Remember for new widgets:"
-echo "   ✅ Bilingual translations (EN/RU)"
-echo "   ✅ Keyboard shortcuts implemented"
-echo "   ✅ Mobile responsive design"
-echo "   ✅ SEO metadata configured"
-echo "   ✅ Analytics tracking added"
-echo "   ✅ Consistent design patterns"
-echo ""
-echo "🚀 Ready to commit with confidence!"
