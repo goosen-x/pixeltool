@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
-import QRCode from 'qrcode'
-import { GooseLabsLogo } from '@/components/telegram/GooseLabsLogo'
+import { ChannelQr } from '@/components/telegram/ChannelQr'
 import { TelegramIcon } from '@/components/telegram/TelegramIcon'
 import { OpenAppButton } from '@/components/telegram/OpenAppButton'
 import {
@@ -23,16 +22,12 @@ export default async function TelegramPage({
 	const { from } = await searchParams
 	const source = isTelegramSource(from) ? from : 'site'
 	const url = channelUrl(source)
-	const qr = await QRCode.toString(url, { type: 'svg', margin: 0 })
 
 	return (
 		<main className='bg-background'>
 			<div className='mx-auto grid max-w-4xl items-center gap-10 px-5 py-16 md:grid-cols-[1fr_auto] md:py-24'>
 				<div>
-					<div className='flex items-center gap-4'>
-						<TelegramIcon className='size-12' />
-						<GooseLabsLogo className='h-7 md:h-8' />
-					</div>
+					<TelegramIcon className='size-12' />
 					<h1 className='mt-6 text-4xl font-bold text-foreground md:text-5xl'>
 						Телеграм-канал
 					</h1>
@@ -58,12 +53,7 @@ export default async function TelegramPage({
 					</p>
 				</div>
 				<figure className='justify-self-start rounded-2xl border border-border bg-white p-5'>
-					<div
-						role='img'
-						aria-label='QR-код канала'
-						className='size-48 [&>svg]:size-full'
-						dangerouslySetInnerHTML={{ __html: qr }}
-					/>
+					<ChannelQr url={url} />
 					<figcaption className='mt-3 text-center text-sm text-neutral-600'>
 						Наведите камеру телефона
 					</figcaption>

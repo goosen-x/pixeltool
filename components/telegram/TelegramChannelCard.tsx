@@ -2,7 +2,6 @@
 
 import type { MouseEvent } from 'react'
 import { usePathname } from 'next/navigation'
-import { GooseLabsLogo } from '@/components/telegram/GooseLabsLogo'
 import { TelegramIcon } from '@/components/telegram/TelegramIcon'
 import { YandexGoals } from '@/lib/analytics/yandex-goals'
 import { channelUrl, telegramSource } from '@/lib/telegram/channel'
@@ -53,16 +52,11 @@ export function TelegramChannelCard({ placement, category, className }: Props) {
 			)}
 		>
 			<TelegramIcon className={compact ? 'size-8' : 'size-10'} />
-			<span className='min-w-0'>
-				<span
-					className={cn(
-						'block font-semibold text-foreground',
-						compact && 'text-sm'
-					)}
-				>
-					Телеграм-канал
-				</span>
-				<GooseLabsLogo className={compact ? 'mt-1.5' : 'mt-2 h-[1.125rem]'} />
+			<span
+				className={cn('font-semibold text-foreground', compact && 'text-sm')}
+			>
+				Подпишись на наш{' '}
+				<span className='whitespace-nowrap'>телеграм-канал</span>
 			</span>
 		</a>
 	)
