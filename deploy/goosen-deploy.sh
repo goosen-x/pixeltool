@@ -26,6 +26,7 @@ HOME_DIR=/root/pixeltool
 PREVIEW_DIR=/root/pixeltool-preview
 CI=$HOME_DIR/ci
 
+exec 6>&2 # для cleanup: остановить скрипт могут в тот миг, когда его вывод уведён в /dev/null
 die() { echo "$*" >&2; exit 1; }
 late= # Docker не ответил за минуту. Команду он может доделать позже и уронить то, что мы уже подняли
 d() { # зависший Docker не должен держать сайт выключенным
@@ -119,9 +120,15 @@ tidy() { # на сервере остаются три последние вер
     grep -vxFf <(for list in "$site" "$preview"; do awk '!seen[$0]++ && ++n <= 3' <<<"$list"; done) | xargs -r timeout 60 docker rmi
 }
 cleanup() {
+  local said=
+  if [[ ${switching:-} ]]; then # скрипт остановили посреди переключения, сайт сейчас выключен
+    undo
+    said="Выкладку остановили посреди переключения. $result"
+  fi
   d rm -fv "$candidate" >/dev/null 2>&1 || true
   tidy >/dev/null 2>&1 || true
   rm -rf "$work"
+  [[ -z $said ]] || echo "$said" >&6
 }
 trap cleanup EXIT
 
@@ -187,13 +194,15 @@ if [[ $target = production ]]; then
   d rm -fv "$candidate" >/dev/null 2>&1 || true
   if ! { start "$candidate" 3001 && healthy 127.0.0.1:3001; }; then
     d logs --tail 60 "$candidate" >"$work/log" 2>&1 || true
-    report
+    report || true
     die "Новая версия не прошла проверку (${problem:-контейнер не запустился}). Всё работает на старой"
   fi
   # Вебвизор Метрики показывает старые записи с теми CSS и JS, что были в день визита. Поэтому файлы прошлых версий
-  # копятся на сервере, и nginx отдаёт /_next/static/ оттуда. Новые кладём до переключения. Их читает nginx, отсюда umask
+  # копятся на сервере, и nginx отдаёт /_next/static/ оттуда. Новые кладём до переключения. Их читает nginx, отсюда umask.
+  # Часть файлов у версий общая, а браузер хранит их год. Поэтому не пишем поверх, а подменяем готовые целиком
   static=$HOME_DIR/static-cache/_next/static
-  (umask 022; mkdir -p "$static"; d cp -q "$candidate:/app/.next/static/." "$static/") || die "Файлы сборки не скопировались"
+  (umask 022; mkdir -p "$static" "$work/static" && d cp -q "$candidate:/app/.next/static/." "$work/static/" &&
+    cp -rlf "$work/static/." "$static/") || die "Файлы сборки не скопировались"
   find "$static" -type f -mtime +90 -delete || true
   d rm -fv "$candidate" >/dev/null 2>&1 || true
 fi
@@ -236,22 +245,31 @@ back() {
   done
   ((good > 0))
 }
-problem=
-[[ -z $old ]] || d stop "$old" >/dev/null 2>&1 || { late=1 problem="Docker не остановил старую"; }
-if [[ $problem ]] || ! { start "$name" "$port" && healthy "$at"; }; then
-  d logs --tail 60 "$name" >"$work/log" 2>&1 || true
+undo() { # возвращает старую версию и убирает новую. В result итог для человека
   if [[ -z $old ]]; then
-    d rm -fv "$name" >/dev/null 2>&1 || d stop "$name" >/dev/null 2>&1 || true
     result="Возвращать было нечего"
   elif back; then
-    d rename "$old" "$name" >/dev/null 2>&1 || true # не вышло: имя вернёт следующая выкладка
     result="Вернул старую"
+    pages "$at" || result+=", но и на ней $problem"
   else
+    switching=
     result="СТАРАЯ НЕ ОТВЕЧАЕТ, нужны руки: deploy/README.md, «Если Actions недоступен»"
+    return
   fi
-  report
-  die "Новая версия не поднялась (${problem:-контейнер не запустился}). $result"
+  switching= # сайту больше ничего не грозит, остались имена. Не выйдет: их поправит следующая выкладка
+  d rm -fv "$name" >/dev/null 2>&1 || d stop "$name" >/dev/null 2>&1 || true
+  [[ -z $old ]] || d rename "$old" "$name" >/dev/null 2>&1 || true
+}
+problem= switching=1
+[[ -z $old ]] || d stop "$old" >/dev/null 2>&1 || { late=1 problem="Docker не остановил старую"; }
+if [[ $problem ]] || ! { start "$name" "$port" && healthy "$at"; }; then
+  why=${problem:-контейнер не запустился}
+  d logs --tail 60 "$name" >"$work/log" 2>&1 || true
+  undo
+  report || true
+  die "Новая версия не поднялась ($why). $result"
 fi
+switching=
 [[ -z $old ]] || d rm -fv "$old" >/dev/null 2>&1 || true
 d tag "$image" "$IMAGE:$label-$sha" || true # по этой метке версию находят при ручном откате
 echo "ВЫЛОЖЕНО: $name работает на $sha"
