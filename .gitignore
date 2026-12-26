@@ -42,6 +42,7 @@ CLAUDE.md
 .agents/
 .codex/
 AGENTS.md
+/skills-lock.json
 
 # Dev docs & reports
 docs/

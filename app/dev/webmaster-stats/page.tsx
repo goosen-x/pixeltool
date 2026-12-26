@@ -36,12 +36,8 @@ export default async function DevWebmasterStatsPage() {
 				Яндекс.Вебмастер — статистика по URL
 			</h1>
 			<p className='mt-1 text-sm text-muted-foreground'>
-				{rows.length} строк в базе. Данные — из инструмента «Расширенная
-				аналитика поисковых запросов по URL» (β), см.{' '}
-				<code className='font-mono'>
-					docs/seo/webmaster-url-report-2026-09.md
-				</code>
-				.
+				{rows.length} строк в базе. Данные из инструмента «Расширенная аналитика
+				поисковых запросов по URL» (β).
 			</p>
 			{dbUnavailable && (
 				<p className='mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400'>

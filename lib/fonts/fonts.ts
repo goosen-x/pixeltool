@@ -2,8 +2,8 @@ import localFont from 'next/font/local'
 
 // Шрифты лежат в репозитории (lib/fonts/files), а не скачиваются с Google Fonts.
 // next/font/google тянул их на каждом `next build`: при сбое сети сборка падала
-// с module-not-found на [next]/internal/font/google/... (так было 13–15.12.2026),
-// и статьи блога не выходили. Теперь сборке сеть для шрифтов не нужна.
+// с module-not-found на [next]/internal/font/google/... Теперь сборке сеть для
+// шрифтов не нужна.
 //
 // Файлы — те же шрифты из github.com/google/fonts (лицензия OFL, тексты в
 // files/licenses). Каждый урезан до одного woff2: латиница и кириллица (то, что

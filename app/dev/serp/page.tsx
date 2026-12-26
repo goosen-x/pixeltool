@@ -98,8 +98,8 @@ export default async function DevSerpPage() {
 				Обновить:{' '}
 				<code className='font-mono'>
 					pnpm serp --built --tsv docs/seo/serp-positions.tsv
-				</code>{' '}
-				— платный Yandex Search API, спрашивать перед запуском.
+				</code>
+				. Запросы к Yandex Search API платные.
 			</p>
 			<SerpPositionsTable rows={rows} />
 		</main>

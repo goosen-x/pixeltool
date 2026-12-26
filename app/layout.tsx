@@ -66,7 +66,7 @@ export async function generateMetadata(): Promise<Metadata> {
 		},
 		description: `Бесплатные онлайн-инструменты для повседневных и рабочих задач: случайные числа, QR-коды, пароли, эмодзи, работа с текстом и кодом. Без установки и регистрации.`
 	}
-	// Адрес вшивается при сборке (SITE_URL в Dockerfile): у превью он свой, чтобы
+	// Адрес вшивается при сборке (NEXT_PUBLIC_SITE_URL в deploy.yml): у превью он свой, чтобы
 	// закрытая от поиска страница не называла каноничной страницу прода
 	const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://pixeltool.pro'
 

@@ -43,7 +43,7 @@ export function ToolsExplorer({ category }: Props) {
 			{/* Единственный настоящий <h1> страницы, не зависит от брейкпоинта —
 			    CategoryHero и MobileCatalogHeader показывают тот же текст визуально
 			    (один из них всегда hidden через CSS), но как <p aria-hidden>, иначе
-			    в разметке было бы два <h1> сразу (Ahrefs: Multiple H1 tags). */}
+			    в разметке было бы два <h1> сразу. */}
 			<h1 className='sr-only'>{meta.heading}</h1>
 			<CategoryHero category={category} />
 			<MobileCatalogHeader

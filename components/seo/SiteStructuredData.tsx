@@ -25,11 +25,11 @@ export function SiteStructuredData() {
 			width: 512,
 			height: 512
 		},
-		sameAs: ['https://github.com/dmitriyborisenko', BASE_URL],
+		sameAs: ['https://github.com/goosen-x', BASE_URL],
 		founder: {
 			'@type': 'Person',
 			name: 'Dmitry Borisenko',
-			url: 'https://github.com/dmitriyborisenko'
+			url: 'https://github.com/goosen-x'
 		}
 	}
 

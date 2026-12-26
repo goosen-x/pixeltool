@@ -134,8 +134,8 @@ export const securityWidgets: Widget[] = [
 	},
 	{
 		id: 'uuid-generator',
-		// Место для самого генератора, а не для слова «uuid»: его вводят и те, кто
-		// хочет понять, что значит увиденный ими ID.
+		// popularity взят по запросам про генератор, а не по слову «uuid»: его вводят
+		// и те, кто хочет понять, что значит увиденный ими ID.
 		popularity: 370,
 		icon: Fingerprint,
 		category: 'development',

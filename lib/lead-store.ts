@@ -55,8 +55,7 @@ CREATE INDEX IF NOT EXISTS site_leads_created_at_idx ON site_leads (created_at D
 CREATE INDEX IF NOT EXISTS site_leads_site_idx ON site_leads (site);
 CREATE INDEX IF NOT EXISTS site_leads_utm_idx ON site_leads (utm_source, utm_medium, utm_campaign);
 
--- Отзывы и баг-репорты всех сайтов. Таблица заведена в pixeltool
--- (lib/db/schema.sql там же), определение должно совпадать.
+-- Отзывы и баг-репорты. Определение должно совпадать с lib/db/schema.sql.
 CREATE TABLE IF NOT EXISTS site_messages (
   id SERIAL PRIMARY KEY,
   source TEXT NOT NULL,

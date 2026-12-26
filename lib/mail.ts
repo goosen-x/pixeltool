@@ -2,9 +2,8 @@ import nodemailer, { type Transporter } from 'nodemailer'
 
 let transporter: Transporter | null = null
 
-// SMTP_* задаются в .env.production на сервере (через GitHub secrets, тот же
-// принцип, что и DATABASE_URL — см. .github/workflows/deploy.yml). Без них
-// письма просто не уходят: вызывающий код обязан явно проверить isMailConfigured().
+// SMTP_* берутся из переменных окружения (см. .env.example). Без них письма
+// просто не уходят: вызывающий код обязан явно проверить isMailConfigured().
 export function isMailConfigured(): boolean {
 	return Boolean(
 		process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD

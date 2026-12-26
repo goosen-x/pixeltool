@@ -263,8 +263,8 @@ export default function GramsToCupsPage() {
 					</div>
 				</div>
 
-				{/* Таблица по всем мерам — ради неё половина спроса: «сколько грамм
-				    в стакане» спрашивают чаще, чем пересчитывают конкретный вес. */}
+				{/* Таблица по всем мерам: ищут и «сколько грамм в стакане», а не
+				    только пересчёт своего веса. */}
 				<div className='border-t px-5 py-5 sm:px-6'>
 					<span className='mb-3 block text-sm text-muted-foreground'>
 						{result?.kind === 'containers'
