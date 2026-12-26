@@ -670,6 +670,7 @@ export default function QRGeneratorPage() {
 							className='h-8 w-10 cursor-pointer p-1'
 						/>
 						<Input
+							aria-label='Код цвета QR-кода'
 							value={darkColor}
 							onChange={e => setDarkColor(e.target.value)}
 							placeholder='#000000'
@@ -692,6 +693,7 @@ export default function QRGeneratorPage() {
 							className='h-8 w-10 cursor-pointer p-1'
 						/>
 						<Input
+							aria-label='Код цвета фона'
 							value={lightColor}
 							onChange={e => setLightColor(e.target.value)}
 							placeholder='#FFFFFF'

@@ -130,10 +130,13 @@ export function HeroSection() {
 									href={item.href}
 									className='group inline-flex cursor-pointer items-baseline gap-x-3 text-foreground'
 								>
-									<span className='font-mono text-[10px] leading-none tracking-[0.22em] text-neutral-400'>
+									<span className='font-mono text-[10px] leading-none tracking-[0.22em] text-muted-foreground'>
 										{item.n}
 									</span>
-									<span className='select-none text-[0.65em] leading-none text-neutral-300'>
+									<span
+										aria-hidden
+										className='select-none text-[0.65em] leading-none text-neutral-300'
+									>
 										—
 									</span>
 									<span className='text-right font-medium tracking-tight text-muted-foreground transition-colors group-hover:text-primary'>
@@ -206,7 +209,7 @@ export function HeroSection() {
 									// gap-0 гасит gap-[0.1em] внутри FlipFadeText: буквы там —
 									// отдельные flex-элементы, и этот зазор давал разрядку,
 									// до которой tracking не дотягивается
-									textClassName='font-heading gap-0 text-[clamp(1.5rem,8vw,4.5rem)] md:text-[clamp(1.5rem,8vw,4.5rem)] font-bold normal-case tracking-tight text-primary dark:text-primary'
+									textClassName='font-heading gap-0 text-[clamp(1.5rem,8vw,4.5rem)] md:text-[clamp(1.5rem,8vw,4.5rem)] font-bold normal-case tracking-tight text-[hsl(217_91%_60%)] dark:text-[hsl(217_91%_60%)]'
 								/>
 								<div className='whitespace-nowrap'>всегда под рукой</div>
 							</div>
@@ -231,7 +234,7 @@ export function HeroSection() {
 									Все инструменты
 									<ArrowRight className='h-4 w-4 transition-transform group-hover:translate-x-1' />
 								</Link>
-								<RandomToolButton className='inline-flex cursor-pointer items-center justify-center gap-2 rounded-full [corner-shape:squircle] border-2 border-primary/70 bg-[#081020]/40 px-7 py-3 font-medium text-white backdrop-blur-sm transition-colors hover:border-primary hover:bg-primary/20' />
+								<RandomToolButton className='inline-flex cursor-pointer items-center justify-center gap-2 rounded-full [corner-shape:squircle] border-2 border-[hsl(217_91%_60%)]/70 bg-[#081020]/40 px-7 py-3 font-medium text-white backdrop-blur-sm transition-colors hover:border-[hsl(217_91%_60%)] hover:bg-primary/20' />
 							</div>
 						</div>
 					</div>

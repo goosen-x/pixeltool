@@ -246,6 +246,7 @@ export default function FlexboxGeneratorPage() {
 					<div className='flex items-center gap-3'>
 						<span className='text-sm text-muted-foreground'>Элементов</span>
 						<Slider
+							aria-label='Количество элементов'
 							value={[itemCount]}
 							onValueChange={([value]) => setItemCount(value)}
 							min={1}
@@ -321,6 +322,7 @@ export default function FlexboxGeneratorPage() {
 					<label className='flex items-center gap-2 text-sm text-muted-foreground'>
 						<span className='font-mono text-xs'>gap</span>
 						<Slider
+							aria-label='Отступ gap в пикселях'
 							value={[props.gap]}
 							onValueChange={([value]) => updateProp('gap', value)}
 							min={0}

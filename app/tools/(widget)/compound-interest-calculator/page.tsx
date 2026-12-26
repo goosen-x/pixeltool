@@ -254,7 +254,7 @@ export default function CompoundInterestCalculatorPage() {
 					<label className='block'>
 						<span className='mb-1.5 block text-sm text-muted-foreground'>
 							Срок, лет{' '}
-							<span className='text-muted-foreground/70'>
+							<span className='text-muted-foreground'>
 								(1,5 = полтора года)
 							</span>
 						</span>

@@ -561,6 +561,7 @@ export default function PasswordGeneratorPage() {
 							<div className='flex items-center gap-3'>
 								<span className='text-sm text-muted-foreground'>Длина</span>
 								<Slider
+									aria-label='Длина пароля'
 									value={[options.length]}
 									onValueChange={([value]) =>
 										setOptions({ ...options, length: value })
