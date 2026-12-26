@@ -3,7 +3,7 @@ import { getDb } from '@/lib/db'
 
 export const dynamic = 'force-dynamic'
 
-/** Проверка для выкладки (deploy/goosen-deploy.sh): приложение отвечает, база доступна, версия та самая */
+/** Проверка для выкладки: приложение отвечает, база доступна, версия та самая */
 export async function GET() {
 	let db = 'ok'
 	try {

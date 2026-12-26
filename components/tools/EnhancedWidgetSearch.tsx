@@ -72,8 +72,7 @@ export function EnhancedWidgetSearch({
 					DIFFICULTY_ORDER[b.difficulty ?? 'beginner']
 			)
 		} else if (sort === 'views') {
-			// Реальные просмотры с сайта (GET /api/tool-stats), не Вордстат-спрос —
-			// та же логика «нет данных → в конец», что и у popularity.
+			// Реальные просмотры с сайта (GET /api/tool-stats). Нет данных: в конец.
 			result = [...result].sort(
 				(a, b) => (stats[b.id]?.views ?? -1) - (stats[a.id]?.views ?? -1)
 			)

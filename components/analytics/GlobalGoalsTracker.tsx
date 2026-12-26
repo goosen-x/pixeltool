@@ -36,12 +36,9 @@ export function GlobalGoalsTracker() {
 
 			// Track copy actions
 			//
-			// lucide-react рендерит иконки с классом `lucide-{имя}`, а не
-			// атрибутом `data-lucide` — старая проверка `[data-lucide="copy"]`
-			// никогда не совпадала (см. вывод DOM в тестах), а буквенная
-			// проверка на английский текст мимо русского интерфейса кнопок.
-			// Из-за этого result_copied/result_downloaded не набирали данные
-			// в Метрике два месяца при частом реальном использовании.
+			// lucide-react рендерит иконки с классом `lucide-{имя}`, а не с
+			// атрибутом `data-lucide`, поэтому ищем по классу. Текст сверяем и
+			// по-русски: интерфейс русский.
 			if (
 				buttonText.includes('copy') ||
 				buttonText.includes('копир') ||

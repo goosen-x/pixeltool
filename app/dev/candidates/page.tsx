@@ -13,10 +13,8 @@ import {
 const execFileAsync = promisify(execFile)
 
 /**
- * Страница внутренняя и на проде отдаёт 404 (флаг dev ниже), но робота
- * оповещаем и явно: если тул когда-нибудь окажется доступен по недосмотру —
- * например, dev-сборкой на публичном хосте — таблица со спросом, статусами и
- * позициями конкурентов не должна попасть ни в индекс, ни в обход ссылок.
+ * Страница внутренняя и на проде отдаёт 404 (флаг dev ниже), но поисковикам
+ * закрываем её и явно: вдруг dev-сборка окажется на публичном адресе.
  */
 export const metadata: Metadata = {
 	robots: {
@@ -27,13 +25,11 @@ export const metadata: Metadata = {
 	}
 }
 
-// Единственный источник истины — файл на сервере (/root/pixeltool/candidates.tsv,
-// рядом с самим проектом, не в общей папке обмена /root/exchange/), доступный
-// и с этой машины, и другим агентам по ssh. Локальная копия
-// (docs/seo/candidates.tsv, в .gitignore) — только резервный вариант, если
-// ssh недоступен: держит страницу живой, но может быть устаревшей.
-const REMOTE_HOST = 'goosen'
-const REMOTE_PATH = '/root/pixeltool/candidates.tsv'
+// Сам список лежит вне репозитория, адрес «хост:путь» задаёт переменная.
+// Локальная копия нужна на случай, когда ssh недоступен: она может устареть.
+const [REMOTE_HOST = '', REMOTE_PATH = ''] = (
+	process.env.CANDIDATES_SOURCE ?? ''
+).split(':')
 const LOCAL_FALLBACK_PATH = join(process.cwd(), 'docs/seo/candidates.tsv')
 
 function parseTsv(raw: string): Candidate[] {
@@ -68,6 +64,7 @@ function parseTsv(raw: string): Candidate[] {
 
 async function loadTsv(): Promise<{ raw: string; stale: boolean }> {
 	try {
+		if (!REMOTE_HOST || !REMOTE_PATH) throw new Error('нет CANDIDATES_SOURCE')
 		const { stdout } = await execFileAsync(
 			'ssh',
 			[REMOTE_HOST, `cat ${REMOTE_PATH}`],
@@ -75,16 +72,15 @@ async function loadTsv(): Promise<{ raw: string; stale: boolean }> {
 		)
 		return { raw: stdout, stale: false }
 	} catch {
-		// ssh недоступен (нет сети, машина не в этой сессии) — берём локальный
-		// снимок, если он есть, и явно помечаем его как потенциально устаревший.
+		// Сервер недоступен или не задан: берём локальный снимок, если он есть,
+		// и явно помечаем его как потенциально устаревший.
 		return { raw: readFileSync(LOCAL_FALLBACK_PATH, 'utf-8'), stale: true }
 	}
 }
 
 /**
- * Внутренняя страница-обзор кандидатов на новые тулы (спрос по Вордстату).
- * Только локальная разработка: доступна лишь на машинах, где запущен `pnpm
- * dev` — на проде флаг dev выключен, страница отдаёт 404.
+ * Внутренняя страница, только для локальной разработки: доступна там, где
+ * запущен `pnpm dev`. На проде флаг dev выключен, страница отдаёт 404.
  */
 export default async function DevCandidatesPage() {
 	if (!dev) notFound()
@@ -105,13 +101,13 @@ export default async function DevCandidatesPage() {
 				Кандидаты на новые тулы
 			</h1>
 			<p className='mt-1 text-sm text-muted-foreground'>
-				{candidates.length} позиций, {REMOTE_HOST}:{REMOTE_PATH} — только
-				локальная разработка, страницы нет в проде.
+				{candidates.length} позиций. Только локальная разработка, страницы нет
+				в проде.
 			</p>
 			{stale && (
 				<p className='mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400'>
-					Не удалось подключиться по ssh к {REMOTE_HOST} — показан локальный
-					снимок, он может быть устаревшим.
+					Показан локальный снимок, он может быть устаревшим: сервер недоступен
+					или не задан в CANDIDATES_SOURCE.
 				</p>
 			)}
 			<CandidatesTable candidates={candidates} />

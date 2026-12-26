@@ -98,8 +98,8 @@ export default function RemoveBackgroundPage() {
 				// int8). isnet_fp16 (~80 МБ) и isnet (~170 МБ) точнее, но тяжелее
 				// скачивать на мобильном — не оправдано для первой версии.
 				model: 'isnet_quint8',
-				// Через наш сервер, а не staticimgly.com: из России без VPN
-				// Cloudflare-CDN обрывает загрузку (см. model-source.ts).
+				// Через свой маршрут, а не staticimgly.com: оттуда большие файлы
+				// докачиваются не у всех (см. model-source.ts).
 				publicPath: new URL(MODEL_PROXY_PATH, window.location.origin).href,
 				progress: (key: string, current: number, total: number) => {
 					// Кроме fetch:* библиотека шлёт этапы compute:* (0..4 из 4),

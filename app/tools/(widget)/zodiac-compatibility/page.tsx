@@ -107,8 +107,7 @@ export default function ZodiacCompatibilityPage() {
 					</ul>
 				</div>
 
-				{/* Матрица 12×12 — то, ради чего половина людей и приходит:
-				    посмотреть всю картину сразу, а не одну пару. */}
+				{/* Матрица 12×12: вся картина сразу, а не одна пара. */}
 				<div className='overflow-x-auto border-t px-3 py-5 sm:px-5'>
 					<table className='w-full border-collapse text-center text-xs'>
 						<caption className='sr-only'>

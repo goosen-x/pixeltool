@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // scripts/link-graph-embed.mjs
 //
-// Вшивает свежий docs/seo/link-graph.json в страницу docs/seo/link-graph.html.
+// Вшивает свежий link-graph.json в страницу link-graph.html (пути ниже).
 // Страница самодостаточна (одним файлом её можно открыть или опубликовать),
 // поэтому данные лежат внутри неё, а не тянутся запросом.
 //

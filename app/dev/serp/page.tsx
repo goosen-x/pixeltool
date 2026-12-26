@@ -21,10 +21,8 @@ export const metadata: Metadata = {
 	}
 }
 
-// Только локальный файл — в отличие от candidates.tsv тут нет процесса на
-// сервере, который его пишет, синхронизировать по ssh нечего. Обновляется
-// вручную: pnpm serp --built --tsv docs/seo/serp-positions.tsv (⚠️ платный
-// Yandex Search API, спрашивать перед запуском — см. lib/seo/serp.ts).
+// Файл только локальный, в репозиторий не входит. Снимается вручную командой
+// pnpm serp, её запросы платные (см. lib/seo/serp.ts).
 const TSV_PATH = join(process.cwd(), 'docs/seo/serp-positions.tsv')
 
 function parseTsv(raw: string): SerpRow[] {
@@ -78,8 +76,7 @@ export default async function DevSerpPage() {
 					<strong className='font-medium text-foreground'>
 						Запрос платный:
 					</strong>{' '}
-					Yandex Search API списывает деньги за каждую фразу, полный прогон по
-					реестру — около 285 запросов.
+					Yandex Search API списывает деньги за каждую фразу.
 				</p>
 			</main>
 		)
@@ -101,8 +98,8 @@ export default async function DevSerpPage() {
 				Обновить:{' '}
 				<code className='font-mono'>
 					pnpm serp --built --tsv docs/seo/serp-positions.tsv
-				</code>{' '}
-				— платный Yandex Search API, спрашивать перед запуском.
+				</code>
+				. Запросы к Yandex Search API платные.
 			</p>
 			<SerpPositionsTable rows={rows} />
 		</main>

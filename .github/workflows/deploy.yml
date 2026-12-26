@@ -3,7 +3,7 @@ name: Deploy
 # PR: проверки и пробная сборка образа, без публикации и выкладки.
 # Push в dev: то же самое, затем выкладка на preview.pixeltool.pro.
 # Push в main: то же самое, затем выкладка на pixeltool.pro, и dev догоняет main.
-# Что можно выложить, решает сервер. Превью, откат и настройка: deploy/README.md
+# Что можно выложить, решает сервер. Как вносить правки, написано в CONTRIBUTING.md
 on:
   push:
     branches: [main, dev]
@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 # Выкладки одной ветки идут по очереди и не прерываются. В очереди остаётся только последний коммит:
-# ночью роботы Goose Radar пушат в main каждые несколько минут. Проверки старых коммитов PR отменяются
+# ночью статьи приходят в main одна за другой. Проверки старых коммитов PR отменяются
 concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Выкладку останавливают только ошибки типов. Линтер и тесты отмечаются
-    # красным, но статьи и правки роботов из-за них не застревают
+    # красным, но статьи из-за них не застревают
     continue-on-error: ${{ matrix.name != 'Типы' && github.event_name != 'pull_request' }}
     strategy:
       fail-fast: false
@@ -51,7 +51,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          # Как у роботов на Mac mini. На Node 20 тест text-diff падает: Intl.Segmenter съедает всю память
+          # На Node 20 тест text-diff падает: Intl.Segmenter съедает всю память
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
@@ -82,8 +82,6 @@ jobs:
           # Типы проверяет задание check, второй раз не нужно
           SKIP_TYPE_CHECK: 1
           # Заглушки на время сборки, настоящие значения контейнер получает на сервере
-          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder_key
           DATABASE_URL: postgresql://user:pass@localhost/db
           # От этих значений зависят адреса в canonical и sitemap, Метрика и реклама (lib/config/env.ts).
           # Они вшиваются в код при сборке, переменные на сервере их не меняют
@@ -176,7 +174,7 @@ jobs:
       - name: Проверка сайта снаружи
         run: node scripts/check-environment.mjs "$SITE_URL" "$DEPLOY_ENV" "$GITHUB_SHA"
 
-  # Статьи и правки роботов попадают сразу в main. Без этого шага dev отставала бы каждую ночь
+  # Статьи попадают сразу в main. Без этого шага dev отставала бы каждую ночь
   sync-dev:
     name: dev догоняет main
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'

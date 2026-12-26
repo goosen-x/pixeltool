@@ -3,9 +3,8 @@ import { readFile } from 'fs/promises'
 import { join } from 'path'
 
 // Без явного fonts satori догружает недостающий шрифт с fonts.googleapis.com
-// на каждый запрос и стабильно падает на этом сервере, см. комментарий в
-// app/api/og/route.tsx. Держим тот же локальный Roboto, а Buffer из readFile
-// конвертируем в ArrayBuffer, как того строго требует тип fonts[].data.
+// на каждый запрос. Берём локальный Roboto, а Buffer из readFile конвертируем
+// в ArrayBuffer, как того строго требует тип fonts[].data.
 const fontPromise = readFile(
 	join(process.cwd(), 'public/fonts/Roboto-Regular.ttf')
 ).then(

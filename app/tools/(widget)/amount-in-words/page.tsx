@@ -52,11 +52,7 @@ export default function AmountInWordsPage() {
 	const widget = getWidgetById('amount-in-words')!
 
 	const [value, setValue] = useState('125430.50')
-	// Пакетный режим. По выгрузке запросов за 02–15.09.2026 у страницы 13 568
-	// показов на 11 494 запросов — почти все вида «1764.9 прописью», то есть
-	// одно конкретное число. Такой запрос Яндекс закрывает колдунщиком прямо в
-	// выдаче, и соревноваться с ним за один клик бессмысленно. Список чисел
-	// разом колдунщик не умеет — за этим и приходят в инструмент.
+	// Пакетный режим: несколько сумм разом, по одной в строке.
 	const [batch, setBatch] = useState(false)
 	const [batchValue, setBatchValue] = useState<string | null>(null)
 	const inputValue = batch ? (batchValue ?? value) : value

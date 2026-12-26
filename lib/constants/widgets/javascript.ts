@@ -4,7 +4,7 @@ import { Braces, Code, Search, Server } from 'lucide-react'
 export const javascriptWidgets: Widget[] = [
 	{
 		id: 'json-tools',
-		searchVolume: 142097,
+		popularity: 1090,
 		icon: Braces,
 		category: 'development',
 		subcategory: 'javascript',
@@ -33,7 +33,7 @@ export const javascriptWidgets: Widget[] = [
 	},
 	{
 		id: 'regex-tester',
-		searchVolume: 16655,
+		popularity: 650,
 		icon: Search,
 		category: 'development',
 		subcategory: 'javascript',
@@ -60,7 +60,7 @@ export const javascriptWidgets: Widget[] = [
 	},
 	{
 		id: 'javascript-syntax-checker',
-		searchVolume: 899,
+		popularity: 200,
 		icon: Code,
 		category: 'development',
 		subcategory: 'javascript',
@@ -88,10 +88,7 @@ export const javascriptWidgets: Widget[] = [
 	},
 	{
 		id: 'http-status-codes',
-		// Вордстат 22.08.2026: «коды ответов http» / «http коды ответов» и
-		// смежные формулировки ≈1182/мес — нишевый разработческий справочник,
-		// без вычислений, интент однозначный (нет посторонних омонимов).
-		searchVolume: 1182,
+		popularity: 250,
 		icon: Server,
 		category: 'development',
 		subcategory: 'javascript',

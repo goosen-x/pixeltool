@@ -34,7 +34,7 @@ const CATEGORY_LABEL = DIAGRAM_CATEGORY_LABEL
 type Category = DiagramCategory
 
 // Верх и лево ромба — фиолетовые, низ и право — красные: визуально делят
-// четыре базовые точки на две пары, как попросили на скриншоте схемы.
+// четыре базовые точки на две пары.
 const POINT_ACCENT_COLOR: Partial<Record<FullPointKey, string>> = {
 	day: CATEGORY_COLOR.familyDiagonal,
 	month: CATEGORY_COLOR.familyDiagonal,

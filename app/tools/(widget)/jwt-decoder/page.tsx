@@ -554,8 +554,8 @@ export default function JWTDecoderPage() {
 							</Button>
 						</div>
 
-						{/* Payload первым: за ним приходят в 9 случаях из 10, а заголовок
-						    смотрят только когда что-то сломалось. */}
+						{/* Payload первым: чаще всего нужен он, а заголовок смотрят только
+						    когда что-то сломалось. */}
 						<div>
 							{sectionTitle('Payload', PAYLOAD_COLOR)}
 							{Object.keys(decoded.payload).length > 0 ? (

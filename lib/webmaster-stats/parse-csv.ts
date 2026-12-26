@@ -52,8 +52,8 @@ const toNumberOrNull = (value: string): number | null => {
 }
 
 /** Разбирает CSV из «Расширенной аналитики поисковых запросов по URL»
- *  Яндекс.Вебмастера (см. docs/seo/webmaster-url-report-2026-09.md) —
- *  только агрегаты по странице за период, без разбивки по бакетам позиций. */
+ *  Яндекс.Вебмастера: только агрегаты по странице за период, без разбивки по
+ *  бакетам позиций. */
 export function parseWebmasterCsv(raw: string): WebmasterStatRow[] {
 	const lines = raw.split(/\r?\n/).filter(line => line.trim().length > 0)
 	const [, ...dataLines] = lines // первая строка — заголовок, пропускаем

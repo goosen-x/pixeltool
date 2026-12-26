@@ -1,11 +1,8 @@
 /* eslint-disable no-console */
-// Единый формат заявки для бота лидов. Одинаковый файл во всех проектах
-// GooseLabs: меняешь здесь, переноси и туда.
-//
-// Все заявки со всех сайтов пишутся в одну базу (lib/lead-store.ts) и идут
-// в один бот и чат (TELEGRAM_LEADS_BOT_TOKEN, TELEGRAM_LEADS_CHAT_ID).
-// Хэштеги в первой строке позволяют отфильтровать заявки по сайту и форме
-// прямо в Telegram, номер заявки совпадает с id в базе.
+// Формат заявки с формы. Заявка пишется в базу (lib/lead-store.ts) и уходит в
+// Telegram (TELEGRAM_LEADS_BOT_TOKEN, TELEGRAM_LEADS_CHAT_ID). Хэштеги в первой
+// строке позволяют отфильтровать заявки по форме прямо в Telegram, номер заявки
+// совпадает с id в базе.
 
 import { ATTRIBUTION_PARAMS, type Attribution, type Touch } from './attribution'
 import { markLeadSent, saveLead } from './lead-store'
@@ -16,13 +13,13 @@ export type LeadField = [
 ]
 
 export interface Lead {
-	/** Домен сайта, например gooselabs.ru */
+	/** Домен сайта, например pixeltool.pro */
 	site: string
-	/** Хэштег сайта латиницей: gooselabs, pixeltool, portfolio */
+	/** Хэштег сайта латиницей, например pixeltool */
 	siteTag: string
 	/** Название формы по-человечески */
 	form: string
-	/** Хэштег формы латиницей: quiz, brief, contact */
+	/** Хэштег формы латиницей, например contact */
 	formTag: string
 	fields: LeadField[]
 	/** Контакты отдельными колонками для базы */

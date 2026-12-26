@@ -7,10 +7,7 @@ import { WebmasterStatsTable } from '@/components/dev/WebmasterStatsTable'
 import { WebmasterStatsImportForm } from '@/components/dev/WebmasterStatsImportForm'
 
 /**
- * Внутренняя, как /dev/candidates и /dev/serp: 404 на проде (флаг dev
- * ниже). Читает боевую БД напрямую — локально доступна через SSH-туннель
- * (см. комментарий у DATABASE_URL в .env.local), отдельной прод-версии
- * страницы не нужно.
+ * Внутренняя, как /dev/candidates и /dev/serp: 404 на проде (флаг dev ниже).
  */
 export const metadata: Metadata = {
 	robots: {
@@ -39,12 +36,8 @@ export default async function DevWebmasterStatsPage() {
 				Яндекс.Вебмастер — статистика по URL
 			</h1>
 			<p className='mt-1 text-sm text-muted-foreground'>
-				{rows.length} строк в базе. Данные — из инструмента «Расширенная
-				аналитика поисковых запросов по URL» (β), см.{' '}
-				<code className='font-mono'>
-					docs/seo/webmaster-url-report-2026-09.md
-				</code>
-				.
+				{rows.length} строк в базе. Данные из инструмента «Расширенная аналитика
+				поисковых запросов по URL» (β).
 			</p>
 			{dbUnavailable && (
 				<p className='mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400'>

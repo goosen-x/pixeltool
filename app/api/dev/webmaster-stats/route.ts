@@ -5,7 +5,7 @@ import { parseWebmasterCsv } from '@/lib/webmaster-stats/parse-csv'
 import { saveWebmasterStats } from '@/lib/webmaster-stats/store'
 
 // Тот же принцип, что у страницы /dev/webmaster-stats: 404 на проде, роут
-// только для локальной разработки (через SSH-туннель к боевой БД).
+// только для локальной разработки.
 export async function POST(request: NextRequest) {
 	if (!dev) return new NextResponse(null, { status: 404 })
 

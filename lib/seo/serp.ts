@@ -5,11 +5,9 @@
  * (роль `search-api.webSearch.user`, см. lib/seo/wordstat.ts): ключ и folderId
  * берутся из тех же переменных, отдельной настройки не нужно.
  *
- * Google — Custom Search JSON API. Он требует двух вещей, которых у проекта
- * пока нет: включённого customsearch в облачном проекте (сейчас ключ отдаёт
- * 403 «Requests to this API are blocked») и идентификатора программируемого
- * поисковика cx. Пока их нет, гугловая половина возвращает null, а не врёт
- * выдуманным числом.
+ * Google — Custom Search JSON API. Ему нужны включённый customsearch в облачном
+ * проекте и идентификатор программируемого поисковика cx. Без них гугловая
+ * половина возвращает null, а не врёт выдуманным числом.
  */
 
 const YANDEX_API = 'https://searchapi.api.cloud.yandex.net/v2/web/search'
@@ -50,7 +48,7 @@ export interface SerpPosition {
 	position: number | null
 	/** Конкретный URL, который занял эту позицию. */
 	url: string | null
-	/** Кто стоит выше — для оценки конкуренции. */
+	/** Домены с первой страницы выдачи, сверху вниз до нашего сайта. */
 	top: string[]
 }
 

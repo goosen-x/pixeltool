@@ -100,7 +100,7 @@ describe('safeFetch', () => {
 })
 
 describe('toSafePublicUrl', () => {
-	it('отбрасывает логин и пароль из адреса (обратная связь 24.11: https://inbox@yuriyp.ru)', async () => {
+	it('отбрасывает логин и пароль из адреса', async () => {
 		expect(
 			(await toSafePublicUrl('https://inbox@93.184.216.34/page')).href
 		).toBe('https://93.184.216.34/page')

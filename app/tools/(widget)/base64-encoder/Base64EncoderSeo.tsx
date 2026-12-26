@@ -2,8 +2,8 @@ import Link from 'next/link'
 
 /**
  * SEO-контент под Base64-кодировщиком. Закрывает то, что не поместилось в
- * FAQ: феномен data:image/png;base64 (крупный кластер спроса) и разницу
- * между обычным Base64 и URL-безопасным вариантом.
+ * FAQ: феномен data:image/png;base64 и разницу между обычным Base64 и
+ * URL-безопасным вариантом.
  */
 export function Base64EncoderSeo() {
 	return (

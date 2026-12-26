@@ -62,10 +62,9 @@ export async function generateStaticParams() {
 	return unitPairs.map(pair => ({ pair: pair.slug }))
 }
 
-// Закрытый список слагов — только проверенные по Вордстату пары, не все 491
-// кандидат из merged-tool-candidates.md. Без dynamicParams=false несуществующий слаг
+// Закрытый список слагов. Без dynamicParams=false несуществующий слаг
 // рендерился бы через notFound() внутри ISR-роута и кэшировался с кодом 200
-// (тот же soft-404, что уже чинили для /blog/[slug] — см. blog-soft-404).
+// (soft-404).
 export const dynamicParams = false
 
 export default async function UnitPairPage(props: Params) {

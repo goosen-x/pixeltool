@@ -10,9 +10,8 @@ interface ContactRequest {
 	attribution?: unknown
 }
 
-// Заявки со всех сайтов GooseLabs пишутся в одну базу (таблица site_leads)
-// и идут в один бот лидов. Формат и хранение общие: lib/lead-message.ts,
-// lib/lead-store.ts, lib/attribution.ts.
+// Формат заявки и запись в базу: lib/lead-message.ts и lib/lead-store.ts,
+// источник перехода: lib/attribution.ts.
 function toLead(data: ContactRequest) {
 	return {
 		site: 'pixeltool.pro',

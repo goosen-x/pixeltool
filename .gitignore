@@ -42,9 +42,19 @@ CLAUDE.md
 .agents/
 .codex/
 AGENTS.md
+/skills-lock.json
 
 # Dev docs & reports
 docs/
+
+# Закрытые материалы: репозиторий открыт всем, держим их у владельца
+/deploy/
+/nginx/
+/backups/
+/reports/
+/lib/seo/*.md
+/lib/seo/phrases.txt
+.playwright-mcp/
 
 # Backup & junk
 *.bak

@@ -24,7 +24,7 @@ describe('getOutboundProxyUrl', () => {
 		expect(getOutboundProxyUrl()).toBe('http://a:1')
 	})
 
-	it('падает обратно на телеграмный прокси — он уже настроен на проде', () => {
+	it('без своей переменной берёт прокси для Telegram', () => {
 		delete process.env.OUTBOUND_PROXY_URL
 		process.env.TELEGRAM_PROXY_URL = 'http://b:2'
 

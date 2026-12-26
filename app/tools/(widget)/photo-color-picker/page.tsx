@@ -134,7 +134,7 @@ class ReadableError extends Error {}
 
 // Android отдаёт фото из галереи по временной ссылке. Если фото лежит только
 // в облаке (Google Фото) или ещё скачивается, чтение падает с NotReadableError:
-// «The requested file could not be read…» (отчёт 02.12.2026, Chrome на Android).
+// «The requested file could not be read…».
 // Копируем файл в память сразу после выбора, при сбое — ещё раз через полсекунды;
 // дальше всё читается из копии, и временная ссылка больше не нужна.
 const isNotReadable = (err: unknown) =>
@@ -160,9 +160,8 @@ async function copyToMemory(file: File): Promise<File> {
 	}
 }
 
-// TIFF открывает только Safari. Остальным браузерам раньше показывали
-// «пересохраните в JPG», но в TIFF обычно приходят сканы документов
-// (отзыв 03.11.2026: скан заявления), и пересохранять человеку нечем.
+// TIFF открывает только Safari. В этом формате обычно хранят сканы документов,
+// и пересохранить их в JPG человеку нечем, поэтому декодируем сами.
 async function drawTiffToCanvas(file: File, canvas: HTMLCanvasElement) {
 	let decoded
 	try {
@@ -198,9 +197,8 @@ async function drawTiffToCanvas(file: File, canvas: HTMLCanvasElement) {
 
 // Сначала то, что умеет сам браузер: так быстрее и без лишней загрузки.
 // Если браузер не справился, смотрим, что это за файл на самом деле.
-// HEIC (фото с айфона) открывает только Safari, а в Chrome и на Android
-// раньше был отказ: с сентября по ноябрь 2026 это больше половины всех
-// отчётов «не удалось прочитать файл». Для HEIC подгружаем декодер libheif.
+// HEIC (фото с айфона) открывает только Safari, для остальных браузеров
+// подгружаем декодер libheif.
 async function decodeToCanvas(file: File, canvas: HTMLCanvasElement) {
 	const format = await sniffImageFormat(file)
 	if (format === 'empty') {
@@ -546,9 +544,8 @@ export default function PhotoColorPickerPage() {
 				return
 			}
 			setErrorMessage('Не получилось прочитать файл. Попробуйте другое фото.')
-			// Раньше причина сбоя терялась на экране пользователя и никуда
-			// больше не попадала — мы о нём не узнавали, пока человек сам не
-			// напишет через форму обратной связи.
+			// Причину сбоя отправляем в отчёт: иначе её увидит только сам человек
+			// на своём экране.
 			const message = err instanceof Error ? err.message : String(err)
 			void reportClientError({
 				title: 'photo-color-picker: не удалось прочитать файл',

@@ -1,17 +1,6 @@
 import { HttpsProxyAgent } from 'https-proxy-agent'
 import https from 'https'
 
-/**
- * Прод-сервер не может напрямую достучаться до api.telegram.org — TCP на 443
- * молча дропается на уровне провайдера/аплинка (ICMP и обычный HTTPS до
- * других хостов при этом работают, файрвол сервера ни при чём — проверено).
- * Без прокси api.telegram.org недостижим вообще, поэтому запросы к Telegram
- * идут через HTTP-прокси, а не через обычный fetch.
- *
- * Та же проблема и то же решение уже были в другом проекте (autozorro.club,
- * lib/telegram-gateway/client.ts) — код перенесён оттуда почти без изменений.
- */
-
 function getProxyUrls(): string[] {
 	const raw = process.env.TELEGRAM_PROXY_URL
 	if (!raw) return []
@@ -67,8 +56,7 @@ function fetchViaProxy(
 
 /**
  * fetch с фолбэком через список прокси из TELEGRAM_PROXY_URL (через запятую).
- * Без переменной — обычный fetch напрямую (на случай, если блокировку когда-
- * нибудь снимут и прокси перестанет быть нужен).
+ * Без переменной запрос идёт обычным fetch напрямую.
  */
 export async function telegramFetch(
 	url: string,
@@ -96,7 +84,7 @@ export async function telegramFetch(
 }
 
 /**
- * Отправить простое HTML-сообщение в общий чат уведомлений сайта
+ * Отправить простое HTML-сообщение в чат уведомлений сайта
  * (TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID) через telegramFetch выше.
  */
 export async function sendTelegramMessage(text: string): Promise<void> {

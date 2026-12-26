@@ -17,7 +17,7 @@ import {
 export const cssWidgets: Widget[] = [
 	{
 		id: 'css-clamp-calculator',
-		searchVolume: 173,
+		popularity: 120,
 		icon: Ruler,
 		iconName: 'Ruler',
 		category: 'development',
@@ -44,7 +44,7 @@ export const cssWidgets: Widget[] = [
 	},
 	{
 		id: 'flexbox-generator',
-		searchVolume: 1758,
+		popularity: 320,
 		icon: Box,
 		category: 'development',
 		subcategory: 'css',
@@ -75,7 +75,7 @@ export const cssWidgets: Widget[] = [
 	},
 	{
 		id: 'grid-generator',
-		searchVolume: 1699,
+		popularity: 300,
 		icon: Grid3X3,
 		category: 'development',
 		subcategory: 'css',
@@ -101,7 +101,7 @@ export const cssWidgets: Widget[] = [
 	},
 	{
 		id: 'css-specificity',
-		searchVolume: 75,
+		popularity: 70,
 		icon: Hash,
 		category: 'development',
 		subcategory: 'css',
@@ -122,7 +122,7 @@ export const cssWidgets: Widget[] = [
 	},
 	{
 		id: 'bezier-curve',
-		searchVolume: 115,
+		popularity: 100,
 		icon: Spline,
 		category: 'development',
 		subcategory: 'css',
@@ -148,7 +148,7 @@ export const cssWidgets: Widget[] = [
 	},
 	{
 		id: 'color-converter',
-		searchVolume: 1132,
+		popularity: 230,
 		icon: Palette,
 		category: 'development',
 		subcategory: 'css',
@@ -170,7 +170,7 @@ export const cssWidgets: Widget[] = [
 	},
 	{
 		id: 'css-minifier',
-		searchVolume: 85,
+		popularity: 80,
 		icon: Minimize2,
 		iconName: 'Palette',
 		category: 'development',
@@ -199,7 +199,7 @@ export const cssWidgets: Widget[] = [
 	},
 	{
 		id: 'px-rem-converter',
-		searchVolume: 90,
+		popularity: 90,
 		icon: ArrowLeftRight,
 		category: 'development',
 		subcategory: 'css',
@@ -225,7 +225,7 @@ export const cssWidgets: Widget[] = [
 	},
 	{
 		id: 'css-box-shadow',
-		searchVolume: 2758,
+		popularity: 340,
 		icon: Square,
 		category: 'development',
 		subcategory: 'css',
@@ -257,7 +257,7 @@ export const cssWidgets: Widget[] = [
 	},
 	{
 		id: 'css-gradient',
-		searchVolume: 865,
+		popularity: 190,
 		icon: Layers,
 		category: 'development',
 		subcategory: 'css',
@@ -284,7 +284,7 @@ export const cssWidgets: Widget[] = [
 	},
 	{
 		id: 'color-contrast',
-		searchVolume: 4244,
+		popularity: 390,
 		icon: Circle,
 		category: 'development',
 		subcategory: 'css',
@@ -313,7 +313,7 @@ export const cssWidgets: Widget[] = [
 	},
 	{
 		id: 'css-keyframes',
-		searchVolume: 23,
+		popularity: 30,
 		icon: Sparkles,
 		category: 'development',
 		subcategory: 'css',

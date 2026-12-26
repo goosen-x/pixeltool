@@ -20,7 +20,7 @@ const HUB_PATH = 'volume-calculator'
 const HUB_TITLE = 'Калькулятор объёма'
 
 // Справочные блоки под вступлением: формула, пример, таблица. Есть не у
-// всех фигур, а там, где страница уже собирает показы и ей мало абзацев.
+// всех фигур, а там, где странице мало абзацев.
 const SHAPE_SEO: Partial<Record<string, ComponentType>> = {
 	cilindra: CylinderVolumeSeo
 }
@@ -76,10 +76,9 @@ export async function generateStaticParams() {
 	return geometryPagesByKind(KIND).map(page => ({ shape: page.slug }))
 }
 
-// Закрытый список слагов — только проверенные Вордстатом фигуры. Без
-// dynamicParams=false несуществующий слаг рендерился бы через notFound()
-// внутри ISR-роута и кэшировался с кодом 200 (тот же soft-404, что чинили
-// для /blog/[slug] и страниц пар единиц).
+// Закрытый список слагов. Без dynamicParams=false несуществующий слаг
+// рендерился бы через notFound() внутри ISR-роута и кэшировался с кодом 200
+// (soft-404).
 export const dynamicParams = false
 
 export default async function GeometryShapePage(props: Params) {

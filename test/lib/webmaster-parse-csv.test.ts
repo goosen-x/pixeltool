@@ -3,7 +3,7 @@ import { parseWebmasterCsv } from '@/lib/webmaster-stats/parse-csv'
 
 const header = 'URL,Период,Показы,Клики,CTR,Позиция,Позиция клика'
 const row = (period: string) =>
-	`${header}\n/tools/invisible-character,${period},26869,350,1.3,7.91,5.63\n`
+	`${header}\n/tools/qr-generator,${period},1000,25,2.5,6.4,3.2\n`
 
 describe('parseWebmasterCsv', () => {
 	it('принимает период в ISO', () => {
@@ -29,12 +29,12 @@ describe('parseWebmasterCsv', () => {
 	it('читает числовые колонки и необязательную позицию клика', () => {
 		const [stat] = parseWebmasterCsv(row('01.09.2026 - 13.09.2026'))
 		expect(stat).toMatchObject({
-			path: '/tools/invisible-character',
-			impressions: 26869,
-			clicks: 350,
-			ctr: 1.3,
-			avgPosition: 7.91,
-			avgClickPosition: 5.63
+			path: '/tools/qr-generator',
+			impressions: 1000,
+			clicks: 25,
+			ctr: 2.5,
+			avgPosition: 6.4,
+			avgClickPosition: 3.2
 		})
 	})
 
