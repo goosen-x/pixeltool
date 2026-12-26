@@ -18,15 +18,13 @@ describe('интерфейс конвертера', () => {
 			target: { value: '#ff0000' }
 		})
 		expect(input()).toHaveValue('#FF000080')
-		fireEvent.keyDown(
-			screen.getByLabelText('Непрозрачность').querySelector('[role=slider]')!,
-			{ key: 'Home' }
-		)
+		fireEvent.keyDown(screen.getByRole('slider', { name: 'Непрозрачность' }), {
+			key: 'Home'
+		})
 		expect(input()).toHaveValue('#FF000000')
-		fireEvent.keyDown(
-			screen.getByLabelText('Канал R').querySelector('[role=slider]')!,
-			{ key: 'ArrowLeft' }
-		)
+		fireEvent.keyDown(screen.getByRole('slider', { name: 'Канал R' }), {
+			key: 'ArrowLeft'
+		})
 		expect(input()).toHaveValue('#FE000000')
 	})
 
