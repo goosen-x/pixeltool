@@ -37,6 +37,55 @@ describe('калькулятор площади', () => {
 		)
 	})
 
+	it('сохраняет размеры каждой фигуры при переключении', () => {
+		render(<AreaCalculator />)
+		input('Длина a в м', '7,5')
+		fireEvent.click(screen.getByRole('button', { name: 'Круг', exact: true }))
+		input('Диаметр D в м', '2')
+		fireEvent.click(screen.getByRole('button', { name: 'Прямоугольник' }))
+		expect(screen.getByRole('textbox', { name: 'Длина a в м' })).toHaveValue(
+			'7,5'
+		)
+		expect(screen.getByText('30')).toBeInTheDocument()
+		fireEvent.click(screen.getByRole('button', { name: 'Круг', exact: true }))
+		expect(screen.getByRole('textbox', { name: 'Диаметр D в м' })).toHaveValue(
+			'2'
+		)
+		expect(screen.getByText('3,14')).toBeInTheDocument()
+	})
+
+	it('переводит сохранённый ввод скрытой фигуры в новые единицы', () => {
+		render(<AreaCalculator />)
+		input('Длина a в м', '7,5')
+		fireEvent.change(screen.getByRole('combobox', { name: 'Фигура' }), {
+			target: { value: 'circle' }
+		})
+		fireEvent.change(
+			screen.getByRole('combobox', { name: 'Единица измерения ввода' }),
+			{
+				target: { value: 'cm' }
+			}
+		)
+		fireEvent.change(screen.getByRole('combobox', { name: 'Фигура' }), {
+			target: { value: 'rectangle' }
+		})
+		expect(screen.getByRole('textbox', { name: 'Длина a в см' })).toHaveValue(
+			'750'
+		)
+		expect(screen.getByText('30')).toBeInTheDocument()
+	})
+
+	it('сохраняет незавершённый ввод при возврате к фигуре', () => {
+		render(<AreaCalculator />)
+		input('Длина a в м', '')
+		fireEvent.click(screen.getByRole('button', { name: 'Круг', exact: true }))
+		fireEvent.click(screen.getByRole('button', { name: 'Прямоугольник' }))
+		expect(screen.getByRole('textbox', { name: 'Длина a в м' })).toHaveValue('')
+		expect(screen.getByRole('status')).toHaveTextContent(
+			'Заполните все размеры'
+		)
+	})
+
 	it('мобильный выбор фигуры меняет расчёт', () => {
 		render(<AreaCalculator />)
 		fireEvent.change(screen.getByRole('combobox', { name: 'Фигура' }), {

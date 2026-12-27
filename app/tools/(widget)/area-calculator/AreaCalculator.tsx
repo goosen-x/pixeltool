@@ -42,9 +42,12 @@ export function AreaCalculator({ initialShapeId }: AreaCalculatorProps) {
 	const shapes = useMemo(() => shapesByKind('area'), [])
 	const [shapeId, setShapeId] = useState(initialShapeId ?? shapes[0].id)
 	const [unit, setUnit] = useState<LengthUnit>('m')
-	const [values, setValues] = useState<Record<string, string>>(() =>
-		areaPresets(shapes.find(s => s.id === (initialShapeId ?? shapes[0].id))!)
+	const [shapeValues, setShapeValues] = useState<
+		Record<string, Record<string, string>>
+	>(() =>
+		Object.fromEntries(shapes.map(shape => [shape.id, areaPresets(shape)]))
 	)
+	const values = shapeValues[shapeId] ?? shapeValues[shapes[0].id]
 	// Проёмы добавляет пользователь; размеры хранятся в текущих единицах.
 	const [openings, setOpenings] = useState<OpeningInput[]>([])
 
@@ -77,8 +80,6 @@ export function AreaCalculator({ initialShapeId }: AreaCalculatorProps) {
 	const selectShape = (next: Shape) => {
 		if (next.id === shapeId) return
 		setShapeId(next.id)
-		// Примеры заданы в метрах; переводим их в выбранные единицы.
-		setValues(areaPresets(next, unit))
 	}
 
 	const numbers = useMemo(() => {
@@ -115,11 +116,16 @@ export function AreaCalculator({ initialShapeId }: AreaCalculatorProps) {
 	// Смена единиц пересчитывает введённые размеры: фигура остаётся той же,
 	// меняется только запись (5 м → 500 см).
 	const changeUnit = (next: LengthUnit) => {
-		setValues(current =>
+		setShapeValues(current =>
 			Object.fromEntries(
-				Object.entries(current).map(([key, raw]) => [
-					key,
-					convertLengthInput(raw, unit, next)
+				Object.entries(current).map(([id, dimensions]) => [
+					id,
+					Object.fromEntries(
+						Object.entries(dimensions).map(([key, raw]) => [
+							key,
+							convertLengthInput(raw, unit, next)
+						])
+					)
 				])
 			)
 		)
@@ -215,7 +221,8 @@ export function AreaCalculator({ initialShapeId }: AreaCalculatorProps) {
 
 				<div className='order-1 space-y-4 md:order-2'>
 					<p className='text-sm text-muted-foreground'>
-						Введите свои размеры. Площадь пересчитывается сразу.
+						Здесь размеры для примера. Замените их своими, площадь пересчитается
+						сразу.
 					</p>
 					<div className='grid gap-3 sm:grid-cols-2'>
 						{shape.fields.map(field => (
@@ -235,13 +242,16 @@ export function AreaCalculator({ initialShapeId }: AreaCalculatorProps) {
 										)
 									}
 									onChange={event =>
-										setValues(current => ({
+										setShapeValues(current => ({
 											...current,
-											[field.key]: event.target.value
+											[shape.id]: {
+												...current[shape.id],
+												[field.key]: event.target.value
+											}
 										}))
 									}
 									aria-label={`${field.name ?? `Размер ${field.label}`} в ${LENGTH_LABELS[unit]}`}
-									className='w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+									className='w-full rounded-md border bg-background px-3 py-2 text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 								/>
 							</label>
 						))}
@@ -254,25 +264,25 @@ export function AreaCalculator({ initialShapeId }: AreaCalculatorProps) {
 								количество. Вычитаются из площади стен
 							</span>
 							{openings.map((opening, index) => (
-								<div key={index} className='flex items-center gap-2'>
+								<div
+									key={index}
+									className='grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 rounded-lg border p-2'
+								>
 									<OpeningField
 										value={opening.width}
 										label={`ширина, ${LENGTH_LABELS[unit]}`}
 										onChange={width => updateOpening(index, { width })}
 									/>
-									<span className='text-muted-foreground'>×</span>
 									<OpeningField
 										value={opening.height}
 										label={`высота, ${LENGTH_LABELS[unit]}`}
 										onChange={height => updateOpening(index, { height })}
 									/>
-									<span className='text-muted-foreground'>×</span>
 									<OpeningField
 										value={opening.count}
 										label='количество, шт.'
 										onChange={count => updateOpening(index, { count })}
 									/>
-									<span className='text-sm text-muted-foreground'>шт.</span>
 									<Button
 										size='icon'
 										variant='ghost'
@@ -377,14 +387,17 @@ function OpeningField({
 	onChange: (value: string) => void
 }) {
 	return (
-		<input
-			type='text'
-			inputMode='decimal'
-			value={value.replace('.', ',')}
-			onChange={event => onChange(event.target.value)}
-			aria-label={`Проём: ${label}`}
-			placeholder={label.split(',')[0]}
-			className='w-16 min-w-0 max-w-24 flex-1 rounded-md border bg-background px-2 py-1 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-		/>
+		<label className='min-w-0 text-xs text-muted-foreground'>
+			<span className='mb-1 block'>{label}</span>
+			<input
+				type='text'
+				inputMode='decimal'
+				value={value.replace('.', ',')}
+				onChange={event => onChange(event.target.value)}
+				aria-label={`Проём: ${label}`}
+				placeholder={label.split(',')[0]}
+				className='w-full min-w-0 rounded-md border bg-background px-2 py-2 text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+			/>
+		</label>
 	)
 }
