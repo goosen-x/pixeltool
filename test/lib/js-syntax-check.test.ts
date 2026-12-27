@@ -51,10 +51,10 @@ describe('checkJsSyntax', () => {
 		)
 	})
 
-	it('в режиме ES5 отклоняет const и подсказывает выбрать Latest', () => {
+	it('в режиме ES5 отклоняет const и подсказывает выбрать современный режим', () => {
 		const r = checkJsSyntax('const a = () => 1', 'es5')
 		expect(r.valid).toBe(false)
-		expect(r.error?.hint).toMatch(/Latest/)
+		expect(r.error?.hint).toMatch(/Современный/)
 		expect(checkJsSyntax('a?.b ?? c', 'es6').valid).toBe(false)
 		expect(checkJsSyntax('a?.b ?? c', 'es2020').valid).toBe(true)
 	})
@@ -89,5 +89,49 @@ describe('пример «ES6 модули» со страницы', () => {
 	it('проходит проверку', () => {
 		const code = `import { sum, multiply } from './math.js';\n\nexport const total = (items) => items.reduce(sum, 0);\nexport default function double(x) {\n  return multiply(x, 2);\n}`
 		expect(checkJsSyntax(code, 'es6').valid).toBe(true)
+	})
+})
+
+describe('статистика объявленных переменных', () => {
+	it('считает имена из вложенной деструктуризации, пропуская ключи и пустые места', () => {
+		const r = checkJsSyntax(`
+			const { a, nested: { b }, ...rest } = obj;
+			const [first, , last = 3] = items;
+		`)
+		expect(r.valid).toBe(true)
+		expect(r.stats?.variables).toBe(5)
+	})
+
+	it('не включает параметры, импорты и присваивания в объявления переменных', () => {
+		const r = checkJsSyntax(`
+			import { x } from './x.js';
+			function f({ a, b }) { let c; return c; }
+			({ a, b } = obj);
+		`)
+		expect(r.valid).toBe(true)
+		expect(r.stats).toMatchObject({ variables: 1, imports: 1, functions: 1 })
+	})
+
+	it('обрабатывает переименование, значения по умолчанию и rest-массивы', () => {
+		expect(
+			checkJsSyntax(`const { key: renamed = 1, list: [a, ...tail] } = obj;`)
+				.stats?.variables
+		).toBe(3)
+		expect(
+			checkJsSyntax(`const [a, ...[b, c]] = items;`).stats?.variables
+		).toBe(3)
+	})
+})
+
+describe('предупреждения о console.log', () => {
+	it('не принимает строковый литерал или текст JSX за имя console', () => {
+		expect(
+			checkJsSyntax(`const a = "console".log; const b = <p>console.log</p>;`)
+				.warnings
+		).toEqual([])
+	})
+
+	it('сохраняет предупреждение для настоящего console.log', () => {
+		expect(checkJsSyntax('console.log("test")').warnings).toHaveLength(1)
 	})
 })

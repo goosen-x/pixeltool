@@ -73,7 +73,7 @@ export const javascriptWidgets: Widget[] = [
 			'Проверьте JavaScript онлайн: найдите синтаксические ошибки в коде ES6/ES2020+ и JSX прямо в браузере, без запуска.',
 		recommendedTools: ['json-tools', 'regex-tester'],
 		difficulty: 'intermediate',
-		updatedAt: '2026-11-28',
+		updatedAt: '2026-12-28',
 		tags: [
 			'проверка js',
 			'проверить javascript',
