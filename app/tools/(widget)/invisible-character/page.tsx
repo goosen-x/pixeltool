@@ -2,6 +2,7 @@
 
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
+import { InvisibleQuickTools } from '@/components/tools/InvisibleQuickTools'
 import { InvisiblePlatformGrid } from '@/components/tools/InvisiblePlatformGrid'
 import { InvisibleCharacterCatalog } from '@/components/tools/InvisibleCharacterCatalog'
 import { InvisibleCharacterSeo } from './InvisibleCharacterSeo'
@@ -12,6 +13,8 @@ export default function InvisibleCharacterPage() {
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
+			<InvisibleQuickTools />
+
 			<InvisiblePlatformGrid />
 
 			<InvisibleCharacterCatalog />
