@@ -277,6 +277,42 @@ function tryParse(code: string, version: JsVersion) {
 	}
 }
 
+/** Считает имена в объявлениях, включая вложенную деструктуризацию. */
+function countBindings(pattern: unknown): number {
+	if (!pattern || typeof pattern !== 'object') return 0
+	const node = pattern as {
+		type: string
+		left?: unknown
+		argument?: unknown
+		elements?: unknown[]
+		properties?: { type: string; argument?: unknown; value?: unknown }[]
+	}
+	switch (node.type) {
+		case 'Identifier':
+			return 1
+		case 'AssignmentPattern':
+			return countBindings(node.left)
+		case 'RestElement':
+			return countBindings(node.argument)
+		case 'ArrayPattern':
+			return (node.elements ?? []).reduce<number>(
+				(total, element) => total + countBindings(element),
+				0
+			)
+		case 'ObjectPattern':
+			return (node.properties ?? []).reduce(
+				(total, property) =>
+					total +
+					countBindings(
+						property.type === 'RestElement' ? property.argument : property.value
+					),
+				0
+			)
+		default:
+			return 0
+	}
+}
+
 function countStats(ast: unknown): JsStats {
 	const stats: JsStats = {
 		functions: 0,
@@ -301,7 +337,7 @@ function countStats(ast: unknown): JsStats {
 				stats.functions++
 				break
 			case 'VariableDeclarator':
-				stats.variables++
+				stats.variables += countBindings((node as { id?: unknown }).id)
 				break
 			case 'ClassDeclaration':
 			case 'ClassExpression':
@@ -343,8 +379,10 @@ function collectWarnings(code: string, module: boolean): string[] {
 	if (
 		has(
 			(t, i) =>
+				t.type.label === 'name' &&
 				t.value === 'console' &&
 				tokens[i + 1]?.type.label === '.' &&
+				tokens[i + 2]?.type.label === 'name' &&
 				tokens[i + 2]?.value === 'log'
 		)
 	)
@@ -381,7 +419,7 @@ export function checkJsSyntax(
 		if (version !== 'latest' && !('error' in tryParse(code, 'latest'))) {
 			error.hint =
 				`Этот синтаксис появился после ${version.toUpperCase()}. ` +
-				'Если код не должен работать в старых браузерах, выберите «Latest».'
+				'Если код не должен работать в старых браузерах, выберите «Современный».'
 		}
 		return { valid: false, error, module: false, warnings: [] }
 	}

@@ -836,9 +836,9 @@ export const widgetMetadata: Record<string, WidgetMetadata> = {
 	},
 	'javascript-syntax-checker': {
 		ru: {
-			title: 'Проверка Синтаксиса JavaScript - ES6+ Валидатор | Бесплатно',
+			title: 'Проверка синтаксиса JavaScript и JSX онлайн',
 			description:
-				'Проверяйте синтаксис JavaScript с поддержкой последних ES функций. Обнаружение ошибок в реальном времени.',
+				'Проверьте JavaScript и JSX без запуска кода. Первая синтаксическая ошибка со строкой, столбцом и подсказкой. Режимы ES5, ES6, ES2020 и современный JavaScript.',
 			keywords: [
 				'проверка синтаксиса javascript',
 				'js синтаксис',

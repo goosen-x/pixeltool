@@ -133,6 +133,7 @@ export default function JavaScriptSyntaxCheckerPage() {
 	const [code, setCode] = useState('')
 	const [mode, setMode] = useState<JsVersion>('latest')
 	const [copied, setCopied] = useState(false)
+	const [copyError, setCopyError] = useState('')
 	const textareaRef = useRef<HTMLTextAreaElement>(null)
 
 	// Разбор дешёвый (acorn), поэтому проверяем на каждое изменение, без кнопки.
@@ -151,6 +152,12 @@ export default function JavaScriptSyntaxCheckerPage() {
 		if (!el || !result?.error) return
 		el.focus()
 		el.setSelectionRange(result.error.offset, result.error.offset + 1)
+		const lineHeight = parseFloat(getComputedStyle(el).lineHeight)
+		el.scrollTop = Math.max(
+			0,
+			(result.error.line - 1) * lineHeight - el.clientHeight / 2
+		)
+		el.scrollIntoView({ block: 'center', behavior: 'smooth' })
 	}
 
 	const loadExample = (example: CodeExample) => {
@@ -158,41 +165,59 @@ export default function JavaScriptSyntaxCheckerPage() {
 		setMode(example.mode)
 	}
 
-	const copyResult = () => {
+	const copyResult = async () => {
 		if (!result) return
 
 		const text = result.valid
-			? `Синтаксис корректен\n\nФункций: ${result.stats?.functions ?? 0}\nПеременных: ${result.stats?.variables ?? 0}\nКлассов: ${result.stats?.classes ?? 0}` +
+			? `Синтаксис корректен\n\nФункций: ${result.stats?.functions ?? 0}\nПеременных: ${result.stats?.variables ?? 0}\nКлассов: ${result.stats?.classes ?? 0}\nИмпортов: ${result.stats?.imports ?? 0}\nЭкспортов: ${result.stats?.exports ?? 0}` +
 				(result.warnings.length ? `\n\n${result.warnings.join('\n')}` : '')
 			: `Ошибка синтаксиса: строка ${result.error!.line}, столбец ${result.error!.column}\n${result.error!.message}${result.error!.hint ? '\n' + result.error!.hint : ''}`
 
-		navigator.clipboard.writeText(text)
-		setCopied(true)
-		setTimeout(() => setCopied(false), 2000)
+		setCopyError('')
+		setCopied(false)
+		try {
+			await navigator.clipboard.writeText(text)
+			setCopied(true)
+			setTimeout(() => setCopied(false), 2000)
+		} catch {
+			setCopyError(
+				'Не удалось скопировать отчёт. Выделите и скопируйте результат вручную.'
+			)
+		}
 	}
 
-	const reset = () => setCode('')
+	const reset = () => {
+		setCode('')
+		setCopyError('')
+		setCopied(false)
+	}
 
 	return (
 		<>
 			<Card className='overflow-hidden p-0'>
-				{/* Верхняя полоса: по каким правилам разбирать код. Два тумблера
-				    («Модуль», «JSX») стали таблетками — это флаги режима, а не
-				    настройки с подписями. */}
+				<p className='border-b px-5 py-3 text-sm text-muted-foreground sm:px-6'>
+					JavaScript и JSX проверяются при вводе без запуска. TypeScript и
+					ошибки выполнения не проверяются.
+				</p>
 				<div className={toolBar}>
-					<div className='flex flex-wrap items-center gap-1.5'>
+					<div
+						role='group'
+						aria-label='Версия JavaScript'
+						className='flex flex-wrap items-center gap-1.5'
+					>
 						{(
 							[
 								['es5', 'ES5'],
 								['es6', 'ES6'],
 								['es2020', 'ES2020'],
-								['latest', 'Latest']
+								['latest', 'Современный']
 							] as [JsVersion, string][]
 						).map(([value, label]) => (
 							<button
 								key={value}
 								type='button'
 								onClick={() => setMode(value)}
+								title={`Версия JavaScript: ${label}`}
 								aria-pressed={mode === value}
 								className={toolPill(mode === value, 'font-mono')}
 							>
@@ -207,7 +232,8 @@ export default function JavaScriptSyntaxCheckerPage() {
 							variant='ghost'
 							onClick={copyResult}
 							disabled={!result}
-							title='Скопировать отчёт'
+							title={copied ? 'Отчёт скопирован' : 'Скопировать отчёт'}
+							aria-label={copied ? 'Отчёт скопирован' : 'Скопировать отчёт'}
 							className={toolIconButton}
 						>
 							{copied ? (
@@ -222,6 +248,7 @@ export default function JavaScriptSyntaxCheckerPage() {
 							onClick={reset}
 							disabled={!code}
 							title='Очистить'
+							aria-label='Очистить'
 							className={toolIconButton}
 						>
 							<Trash2 className='h-4 w-4' />
@@ -229,21 +256,32 @@ export default function JavaScriptSyntaxCheckerPage() {
 					</div>
 				</div>
 
-				<div className='grid lg:grid-cols-2'>
+				{copyError && (
+					<p role='alert' className='px-5 py-3 text-sm text-destructive'>
+						{copyError}
+					</p>
+				)}
+				<div className='grid min-w-0 lg:grid-cols-2'>
 					<Textarea
 						ref={textareaRef}
 						id='code-input'
 						value={code}
 						onChange={e => setCode(e.target.value)}
-						placeholder={
-							'Вставьте код JavaScript или JSX.\nПроверка идёт сразу, код не запускается.'
-						}
+						placeholder='Вставьте JavaScript или JSX…'
 						spellCheck={false}
+						wrap='off'
+						autoCapitalize='off'
+						autoCorrect='off'
 						aria-label='Код JavaScript'
-						className='min-h-[20rem] resize-none rounded-none border-0 px-5 py-6 font-mono text-base focus-visible:ring-0 sm:px-6 md:text-sm lg:border-r'
+						className='h-48 min-h-48 min-w-0 resize-y lg:h-80 lg:min-h-80 rounded-none border-0 px-5 py-6 font-mono text-base focus-visible:ring-0 sm:px-6 md:text-sm lg:border-r'
 					/>
 
-					<div className='min-h-[20rem] px-5 py-6 sm:px-6'>
+					<div
+						role='status'
+						aria-live='polite'
+						aria-atomic='true'
+						className='min-w-0 border-t px-5 py-4 break-words sm:px-6 lg:min-h-80 lg:border-t-0 lg:py-6'
+					>
 						{result ? (
 							<>
 								<p
@@ -319,7 +357,10 @@ export default function JavaScriptSyntaxCheckerPage() {
 								)}
 
 								{result.stats && result.valid && (
-									<div className='mt-4 flex flex-wrap gap-x-5 gap-y-1'>
+									<div
+										title='Переменные из объявлений var, let и const, включая деструктуризацию. Параметры функций и импорты не учитываются.'
+										className='mt-4 flex flex-wrap gap-x-5 gap-y-1'
+									>
 										{(
 											[
 												['функций', result.stats.functions],
