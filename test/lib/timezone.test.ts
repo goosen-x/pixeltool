@@ -7,6 +7,8 @@ import {
 	formatZonedTime,
 	offsetDifferenceMinutes,
 	wallTimeToUtc,
+	wallTimeCandidates,
+	zonedISODate,
 	zonedHHMM
 } from '@/lib/utils/timezone'
 
@@ -86,5 +88,52 @@ describe('форматирование', () => {
 			'Разница 7 часов, Владивосток впереди'
 		)
 		expect(describeDifference(0, 'Минск')).toBe('Разницы нет, время одинаковое')
+	})
+})
+
+describe('wallTimeCandidates', () => {
+	it('переводит выбранную летнюю дату, даже если сейчас зима', () => {
+		const [instant] = wallTimeCandidates('2026-07-01', '10:00', 'Europe/Moscow')
+		expect(formatZonedTime('America/New_York', instant)).toBe('03:00')
+	})
+
+	it('не превращает пропущенное весной 02:30 в другое время', () => {
+		expect(
+			wallTimeCandidates('2026-03-08', '02:30', 'America/New_York')
+		).toEqual([])
+	})
+
+	it('даёт оба варианта повторяющегося осенью часа', () => {
+		expect(
+			wallTimeCandidates('2026-11-01', '01:30', 'America/New_York').map(date =>
+				date.toISOString()
+			)
+		).toEqual(['2026-11-01T05:30:00.000Z', '2026-11-01T06:30:00.000Z'])
+	})
+
+	it('отклоняет пустые, невозможные и выходящие за диапазон значения', () => {
+		for (const [date, time] of [
+			['', '10:00'],
+			['2026-02-30', '10:00'],
+			['2026-13-01', '10:00'],
+			['2026-01-01', '24:00'],
+			['2026-01-01', '10:60'],
+			['1800-01-01', '10:00']
+		]) {
+			expect(wallTimeCandidates(date, time, 'Europe/Moscow')).toEqual([])
+		}
+	})
+
+	it('сохраняет момент после обмена городов через полночь и конец года', () => {
+		const [instant] = wallTimeCandidates('2026-12-31', '23:00', 'Europe/Moscow')
+		const date = zonedISODate('Asia/Vladivostok', instant)
+		expect(date).toBe('2027-01-01')
+		expect(
+			wallTimeCandidates(
+				date,
+				zonedHHMM('Asia/Vladivostok', instant),
+				'Asia/Vladivostok'
+			)[0]
+		).toEqual(instant)
 	})
 })

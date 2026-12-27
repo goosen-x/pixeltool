@@ -12,17 +12,20 @@ import {
 	describeDifference,
 	formatUtcOffset,
 	formatZonedDate,
-	formatZonedNow,
 	formatZonedTime,
 	getOffsetMinutes,
 	offsetDifferenceMinutes,
-	wallTimeToUtc,
+	wallTimeCandidates,
+	zonedISODate,
 	zonedHHMM
 } from '@/lib/utils/timezone'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { TimezoneDifferenceSeo } from './TimezoneDifferenceSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+
+const inputClass =
+	'min-w-0 w-full cursor-pointer rounded-md border bg-background px-3 py-2 text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm'
 
 const selectClass =
 	'w-full cursor-pointer rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
@@ -34,54 +37,63 @@ export default function TimezoneDifferencePage() {
 	const [toZone, setToZone] = useState('America/New_York')
 	const [now, setNow] = useState<Date | null>(null)
 	const [customTime, setCustomTime] = useState('')
+	const [customDate, setCustomDate] = useState('')
+	const [occurrence, setOccurrence] = useState(0)
+	const [copyError, setCopyError] = useState('')
 	const [copied, setCopied] = useState(false)
 
-	// now остаётся null до монтирования на клиенте, время сервера и
-	// браузера отличается на секунды-минуты, рендерить его при SSR означало
-	// бы почти гарантированный hydration mismatch.
-	// Поле перевода сразу заполняется текущим временем города «Откуда»
-	// (раньше оставалось пустым до смены города, и результат перевода
-	// не показывался вовсе).
 	useEffect(() => {
-		const update = () => {
-			const date = new Date()
-			setNow(date)
-			setCustomTime(prev => prev || zonedHHMM('Europe/Moscow', date))
-		}
-		update()
-		const id = setInterval(update, 30000)
+		const date = new Date()
+		setNow(date)
+		setCustomTime(zonedHHMM('Europe/Moscow', date))
+		setCustomDate(zonedISODate('Europe/Moscow', date))
+		const id = setInterval(() => setNow(new Date()), 30000)
 		return () => clearInterval(id)
 	}, [])
 
 	const changeFromZone = (zone: string) => {
 		setFromZone(zone)
-		if (now) setCustomTime(zonedHHMM(zone, now))
+		setOccurrence(0)
 	}
 
-	// При обмене городов переводимое время тоже переезжает: 10:00 в Москве
-	// становится 02:00 в Нью-Йорке, тот же момент, а не новое время.
 	const swapZones = () => {
 		setFromZone(toZone)
 		setToZone(fromZone)
-		if (converted) setCustomTime(converted.time)
+		if (converted) {
+			const date = zonedISODate(toZone, converted.instant)
+			setCustomTime(converted.time)
+			setCustomDate(date)
+			setOccurrence(
+				wallTimeCandidates(date, converted.time, toZone).findIndex(
+					candidate => candidate.getTime() === converted.instant.getTime()
+				)
+			)
+		} else {
+			setOccurrence(0)
+		}
 	}
 
 	const diffMinutes = now ? offsetDifferenceMinutes(fromZone, toZone, now) : 0
 	const fromCity = getTimezoneCity(fromZone)
 	const toCity = getTimezoneCity(toZone)
 
-	const converted = useMemo(() => {
-		if (!now || !customTime) return null
-		const [h, m] = customTime.split(':').map(Number)
-		if (Number.isNaN(h) || Number.isNaN(m)) return null
-
-		const instant = wallTimeToUtc(h, m, fromZone, now)
-		return {
-			time: formatZonedTime(toZone, instant),
-			date: formatZonedDate(toZone, instant),
-			shift: dayShift(instant, fromZone, toZone)
-		}
-	}, [customTime, fromZone, toZone, now])
+	const candidates = useMemo(
+		() => wallTimeCandidates(customDate, customTime, fromZone),
+		[customDate, customTime, fromZone]
+	)
+	const instant = candidates[occurrence] ?? candidates[0]
+	const converted = instant
+		? {
+				instant,
+				time: formatZonedTime(toZone, instant),
+				date: formatZonedDate(toZone, instant),
+				shift: dayShift(instant, fromZone, toZone),
+				difference: describeDifference(
+					offsetDifferenceMinutes(fromZone, toZone, instant),
+					toCity?.nameRu ?? toZone
+				)
+			}
+		: null
 
 	const diffText = describeDifference(diffMinutes, toCity?.nameRu ?? toZone)
 
@@ -94,7 +106,7 @@ export default function TimezoneDifferencePage() {
 
 	const clock = (zone: string, name: string) => (
 		<div>
-			<span className='block font-mono text-4xl font-bold tracking-tight text-foreground sm:text-5xl'>
+			<span className='block font-mono text-3xl font-bold tracking-tight text-foreground sm:text-5xl'>
 				{now ? formatZonedTime(zone, now) : '--:--'}
 			</span>
 			<span className='mt-1 block text-sm font-medium text-foreground'>
@@ -108,15 +120,22 @@ export default function TimezoneDifferencePage() {
 		</div>
 	)
 
-	const summaryText = now
-		? `${fromCity?.nameRu ?? fromZone}: ${formatZonedNow(fromZone, now)} · ${toCity?.nameRu ?? toZone}: ${formatZonedNow(toZone, now)}. ${diffText}.`
+	const summaryText = converted
+		? `${fromCity?.nameRu ?? fromZone}: ${customDate} ${customTime} (${formatUtcOffset(getOffsetMinutes(fromZone, converted.instant))}) → ${toCity?.nameRu ?? toZone}: ${zonedISODate(toZone, converted.instant)} ${converted.time} (${formatUtcOffset(getOffsetMinutes(toZone, converted.instant))}). ${converted.difference}.`
 		: ''
 
 	const copySummary = async () => {
 		if (!summaryText) return
-		await navigator.clipboard.writeText(summaryText)
-		setCopied(true)
-		setTimeout(() => setCopied(false), 2000)
+		setCopyError('')
+		try {
+			await navigator.clipboard.writeText(summaryText)
+			setCopied(true)
+			setTimeout(() => setCopied(false), 2000)
+		} catch {
+			setCopyError(
+				'Не удалось скопировать. Выделите результат и скопируйте его вручную.'
+			)
+		}
 	}
 
 	return (
@@ -124,31 +143,14 @@ export default function TimezoneDifferencePage() {
 			<Card className='overflow-hidden p-0'>
 				<div className={toolBar}>
 					<span className='text-sm text-muted-foreground'>
-						{now ? diffText : 'Считаем разницу…'}
+						{now ? `Сейчас: ${diffText}` : 'Считаем разницу…'}
 					</span>
-
-					<div className='flex items-center gap-0.5 sm:ml-auto'>
-						<Button
-							size='icon'
-							variant='ghost'
-							onClick={copySummary}
-							disabled={!summaryText}
-							title='Скопировать результат'
-							className={toolIconButton}
-						>
-							{copied ? (
-								<Check className='h-4 w-4 text-green-600 dark:text-green-400' />
-							) : (
-								<Copy className='h-4 w-4' />
-							)}
-						</Button>
-					</div>
 				</div>
 
 				<div className='grid items-end gap-4 border-b px-5 py-6 sm:grid-cols-[1fr_auto_1fr] sm:px-6'>
 					<label className='block'>
 						<span className='mb-1.5 block text-sm text-muted-foreground'>
-							Откуда
+							Первый город
 						</span>
 						<select
 							value={fromZone}
@@ -172,7 +174,7 @@ export default function TimezoneDifferencePage() {
 
 					<label className='block'>
 						<span className='mb-1.5 block text-sm text-muted-foreground'>
-							Куда
+							Второй город
 						</span>
 						<select
 							value={toZone}
@@ -185,56 +187,142 @@ export default function TimezoneDifferencePage() {
 					</label>
 				</div>
 
-				<div className='grid gap-6 px-5 py-8 text-center sm:grid-cols-2 sm:px-6'>
+				<p className='px-5 pt-4 text-xs text-muted-foreground sm:px-6'>
+					Текущее время в городах
+				</p>
+				<div className='grid grid-cols-2 gap-3 px-5 py-5 text-center sm:gap-6 sm:px-6'>
 					{clock(fromZone, fromCity?.nameRu ?? fromZone)}
 					{clock(toZone, toCity?.nameRu ?? toZone)}
 				</div>
 
-				{/* Перевод конкретного времени, не только «сейчас», но и подбор
-				    времени созвона на любой час дня. */}
 				<div className='border-t px-5 py-6 sm:px-6'>
-					<span className='mb-2 block text-sm text-muted-foreground'>
-						Перевести время, например чтобы назначить созвон
-					</span>
-					<div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-						<label className='flex items-center gap-2'>
-							<span className='text-sm font-medium text-foreground'>
-								{fromCity?.nameRu ?? fromZone}
+					<h2 className='text-base font-semibold'>Перевести время встречи</h2>
+					<p className='mt-1 text-sm text-muted-foreground'>
+						Укажите дату и время первого города. Летнее время учитывается на
+						дату встречи.
+					</p>
+					<div className='mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end'>
+						<label className='min-w-0 text-sm'>
+							<span className='mb-1.5 block'>
+								Дата ({fromCity?.nameRu ?? fromZone})
+							</span>
+							<input
+								type='date'
+								min='1900-01-01'
+								max='2100-12-31'
+								value={customDate}
+								onChange={event => {
+									setCustomDate(event.target.value)
+									setOccurrence(0)
+								}}
+								className={inputClass}
+							/>
+						</label>
+						<label className='min-w-0 text-sm'>
+							<span className='mb-1.5 block'>
+								Время ({fromCity?.nameRu ?? fromZone})
 							</span>
 							<input
 								type='time'
 								value={customTime}
-								onChange={event => setCustomTime(event.target.value)}
+								onChange={event => {
+									setCustomTime(event.target.value)
+									setOccurrence(0)
+								}}
 								aria-label='Время для перевода'
-								className='w-32 cursor-pointer rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+								className={inputClass}
 							/>
 						</label>
 						<Button
 							variant='ghost'
 							size='sm'
 							disabled={!now}
-							onClick={() => now && setCustomTime(zonedHHMM(fromZone, now))}
 							className='cursor-pointer'
+							onClick={() => {
+								const date = new Date()
+								setCustomTime(zonedHHMM(fromZone, date))
+								setCustomDate(zonedISODate(fromZone, date))
+								setOccurrence(
+									wallTimeCandidates(
+										zonedISODate(fromZone, date),
+										zonedHHMM(fromZone, date),
+										fromZone
+									).findIndex(
+										candidate =>
+											Math.abs(candidate.getTime() - date.getTime()) < 60000
+									)
+								)
+							}}
 						>
 							Сейчас
 						</Button>
 					</div>
-
-					<p className='mt-3 min-h-6 text-sm text-muted-foreground'>
+					{candidates.length > 1 && (
+						<label className='mt-3 block text-sm'>
+							<span className='mb-1.5 block'>
+								Это время встречается дважды при переводе часов. Выберите
+								вариант.
+							</span>
+							<select
+								value={occurrence}
+								onChange={event => setOccurrence(Number(event.target.value))}
+								className={selectClass}
+							>
+								{candidates.map((candidate, index) => (
+									<option key={candidate.toISOString()} value={index}>
+										{index === 0 ? 'Первый' : 'Второй'} раз (
+										{formatUtcOffset(getOffsetMinutes(fromZone, candidate))})
+									</option>
+								))}
+							</select>
+						</label>
+					)}
+					<div className='mt-4 rounded-lg bg-muted/40 p-4' role='status'>
 						{converted ? (
 							<>
-								→{' '}
-								<span className='font-mono text-base font-semibold text-foreground'>
+								<p className='text-sm text-muted-foreground'>
+									{toCity?.nameRu ?? toZone}
+								</p>
+								<p className='mt-1 font-mono text-3xl font-semibold'>
 									{converted.time}
-								</span>{' '}
-								{toCity?.nameRu ?? toZone}, {converted.date}
-								{converted.shift === 1 && ' (следующий день)'}
-								{converted.shift === -1 && ' (предыдущий день)'}
+								</p>
+								<p className='mt-1 text-sm'>
+									{converted.date},{' '}
+									{zonedISODate(toZone, converted.instant).slice(0, 4)}
+									{converted.shift === 1 && ' (следующий день)'}
+									{converted.shift === -1 && ' (предыдущий день)'}
+								</p>
+								<p className='mt-2 text-sm text-muted-foreground'>
+									На дату встречи: {converted.difference}
+								</p>
 							</>
 						) : (
-							now && 'Введите время, чтобы перевести его'
+							<p className='text-sm text-muted-foreground'>
+								{!customDate || !customTime
+									? 'Укажите дату и время для перевода.'
+									: 'Проверьте дату (1900–2100) и время. При переходе на летнее время часть часов пропускается. Выберите другое время.'}
+							</p>
 						)}
-					</p>
+					</div>
+					<Button
+						variant='ghost'
+						size='sm'
+						onClick={copySummary}
+						disabled={!summaryText}
+						className='mt-2 cursor-pointer'
+					>
+						{copied ? (
+							<Check className='mr-2 h-4 w-4' />
+						) : (
+							<Copy className='mr-2 h-4 w-4' />
+						)}
+						{copied ? 'Скопировано' : 'Скопировать время встречи'}
+					</Button>
+					{copyError && (
+						<p role='alert' className='mt-2 text-sm text-destructive'>
+							{copyError}
+						</p>
+					)}
 				</div>
 			</Card>
 
