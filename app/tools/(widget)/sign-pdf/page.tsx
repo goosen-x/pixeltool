@@ -324,7 +324,10 @@ export default function SignPdfPage() {
 		}
 	}
 
-	const selected = placements.find(item => item.id === selectedId) ?? null
+	const selected =
+		placements.find(
+			item => item.id === selectedId && item.pageNumber === pageNumber
+		) ?? null
 	const preview = previews.get(pageNumber) ?? null
 	const visualSize = preview
 		? { width: preview.width, height: preview.height }
@@ -455,7 +458,7 @@ export default function SignPdfPage() {
 				{...dropHandlers}
 			>
 				<div className={toolBar}>
-					<span className='text-sm text-muted-foreground'>
+					<span className='min-w-0 break-all text-sm text-muted-foreground'>
 						{file
 							? `${file.name} · ${totalPages} стр.`
 							: 'Подпись и печать ставятся поверх страниц, текст документа не меняется'}
@@ -513,7 +516,8 @@ export default function SignPdfPage() {
 										<img
 											src={signature.url}
 											alt='Ваша подпись'
-											className='h-7 w-auto rounded border bg-background px-1'
+											className='w-auto rounded border bg-background object-contain px-1'
+											style={{ height: 28, maxWidth: 96 }}
 										/>
 										<button
 											type='button'
@@ -563,7 +567,8 @@ export default function SignPdfPage() {
 										<img
 											src={stamp.url}
 											alt='Ваша печать'
-											className='h-7 w-auto rounded border bg-background px-1'
+											className='w-auto rounded border bg-background object-contain px-1'
+											style={{ height: 28, maxWidth: 96 }}
 										/>
 										<button
 											type='button'
@@ -688,18 +693,30 @@ export default function SignPdfPage() {
 					</>
 				)}
 
+				{file && !drawing && preview && (
+					<p className='px-5 pt-3 text-sm text-muted-foreground sm:px-6'>
+						Перетащите подпись или печать на нужное место. Размер меняется
+						ползунком. Для другой страницы перелистните документ и нажмите
+						«поставить».
+					</p>
+				)}
+
 				{!file ? (
 					<div className='px-5 py-6 sm:px-6'>
 						<button
 							type='button'
 							onClick={() => pdfInputRef.current?.click()}
 							className={cn(
-								'flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed py-16 transition-colors hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+								'flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed px-3 py-16 transition-colors hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
 								isDragging && 'border-primary bg-primary/5'
 							)}
 						>
 							<Upload className='h-6 w-6 text-muted-foreground' />
-							<span className='text-sm'>Выберите PDF или перетащите сюда</span>
+							<span className='text-sm'>
+								{status === 'reading'
+									? 'Читаем PDF…'
+									: 'Выберите PDF или перетащите сюда'}
+							</span>
 							<span className='text-xs text-muted-foreground'>
 								Документ не загружается на сервер, всё происходит в браузере
 							</span>
@@ -723,7 +740,7 @@ export default function SignPdfPage() {
 								className='relative w-full max-w-lg select-none'
 								onPointerMove={moveDrag}
 								onPointerUp={endDrag}
-								onPointerLeave={endDrag}
+								onPointerCancel={endDrag}
 							>
 								{/* eslint-disable-next-line @next/next/no-img-element -- object URL, не оптимизируем через next/image */}
 								<img
@@ -743,11 +760,18 @@ export default function SignPdfPage() {
 										<div
 											key={placement.id}
 											onPointerDown={event => startDrag(event, placement)}
+											onFocus={() => setSelectedId(placement.id)}
+											onKeyDown={event => {
+												if (event.key === 'Enter' || event.key === ' ') {
+													event.preventDefault()
+													setSelectedId(placement.id)
+												}
+											}}
 											role='button'
 											tabIndex={0}
 											aria-label={`${KIND_LABELS[placement.kind]} на странице ${placement.pageNumber}`}
 											className={cn(
-												'absolute cursor-move touch-none rounded-sm ring-offset-1',
+												'absolute cursor-move touch-none rounded-sm ring-offset-1 focus-visible:outline-2 focus-visible:outline-primary',
 												placement.id === selectedId
 													? 'ring-2 ring-primary'
 													: 'ring-1 ring-transparent hover:ring-primary/40'
@@ -779,7 +803,10 @@ export default function SignPdfPage() {
 				)}
 
 				{error && (
-					<p className='border-t px-5 py-3 text-sm text-destructive sm:px-6'>
+					<p
+						role='alert'
+						className='border-t px-5 py-3 text-sm text-destructive sm:px-6'
+					>
 						{error}
 					</p>
 				)}

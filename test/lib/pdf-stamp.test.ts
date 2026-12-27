@@ -142,6 +142,17 @@ describe('toPdfPlacement', () => {
 })
 
 describe('clampPlacement', () => {
+	it.each([A4, { width: 842, height: 595 }])(
+		'уменьшает высокую картинку до высоты страницы %j',
+		visual => {
+			const result = clampPlacement({ x: 0.9, y: 0.9, width: 0.9 }, 0.1, visual)
+			const rect = toVisualRect(result, 0.1, visual)
+			expect(rect.height).toBeCloseTo(visual.height)
+			expect(rect.y).toBeCloseTo(0)
+			expect(rect.x + rect.width).toBeLessThanOrEqual(visual.width)
+		}
+	)
+
 	it('не пускает за правый край', () => {
 		const result = clampPlacement({ x: 0.95, y: 0.5, width: 0.2 }, 2, A4)
 		expect(result.x).toBeCloseTo(0.8)

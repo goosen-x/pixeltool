@@ -39,7 +39,7 @@ export async function signPdf(
 	placements: Placement[]
 ): Promise<Uint8Array> {
 	if (placements.length === 0) {
-		throw new Error('Нечего ставить — добавьте подпись или печать на страницу')
+		throw new Error('Добавьте подпись или печать на страницу')
 	}
 
 	const { PDFDocument, degrees } = await loadPdfLib()
@@ -64,7 +64,19 @@ export async function signPdf(
 		}
 
 		const page = document.getPage(placement.pageNumber - 1)
-		const size = { width: page.getWidth(), height: page.getHeight() }
+		// PDF.js показывает пересечение CropBox и MediaBox. Сохраняем в той же
+		// области, включая её смещение относительно начала координат PDF.
+		const media = page.getMediaBox()
+		const crop = page.getCropBox()
+		const left = Math.max(media.x, crop.x)
+		const bottom = Math.max(media.y, crop.y)
+		const right = Math.min(media.x + media.width, crop.x + crop.width)
+		const top = Math.min(media.y + media.height, crop.y + crop.height)
+		const box =
+			right > left && top > bottom
+				? { x: left, y: bottom, width: right - left, height: top - bottom }
+				: media
+		const size = { width: box.width, height: box.height }
 		const rotation = normalizeRotation(page.getRotation().angle)
 
 		const rect = toVisualRect(
@@ -75,8 +87,8 @@ export async function signPdf(
 		const placed = toPdfPlacement(rect, size, rotation)
 
 		page.drawImage(embedded.get(placement.imageId)!, {
-			x: placed.x,
-			y: placed.y,
+			x: box.x + placed.x,
+			y: box.y + placed.y,
 			width: placed.width,
 			height: placed.height,
 			rotate: degrees(placed.rotate)
