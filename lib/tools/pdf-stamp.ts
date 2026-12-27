@@ -143,7 +143,9 @@ export function clampPlacement(
 	aspect: number,
 	visual: PageSize
 ): { x: number; y: number; width: number } {
-	const width = Math.min(Math.max(placement.width, 0.02), 1)
+	// Высокая картинка должна помещаться целиком и по высоте.
+	const maxWidth = Math.min(1, (aspect * visual.height) / visual.width)
+	const width = Math.min(Math.max(placement.width, 0.02), maxWidth)
 	// Высота в долях страницы: у высокой печати на широком листе она заметно
 	// больше ширины в долях, и ограничивать нужно именно её.
 	const heightFraction = (width * visual.width) / aspect / visual.height
