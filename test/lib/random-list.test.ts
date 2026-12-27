@@ -48,6 +48,45 @@ describe('randomBelow', () => {
 })
 
 describe('shuffle', () => {
+	it.each([
+		[2, 2],
+		[3, 6],
+		[5, 120]
+	])(
+		'для %i элементов даёт все %i перестановок, по одному пути на каждую',
+		(size, expected) => {
+			// Независимая проверка n!: перебираем все допустимые выборы индексов,
+			// а не оцениваем случайную выборку с вероятностью ложного падения.
+			const outcomes = new Set<string>()
+			let paths = 0
+			const visit = (choices: number[]) => {
+				if (choices.length === size - 1) {
+					let index = 0
+					outcomes.add(
+						shuffle(
+							Array.from({ length: size }, (_, i) => i),
+							() => choices[index++]
+						).join(',')
+					)
+					paths++
+					return
+				}
+				for (let j = 0; j < size - choices.length; j++) visit([...choices, j])
+			}
+			visit([])
+			expect(paths).toBe(expected)
+			expect(outcomes.size).toBe(expected)
+		}
+	)
+
+	it('сохраняет повторяющиеся значения и их количество', () => {
+		expect(shuffle(['Аня', 'Аня', 'Боря'], () => 0).sort()).toEqual([
+			'Аня',
+			'Аня',
+			'Боря'
+		])
+	})
+
 	it('сохраняет все элементы и не меняет исходный массив', () => {
 		const src = Array.from({ length: 100 }, (_, i) => i)
 		const out = shuffle(src)
