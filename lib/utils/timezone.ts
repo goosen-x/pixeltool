@@ -78,6 +78,46 @@ export function zonedHHMM(timeZone: string, date: Date): string {
 	return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
 }
 
+/** Дата в календаре зоны для input type=date. */
+export function zonedISODate(timeZone: string, date: Date): string {
+	const { year, month, day } = zonedParts(timeZone, date)
+	return `${String(year).padStart(4, '0')}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+/**
+ * Все моменты UTC для местной даты и времени. При весеннем пропуске часа
+ * список пуст, при осеннем повторе в нём два момента, по порядку UTC.
+ */
+export function wallTimeCandidates(
+	date: string,
+	time: string,
+	timeZone: string
+): Date[] {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time))
+		return []
+	const [year, month, day] = date.split('-').map(Number)
+	const [hours, minutes] = time.split(':').map(Number)
+	if (year < 1900 || year > 2100 || hours > 23 || minutes > 59) return []
+	const wall = Date.UTC(year, month - 1, day, hours, minutes)
+	const check = new Date(wall)
+	if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return []
+
+	// Смещения до и после возможного перевода часов, включая получасовой.
+	const offsets = new Set(
+		[-36, 0, 36].map(h =>
+			getOffsetMinutes(timeZone, new Date(wall + h * 3600000))
+		)
+	)
+	return [...offsets]
+		.map(offset => new Date(wall - offset * 60000))
+		.filter(
+			instant =>
+				zonedISODate(timeZone, instant) === date &&
+				zonedHHMM(timeZone, instant) === time
+		)
+		.sort((a, b) => a.getTime() - b.getTime())
+}
+
 /**
  * Переводит время «ЧЧ:ММ по часам timeZone, сегодня» в момент UTC. «Сегодня»
  * берётся по календарю самой зоны, а не браузера: в 01:00 по Москве в
