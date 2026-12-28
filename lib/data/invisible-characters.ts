@@ -5,6 +5,8 @@ export interface InvisibleCharacter {
 	codepoint: string
 	worksWell: string
 	note: string
+	/** Короткая оговорка на кнопке запасного символа. */
+	limit?: string
 }
 
 /**
@@ -136,7 +138,8 @@ export const invisibleCharacters: InvisibleCharacter[] = [
 		char: '\u0E4B',
 		codepoint: 'U+0E4B',
 		worksWell: 'CS2 и Dota 2 (через имя Steam)',
-		note: 'Тайский знак тона. Без буквы рядом может быть виден как бледный пунктирный кружок.'
+		note: 'Тайский знак тона. Без буквы рядом может быть виден как бледный пунктирный кружок.',
+		limit: 'бывает виден кружок'
 	},
 	{
 		id: 'thai-sara-u',
@@ -144,7 +147,8 @@ export const invisibleCharacters: InvisibleCharacter[] = [
 		char: '\u0E38',
 		codepoint: 'U+0E38',
 		worksWell: 'Steam (ник профиля)',
-		note: 'Тайская гласная, которая пишется под буквой. Без буквы может быть видна как бледный пунктирный кружок.'
+		note: 'Тайская гласная, которая пишется под буквой. Без буквы может быть видна как бледный пунктирный кружок.',
+		limit: 'бывает виден кружок'
 	},
 	{
 		id: 'thai-maitaikhu',
@@ -152,7 +156,8 @@ export const invisibleCharacters: InvisibleCharacter[] = [
 		char: '\u0E47',
 		codepoint: 'U+0E47',
 		worksWell: 'Steam (ник профиля)',
-		note: 'Тайский надстрочный знак. Без буквы может быть виден как бледный пунктирный кружок.'
+		note: 'Тайский надстрочный знак. Без буквы может быть виден как бледный пунктирный кружок.',
+		limit: 'бывает виден кружок'
 	},
 	{
 		id: 'arabic-kasra',
@@ -160,7 +165,8 @@ export const invisibleCharacters: InvisibleCharacter[] = [
 		char: '\uFE7A',
 		codepoint: 'U+FE7A',
 		worksWell: 'Discord (отображаемое имя)',
-		note: 'Арабская огласовка. В приложении на телефоне может быть видна маленькая черта.'
+		note: 'Арабская огласовка. В приложении на телефоне может быть видна маленькая черта.',
+		limit: 'бывает видна чёрточка'
 	},
 	{
 		id: 'khmer-inherent-aa',
@@ -168,7 +174,8 @@ export const invisibleCharacters: InvisibleCharacter[] = [
 		char: '\u17B5',
 		codepoint: 'U+17B5',
 		worksWell: 'Discord (ник на сервере)',
-		note: 'Подходит только для ника на отдельном сервере, не для отображаемого имени.'
+		note: 'Подходит только для ника на отдельном сервере, не для отображаемого имени.',
+		limit: 'только ник на сервере'
 	},
 	{
 		id: 'braille-blank-x2',
@@ -477,8 +484,10 @@ export const invisiblePlatforms: InvisiblePlatform[] = [
 		charId: 'pubg-mix',
 		confidence: 'thin',
 		caveat: 'Ник занят? Нажмите ещё раз, набор будет другим',
-		fallbackIds: ['hangul-filler', 'braille-blank'],
-		mix: { chars: ['\u3164', '\uFFA0'], min: 6, max: 12 },
+		// Запасных нет нарочно: один заполнитель как ник давно занят.
+		fallbackIds: [],
+		// Поле вмещает 14 знаков. Длинный набор реже совпадает с чужим ником.
+		mix: { chars: ['\u3164', '\uFFA0'], min: 11, max: 14 },
 		feedbackId: 'pubg-mix'
 	},
 	{
@@ -500,8 +509,8 @@ export const invisiblePlatforms: InvisiblePlatform[] = [
 		charId: 'madout-mix',
 		confidence: 'thin',
 		caveat:
-			'После декабрьского обновления не проверено. Ник занят? Нажмите ещё раз, набор будет другим',
-		fallbackIds: ['braille-blank'],
+			'После декабрьского обновления не проверено. На сайте знаки видны, в игре на их месте пусто. Ник занят? Нажмите ещё раз',
+		fallbackIds: [],
 		mix: {
 			chars: ['\u061D', '\u061D', '\u0605'],
 			min: 9,
