@@ -1,0 +1,197 @@
+/*
+ * Объёмная клавиатура с главной naborslova.ru, цвета её бежевой темы.
+ *
+ * Там размеры заданы в rem. Здесь вместо rem стоит --r: на широком экране это тот
+ * же 1rem, а на узком клавиатура сжимается целиком и пропорции не меняются.
+ * --units приходит из разметки: ширина клавиатуры в обычных клавишах.
+ */
+.wrap {
+	container-type: inline-size;
+}
+.board {
+	--r: min(1rem, 100cqw / (var(--units) * 3.39 + 1.55));
+	/* Мельче надписи не читаются, поэтому дальше они не сжимаются */
+	--small: max(0.6 * var(--r), 8.5px);
+	--body-a: #d9d0bd;
+	--body-b: #c4b9a2;
+	--face-a: #d3c9b4;
+	--face-b: #f4efe3;
+	--text: #2b2924;
+	--ru: #12827a;
+
+	display: grid;
+	width: fit-content;
+	margin: 0 auto;
+	padding: calc(0.775 * var(--r));
+	/* Сетка в четверть клавиши: обычная занимает 3.14rem и ещё 0.25rem зазора */
+	grid-template-columns: repeat(var(--columns), calc(0.8475 * var(--r)));
+	grid-auto-rows: calc(0.8475 * var(--r));
+	border-radius: calc(1.25 * var(--r));
+	background: linear-gradient(180deg, #a99d84, #968a72);
+	box-shadow:
+		0 0 0 1px rgb(0 0 0 / 8%),
+		0 calc(0.75 * var(--r)) calc(1.5 * var(--r)) rgb(30 30 20 / 18%);
+	user-select: none;
+}
+
+.key {
+	position: relative;
+	margin: calc(0.125 * var(--r));
+	border-radius: calc(0.5 * var(--r));
+	background: linear-gradient(180deg, var(--body-a), var(--body-b));
+	box-shadow:
+		inset calc(-0.5 * var(--r)) 0 calc(0.5 * var(--r)) rgb(0 0 0 / 15%),
+		inset 0 calc(-0.5 * var(--r)) calc(0.5 * var(--r)) rgb(0 0 0 / 25%),
+		0 0 0 calc(0.125 * var(--r)) rgb(0 0 0 / 75%),
+		calc(0.375 * var(--r)) calc(0.75 * var(--r)) var(--r) rgb(0 0 0 / 45%);
+	color: var(--text);
+	overflow: hidden;
+	transition:
+		transform 0.12s ease-in-out,
+		box-shadow 0.12s ease-in;
+}
+/* Верхняя площадка клавиши смещена, отсюда весь объём */
+.face {
+	position: absolute;
+	inset: calc(0.12 * var(--r)) calc(0.3 * var(--r)) calc(0.42 * var(--r))
+		calc(0.15 * var(--r));
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid #0004;
+	border-top-color: #0009;
+	border-right: 0;
+	border-radius: calc(0.5 * var(--r));
+	background: linear-gradient(90deg, var(--face-a), var(--face-b));
+	box-shadow:
+		calc(-0.5 * var(--r)) calc(-0.5 * var(--r)) calc(0.5 * var(--r))
+			rgb(255 255 255 / 25%),
+		calc(0.5 * var(--r)) calc(0.25 * var(--r)) calc(0.5 * var(--r))
+			rgb(0 0 0 / 15%);
+	font-weight: 600;
+	line-height: 1.2;
+	white-space: nowrap;
+	transition: inset 0.12s ease-in-out;
+}
+
+/* Надписи: латиница и знак с Shift сверху, русская буква и цифра снизу */
+.top {
+	position: absolute;
+	top: calc(0.12 * var(--r));
+	left: calc(0.3 * var(--r));
+	font-size: var(--small);
+}
+.ru {
+	position: absolute;
+	right: calc(0.3 * var(--r));
+	bottom: calc(0.1 * var(--r));
+	font-size: max(0.85 * var(--r), 10px);
+	color: var(--ru);
+}
+.digit {
+	position: absolute;
+	bottom: calc(0.15 * var(--r));
+	left: calc(0.3 * var(--r));
+	font-size: max(0.8 * var(--r), 10px);
+}
+.digit ~ .ru {
+	font-size: max(0.7 * var(--r), 9px);
+}
+.word {
+	position: absolute;
+	bottom: calc(0.25 * var(--r));
+	left: calc(0.4 * var(--r));
+	font-size: max(0.65 * var(--r), 8.5px);
+	font-weight: 500;
+	opacity: 0.75;
+}
+.tight {
+	left: calc(0.2 * var(--r));
+	font-size: max(0.6 * var(--r), 8px);
+	letter-spacing: -0.02em;
+}
+.sign {
+	font-size: max(0.9 * var(--r), 10px);
+}
+.half .sign {
+	font-size: max(0.65 * var(--r), 8px);
+}
+.half .face {
+	bottom: calc(0.3 * var(--r));
+}
+/* Выступы на F и J под указательные пальцы */
+.bump {
+	position: absolute;
+	bottom: calc(0.35 * var(--r));
+	left: calc(0.35 * var(--r));
+	width: calc(0.6 * var(--r));
+	height: max(0.125 * var(--r), 1px);
+	border-radius: 1px;
+	background: rgb(43 41 36 / 45%);
+}
+.touchId {
+	width: calc(1.2 * var(--r));
+	height: calc(1.2 * var(--r));
+	border: 1px solid rgb(43 41 36 / 25%);
+	border-radius: 50%;
+	box-shadow: inset 0 1px 2px rgb(0 0 0 / 30%);
+}
+
+/* Fn и Touch ID проверить нельзя, поэтому они бледнее */
+.decor .face {
+	opacity: 0.6;
+}
+
+/* Клавиша сработала */
+.tested {
+	--face-a: #86bd85;
+	--face-b: #b4dcae;
+	--ru: #0b5c4a;
+}
+/* Её держат: проседает и светится бирюзовым */
+.held {
+	--face-a: #379d90;
+	--face-b: #74d3c7;
+	--ru: var(--text);
+	transform: translateY(calc(0.125 * var(--r)));
+	box-shadow:
+		inset calc(-0.25 * var(--r)) 0 calc(0.25 * var(--r)) rgb(0 0 0 / 10%),
+		inset 0 calc(-0.25 * var(--r)) calc(0.25 * var(--r)) rgb(0 0 0 / 15%),
+		0 0 0 calc(0.125 * var(--r)) rgb(0 0 0 / 50%),
+		0 0 var(--r) rgb(69 196 180 / 55%);
+}
+.held .face {
+	inset: calc(0.2 * var(--r)) calc(0.25 * var(--r)) calc(0.34 * var(--r))
+		calc(0.2 * var(--r));
+}
+/* Залипла или сработала дважды */
+.odd {
+	--face-a: #b83c40;
+	--face-b: #e5484d;
+	--text: #fff;
+	--ru: #fff;
+}
+
+@media (max-width: 640px) {
+	.board {
+		--small: max(0.6 * var(--r), 6.5px);
+	}
+	.ru,
+	.digit {
+		font-size: max(0.8 * var(--r), 8px);
+	}
+	.top:has(+ .digit),
+	.digit ~ .ru {
+		display: none;
+	}
+	.word,
+	.tight {
+		font-size: max(0.6 * var(--r), 6.5px);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.key,
+	.face {
+		transition: none;
+	}
+}
