@@ -1,6 +1,7 @@
 import { Widget } from './index'
 import {
 	BadgeCheck,
+	Grid3x3,
 	PawPrint,
 	Binary,
 	Bitcoin,
@@ -318,6 +319,40 @@ export const toolWidgets: Widget[] = [
 		addedAt: '2026-12-28',
 		metaDescription:
 			'Проверьте веб-камеру, камеру ноутбука или телефона онлайн: картинка, размер, кадры в секунду, снимок. Рядом проверка микрофона. Без программ.'
+	},
+	{
+		id: 'pythagoras-square',
+		// «Квадрат Пифагора» и «психоматрица» это одно и то же, поэтому страница одна.
+		// Совместимость пары живёт здесь же переключателем, а не отдельной страницей.
+		popularity: 1000,
+		icon: Grid3x3,
+		category: 'esoteric',
+		translationKey: 'pythagorasSquare',
+		path: 'pythagoras-square',
+		gradient: 'from-violet-500 to-purple-700',
+		title: 'Квадрат Пифагора',
+		description:
+			'Психоматрица по дате рождения: расшифровка всех девяти клеток, строк, столбцов и диагоналей, сравнение двух людей.',
+		useCase:
+			'Построить квадрат Пифагора по дате рождения, прочитать расшифровку и сравнить его с квадратом партнёра',
+		recommendedTools: [
+			'destiny-matrix-calculator',
+			'numerology-calculator',
+			'zodiac-compatibility'
+		],
+		difficulty: 'beginner',
+		tags: [
+			'квадрат пифагора',
+			'психоматрица',
+			'нумерология',
+			'дата рождения',
+			'совместимость'
+		],
+		metaTitle: 'Квадрат Пифагора по дате рождения с расшифровкой онлайн',
+		updatedAt: '2026-12-28',
+		addedAt: '2026-12-28',
+		metaDescription:
+			'Квадрат Пифагора (психоматрица) по дате рождения: расшифровка каждой клетки и линии, совместимость пары, расчёт для рождённых после 2000 года.'
 	},
 	{
 		id: 'ruler',
@@ -1478,7 +1513,7 @@ export const toolWidgets: Widget[] = [
 		description: 'Матрица судьбы по дате рождения с расшифровкой каждой точки',
 		useCase:
 			'Построить полную матрицу судьбы по дате рождения (родовые линии, кармический хвост, таланты, любовь, деньги, текущий возрастной период) для нумерологического разбора личности',
-		recommendedTools: ['numerology-calculator', 'date-difference-calculator'],
+		recommendedTools: ['pythagoras-square', 'numerology-calculator'],
 		difficulty: 'beginner',
 		tags: [
 			'destiny-matrix',
@@ -1727,8 +1762,8 @@ export const toolWidgets: Widget[] = [
 		useCase:
 			'Узнать своё число жизненного пути (оно же число судьбы) и принятую трактовку по дате рождения',
 		recommendedTools: [
+			'pythagoras-square',
 			'destiny-matrix-calculator',
-			'age-calculator',
 			'zodiac-compatibility'
 		],
 		difficulty: 'beginner',
