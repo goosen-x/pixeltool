@@ -31,15 +31,22 @@ afterEach(() => {
 })
 
 describe('проверка невидимого символа', () => {
-	it.each(['\u3164', '\u034F', '\u200B', '\u2800', '\u0674\u0674'])(
+	it.each([
+		['\u3164', '1 знак · U+3164'],
+		['\u034F', '1 знак · U+034F'],
+		['\u200B', '1 знак · U+200B'],
+		['\u2800', '1 знак · U+2800'],
+		['\u0674\u0674', 'U+0674 × 2'],
+		['\u{1D173}', '1 знак · U+1D173']
+	])(
 		'проверяет вставку %j и позволяет выделить всю строку вручную',
-		char => {
+		(char, details) => {
 			render(<InvisibleCopyResult char={char} name='Тест' />)
 			expect(screen.getByRole('status')).toHaveTextContent(
-				'Пока ничего не вставлено'
+				'Сравним с оригиналом'
 			)
 			const source = screen.getByLabelText(
-				'Символ для ручного копирования'
+				'Для копирования'
 			) as HTMLInputElement
 			source.focus()
 			expect(source.selectionStart).toBe(0)
@@ -48,13 +55,13 @@ describe('проверка невидимого символа', () => {
 				target: { value: char }
 			})
 			expect(screen.getByRole('status')).toHaveTextContent(
-				`Символ вставлен верно. Количество: ${[...char].length}`
+				`Совпадает · ${details}`
 			)
 			fireEvent.change(screen.getByLabelText('Проверить вставку'), {
-				target: { value: 'другой текст' }
+				target: { value: 'A\u200B' }
 			})
 			expect(screen.getByRole('status')).toHaveTextContent(
-				'отличается от выбранного символа'
+				'Не совпадает · 2 знака · U+0041 U+200B'
 			)
 		}
 	)
@@ -74,9 +81,7 @@ describe('проверка невидимого символа', () => {
 				)
 			)
 			await waitFor(() => expect(copyInvisible).toHaveBeenCalledWith('\u034F'))
-			expect(
-				screen.getByLabelText('Символ для ручного копирования')
-			).toHaveValue('\u034F')
+			expect(screen.getByLabelText('Для копирования')).toHaveValue('\u034F')
 			expect(
 				screen.getByText('Не прошёл? Попробуйте другой символ:')
 			).toBeInTheDocument()
@@ -88,9 +93,7 @@ describe('проверка невидимого символа', () => {
 		render(<InvisibleCharacterCatalog />)
 		fireEvent.click(screen.getByTitle('Скопировать Hangul Filler'))
 		await waitFor(() => expect(copyInvisible).toHaveBeenCalledWith('\u3164'))
-		expect(screen.getByLabelText('Символ для ручного копирования')).toHaveValue(
-			'\u3164'
-		)
+		expect(screen.getByLabelText('Для копирования')).toHaveValue('\u3164')
 		await waitFor(() =>
 			expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled()
 		)
