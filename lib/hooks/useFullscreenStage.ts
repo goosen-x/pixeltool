@@ -59,7 +59,13 @@ export function useFullscreenStage(
 		return () => {
 			others.forEach(node => (node.inert = false))
 			document.documentElement.style.overflow = overflow
-			opener?.focus({ preventScroll: true })
+			// Пока экран развёрнут, браузер не отдаёт фокус ничему под ним, поэтому
+			// ждём кадр. Если фокус уже забрал кто-то другой, не мешаем
+			requestAnimationFrame(() => {
+				const { activeElement, body } = document
+				if (!activeElement || activeElement === body)
+					opener?.focus({ preventScroll: true })
+			})
 		}
 	}, [stageRef, native])
 
