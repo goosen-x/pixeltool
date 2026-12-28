@@ -112,6 +112,12 @@ describe('проверка невидимого символа', () => {
 		expect(screen.getByLabelText('Для копирования')).toHaveValue(
 			'Dark\u012AWolf'
 		)
+		// Ник поменяли: прежний готовый ник больше не показываем.
+		fireEvent.change(screen.getByLabelText('Ваш ник'), {
+			target: { value: 'RedFox' }
+		})
+		expect(screen.queryByLabelText('Для копирования')).toBeNull()
+		expect(screen.getByText(/В нике нет пробела/)).toBeInTheDocument()
 	})
 
 	it('поля копирования раскрываются в том разделе, где нажали', async () => {

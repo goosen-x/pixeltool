@@ -190,6 +190,12 @@ export function InvisiblePlatformGrid() {
 			})
 	}, [])
 
+	// Скопирован прежний ник: убираем его поля, чтобы его не вставили по ошибке.
+	const changeNick = (value: string) => {
+		setNick(value)
+		setSelected(current => (current?.section === 'gap' ? null : current))
+	}
+
 	const copyFor = async (
 		copyKey: string,
 		platform: InvisiblePlatform,
@@ -221,8 +227,9 @@ export function InvisiblePlatformGrid() {
 				2000
 			)
 			toast.success(`${label}: скопирован ${charName}`, {
-				description:
-					'Вставьте в поле. Если не прошёл, под площадкой есть запасные символы.'
+				description: platform.mix
+					? 'Вставьте в поле. Если ник занят, нажмите ещё раз: набор будет другим.'
+					: 'Вставьте в поле. Если не прошёл, под площадкой есть запасные символы.'
 			})
 		} else {
 			requestAnimationFrame(() =>
@@ -285,7 +292,7 @@ export function InvisiblePlatformGrid() {
 			toast.success(
 				works
 					? `Спасибо, отметили. ${platformName}: символ работает`
-					: `Спасибо, передали разработчику. ${platformName}: попробуйте запасные символы`
+					: `Спасибо, передали разработчику. ${platformName}: попробуйте ${platform.mix ? 'другой набор' : 'запасные символы'}`
 			)
 		} catch {
 			toast.error('Не удалось отправить, попробуйте позже')
@@ -541,6 +548,11 @@ export function InvisiblePlatformGrid() {
 											<Copy className='h-3 w-3 text-muted-foreground' />
 										)}
 										{fallback.name}
+										{fallback.limit ? (
+											<span className='text-muted-foreground'>
+												{fallback.limit}
+											</span>
+										) : null}
 									</button>
 								)
 							})}
@@ -610,7 +622,7 @@ export function InvisiblePlatformGrid() {
 								<Input
 									id={`${nickId}-nick`}
 									value={nick}
-									onChange={event => setNick(event.target.value)}
+									onChange={event => changeNick(event.target.value)}
 									placeholder='Например, Dark Wolf'
 									maxLength={40}
 									autoComplete='off'
@@ -622,8 +634,9 @@ export function InvisiblePlatformGrid() {
 									id={`${nickId}-nick-hint`}
 									className='text-xs text-muted-foreground'
 								>
-									Напишите с обычным пробелом и нажмите на игру: скопируется
-									готовый ник. С пустым полем скопируется один символ.
+									{nick.trim() && !/\s/.test(nick.trim())
+										? 'В нике нет пробела, поэтому скопируется один символ. Поставьте пробел там, где нужен промежуток.'
+										: 'Напишите с обычным пробелом и нажмите на игру: скопируется готовый ник. С пустым полем скопируется один символ.'}
 								</p>
 							</div>
 						)}

@@ -14,7 +14,7 @@ import { copyInvisible } from '@/lib/tools/copy-invisible'
 
 describe('getFallbackChars', () => {
 	it('у каждой площадки есть запасные символы, и основной среди них не повторяется', () => {
-		for (const platform of invisiblePlatforms.filter(p => p.charId)) {
+		for (const platform of invisiblePlatforms.filter(p => p.charId && !p.mix)) {
 			const fallbacks = getFallbackChars(platform.id)
 			expect(fallbacks, platform.id).toHaveLength(
 				platform.fallbackIds?.length ?? FALLBACK_LIMIT
@@ -133,6 +133,11 @@ describe('набор знаков для игр, где ник не повтор
 				expect(result).not.toContain('  ')
 			}
 		}
+	})
+
+	it('одиночный запасной символ не предлагаем: такой ник уже занят', () => {
+		for (const platform of mixed)
+			expect(getFallbackChars(platform.id), platform.id).toEqual([])
 	})
 
 	it('каждый раз собирается заново', () => {
