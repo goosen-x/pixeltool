@@ -18,6 +18,12 @@ export interface ToolScreenshotCopy {
 }
 
 export const toolScreenshots: Record<string, ToolScreenshotCopy> = {
+	ruler: {
+		file: 'lineyka-na-ekrane',
+		alt: 'Линейка на экране: в углу лежит банковская карта, синие линии подведены к её краям, внизу размер 8,6 × 5,4 см',
+		caption:
+			'Предмет кладут в угол, линии подводят к его краям. Размер виден сразу в сантиметрах и миллиметрах.'
+	},
 	'microphone-test': {
 		file: 'proverka-mikrofona',
 		alt: 'Проверка микрофона: полоски громкости прыгают, сверху ответ «Микрофон работает, вас слышно», ниже кнопка записи',
