@@ -216,7 +216,7 @@ export const cssWidgets: Widget[] = [
 			'grid-generator'
 		],
 		difficulty: 'beginner',
-		updatedAt: '2026-12-15',
+		updatedAt: '2026-12-29',
 		tags: ['px', 'rem', 'em', 'px to rem', 'rem to px', 'css'],
 		useCase:
 			'Перевод rem в пиксели и обратно при вёрстке типографики, отступов и адаптивных макетов',
