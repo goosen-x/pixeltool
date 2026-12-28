@@ -25,7 +25,7 @@ export const invisibleCharacters: InvisibleCharacter[] = [
 		name: 'Braille Blank',
 		char: '⠀',
 		codepoint: 'U+2800',
-		worksWell: 'Brawl Stars, био в соцсетях',
+		worksWell: 'Brawl Stars, сообщение в MAX, био в соцсетях',
 		note: 'В отличие от zero-width символов это «настоящий» печатный символ, многие поля с проверкой на пустоту его пропускают. Telegram превращает его в пробел.'
 	},
 	{
@@ -49,7 +49,7 @@ export const invisibleCharacters: InvisibleCharacter[] = [
 		name: 'Hangul Jungseong Filler',
 		char: 'ᅠ',
 		codepoint: 'U+1160',
-		worksWell: 'Telegram (имя профиля)',
+		worksWell: 'Telegram (имя профиля), сообщение ВКонтакте',
 		note: 'Третий заполнитель из корейского блока, проверен вручную в Telegram. Если фильтр знает про U+3164 и U+115F, этот может остаться незамеченным.'
 	},
 	{
@@ -127,8 +127,8 @@ export const invisibleCharacters: InvisibleCharacter[] = [
 		name: 'Tag Latin Small Letter S',
 		char: '\u{E0073}',
 		codepoint: 'U+E0073',
-		worksWell: 'Steam (ник профиля)',
-		note: 'Такой же служебный тег, запасной для ника Steam.'
+		worksWell: 'CS2 и Dota 2 (через имя Steam)',
+		note: 'Такой же служебный тег. Подходит и просто для ника Steam.'
 	},
 	{
 		id: 'thai-mai-chattawa',
@@ -136,15 +136,23 @@ export const invisibleCharacters: InvisibleCharacter[] = [
 		char: '\u0E4B',
 		codepoint: 'U+0E4B',
 		worksWell: 'CS2 и Dota 2 (через имя Steam)',
-		note: 'Тайский знак тона. В самом профиле Steam виден как маленький крестик.'
+		note: 'Тайский знак тона. Без буквы рядом может быть виден как бледный пунктирный кружок.'
 	},
 	{
-		id: 'mongolian-fvs2',
-		name: 'Mongolian Free Variation Selector Two',
-		char: '\u180C',
-		codepoint: 'U+180C',
-		worksWell: 'CS2 и Dota 2 (через имя Steam)',
-		note: 'Выбирает начертание монгольской буквы, сам по себе ничего не рисует.'
+		id: 'thai-sara-u',
+		name: 'Thai Character Sara U',
+		char: '\u0E38',
+		codepoint: 'U+0E38',
+		worksWell: 'Steam (ник профиля)',
+		note: 'Тайская гласная, которая пишется под буквой. Без буквы может быть видна как бледный пунктирный кружок.'
+	},
+	{
+		id: 'thai-maitaikhu',
+		name: 'Thai Character Maitaikhu',
+		char: '\u0E47',
+		codepoint: 'U+0E47',
+		worksWell: 'Steam (ник профиля)',
+		note: 'Тайский надстрочный знак. Без буквы может быть виден как бледный пунктирный кружок.'
 	},
 	{
 		id: 'arabic-kasra',
@@ -402,22 +410,28 @@ export const invisiblePlatforms: InvisiblePlatform[] = [
 		fallbackIds: ['choseong-filler', 'jungseong-filler', 'cgj']
 	},
 	{
+		// Веб-версия MAX обрезает пробелы вплоть до U+3000, эти три знака не
+		// трогает. U+2800 сервер принял как подпись кнопки бота (январь 2026),
+		// про обычное сообщение отзывов нет.
 		id: 'max-message',
 		section: 'message',
 		name: 'MAX',
 		field: 'пустое сообщение',
-		charId: 'hangul-filler',
+		charId: 'braille-blank',
 		confidence: 'thin',
-		fallbackIds: ['braille-blank', 'choseong-filler', 'cgj']
+		caveat: 'Отзывов ещё нет, сначала отправьте себе в «Избранное»',
+		fallbackIds: ['hangul-filler', 'jungseong-filler']
 	},
 	{
+		// Единственный снимок пустого сообщения ВК сделан с U+1160, в 2021 году.
 		id: 'vk-message',
 		section: 'message',
 		name: 'ВКонтакте',
 		field: 'пустое сообщение',
-		charId: 'hangul-filler',
+		charId: 'jungseong-filler',
 		confidence: 'thin',
-		fallbackIds: ['braille-blank', 'choseong-filler', 'cgj']
+		caveat: 'Последний отзыв за 2021 год, сначала отправьте себе',
+		fallbackIds: ['braille-blank', 'hangul-filler']
 	},
 	{
 		// С U+3164 пустых имён среди комментаторов руководств Steam Community
@@ -429,12 +443,7 @@ export const invisiblePlatforms: InvisiblePlatform[] = [
 		charId: 'tag-exclamation-x2',
 		confidence: 'sources',
 		caveat: 'Valve периодически закрывает конкретные символы обновлениями',
-		fallbackIds: [
-			'tag-s',
-			'thai-mai-chattawa',
-			'mongolian-fvs2',
-			'hangul-filler'
-		],
+		fallbackIds: ['tag-s', 'thai-sara-u', 'thai-maitaikhu'],
 		feedbackId: 'steam-tag'
 	},
 	{
@@ -449,17 +458,16 @@ export const invisiblePlatforms: InvisiblePlatform[] = [
 		confidence: 'sources'
 	},
 	{
-		// Своего поля имени у обеих игр нет, они показывают имя из Steam. То,
-		// что пусто в профиле, в матче может стать квадратиком: шрифт другой.
+		// Своего поля имени у обеих игр нет, они показывают имя из Steam.
+		// Свежих снимков из матча нет, поэтому просим проверить таблицу счёта.
 		id: 'cs2-dota2',
 		section: 'game',
 		name: 'CS2 и Dota 2',
 		field: 'имя профиля Steam',
-		charId: 'thai-mai-chattawa',
+		charId: 'tag-s',
 		confidence: 'thin',
-		caveat:
-			'Меняется в Steam. В матче символ может стать квадратиком, проверьте таблицу счёта',
-		fallbackIds: ['mongolian-fvs2', 'tag-s', 'tag-exclamation-x2']
+		caveat: 'Ник меняется в Steam. В матче проверьте таблицу счёта',
+		fallbackIds: ['tag-exclamation-x2', 'thai-mai-chattawa', 'thai-maitaikhu']
 	},
 	{
 		id: 'pubg',
