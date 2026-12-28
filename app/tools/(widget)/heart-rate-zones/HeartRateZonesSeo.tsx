@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import { toolDiagrams } from '@/lib/constants/tool-diagrams'
 import { Formula } from '@/components/seo/Formula'
 
 const linkClass = 'cursor-pointer font-medium text-primary hover:underline'
@@ -11,6 +12,7 @@ const linkClass = 'cursor-pointer font-medium text-primary hover:underline'
  * maxHeartRate() из lib/heart-rate-zones.ts.
  */
 export function HeartRateZonesSeo() {
+	const diagram = toolDiagrams['heart-rate-zones']
 	return (
 		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
 			<section>
@@ -18,19 +20,28 @@ export function HeartRateZonesSeo() {
 					Какой пульс считается нормой
 				</h2>
 				<p className='mt-3 text-muted-foreground'>
-					У взрослого в покое нормой считается 60–100 ударов в минуту. Такой
-					ориентир даёт Американская кардиологическая ассоциация, и он один для
-					20 и для 70 лет, для женщин и для мужчин. Таблицы, где у каждого
-					десятилетия своя норма вроде «72–75 после 50», обычно показывают
-					средние значения из выборок, а не границы нормы.
+					По данным{' '}
+					<a
+						className={linkClass}
+						href='https://www.heart.org/en/health-topics/high-blood-pressure/the-facts-about-high-blood-pressure/all-about-heart-rate-pulse'
+					>
+						Американской кардиологической ассоциации
+					</a>
+					, у большинства взрослых в спокойном состоянии пульс составляет 60–100
+					ударов в минуту. У тренированных людей он бывает ниже.
 				</p>
 				<p className='mt-3 text-muted-foreground'>
-					У детей пульс заметно выше: у новорождённого до 205 ударов в минуту
-					при бодрствовании, к школе он опускается примерно до 75–118, а к 12
-					годам выходит на взрослые 60–100. Цифры в таблице инструмента взяты из
-					детских норм PALS той же ассоциации. Во сне пульс у всех ниже, чем
-					днём, поэтому сравнивать надо замер, сделанный в спокойном
-					бодрствовании.
+					У детей ориентиры зависят от возраста и от того, спит ребёнок или
+					бодрствует. В{' '}
+					<a
+						className={linkClass}
+						href='https://www.healthychildren.org/English/health-issues/conditions/heart/Pages/Irregular-Heartbeat-Arrhythmia.aspx'
+					>
+						таблице Американской академии педиатрии
+					</a>{' '}
+					для бодрствующих новорождённых указан диапазон 100–205 ударов в
+					минуту, а для детей 6–7 лет — 75–118. Сравнивайте с таблицей
+					калькулятора пульс, измеренный в покое во время бодрствования.
 				</p>
 				<p className='mt-3 text-muted-foreground'>
 					У женщин пульс в среднем на несколько ударов выше, чем у мужчин того
@@ -89,10 +100,10 @@ export function HeartRateZonesSeo() {
 				/>
 				<div className='my-4 overflow-x-auto rounded-lg bg-white p-4'>
 					<Image
-						src='/images/tools/diagrams/heart-rate-zones-karvonen-diagram.png'
-						alt='Схема расчёта пульсовых зон по формуле Карвонена для 40 лет и пульса покоя 60: резерв 120 ударов, пять зон от 120 до 180 ударов в минуту'
-						width={2778}
-						height={1111}
+						src={diagram.src}
+						alt={diagram.alt}
+						width={diagram.width}
+						height={diagram.height}
 						className='mx-auto h-auto w-full'
 					/>
 					<p className='mt-3 text-center text-sm text-muted-foreground'>
@@ -103,9 +114,17 @@ export function HeartRateZonesSeo() {
 				</div>
 				<p className='mt-3 text-muted-foreground'>
 					Разница между максимумом и пульсом покоя называется резервом пульса.
-					Формула Карвонена делит на зоны именно его. Если пульс покоя не
-					указан, калькулятор считает зоны проще, в процентах от максимума, и
-					пишет об этом над списком зон.
+					По формуле Карвонена резерв умножают на долю нагрузки и прибавляют
+					пульс покоя. Такой{' '}
+					<a
+						className={linkClass}
+						href='https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/exercise-intensity/art-20046887'
+					>
+						пример расчёта по резерву пульса
+					</a>{' '}
+					разбирает клиника Майо. Если пульс покоя не указан, калькулятор
+					считает зоны проще, в процентах от максимума, и пишет об этом над
+					списком зон.
 				</p>
 			</section>
 

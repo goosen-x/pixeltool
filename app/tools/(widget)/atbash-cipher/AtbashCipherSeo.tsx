@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import { toolDiagrams } from '@/lib/constants/tool-diagrams'
 import { Formula } from '@/components/seo/Formula'
 
 /**
@@ -9,6 +10,7 @@ import { Formula } from '@/components/seo/Formula'
  * шифром Цезаря, с которым его почти всегда путают или упоминают рядом.
  */
 export function AtbashCipherSeo() {
+	const diagram = toolDiagrams['atbash-cipher']
 	return (
 		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
 			<section>
@@ -36,10 +38,10 @@ export function AtbashCipherSeo() {
 				    связи в обратном порядке. */}
 				<div className='my-4 overflow-x-auto rounded-lg bg-white p-4'>
 					<Image
-						src='/images/tools/diagrams/atbash-letter-mirror-diagram.png'
-						alt='Диаграмма зеркальной замены шифра Атбаш: буква А меняется местами с Я, Б с Ю и так далее до середины русского алфавита, где П соответствует самой себе'
-						width={1426}
-						height={448}
+						src={diagram.src}
+						alt={diagram.alt}
+						width={diagram.width}
+						height={diagram.height}
 						className='mx-auto h-auto w-full max-w-lg'
 					/>
 					<p className='mt-3 text-center text-sm text-muted-foreground'>
@@ -52,8 +54,8 @@ export function AtbashCipherSeo() {
 					букв. Пары до Е от этого не меняются, а дальше съезжают на одну: Ж
 					меняется на Щ, З на Ш, И на Ч, и средней буквы больше нет, П и Р
 					меняются друг на друга. Поэтому «зима» с Ё даёт «чцтя», а без Ё
-					«шчуя». Если ответ не сходится с задачей, включите в инструменте
-					«без Ё».
+					«шчуя». Если ответ не сходится с задачей, включите в инструменте «без
+					Ё».
 				</p>
 				<p className='mt-3 text-muted-foreground'>
 					Отсюда и главное свойство шифра: примените замену дважды, и буква

@@ -13,6 +13,7 @@ import {
 	toolToggleTrack
 } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
+import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { getWidgetById } from '@/lib/constants/widgets'
 import {
 	calculateWallpaper,
@@ -490,6 +491,7 @@ export default function WallpaperCalculatorPage() {
 				</div>
 			</Card>
 
+			<ToolScreenshot slug='wallpaper-calculator' />
 			<WallpaperCalculatorSeo />
 		</WidgetSEOWrapper>
 	)

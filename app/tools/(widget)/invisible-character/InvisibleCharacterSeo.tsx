@@ -45,10 +45,10 @@ export function InvisibleCharacterSeo() {
 					Большинство полей ввода (ник в игре, имя в мессенджере, статус)
 					обрезают пробелы по краям текста, это называется trim, и не дают
 					сохранить строку из одних пробелов. Символы на этой странице это
-					заполнители, знаки нулевой ширины и пробелы Unicode. Заполнители
-					отличаются от обычного пробела и могут сохраняться после обрезки
-					пробелов по краям. Приложение всё равно может отклонить их своим
-					фильтром.
+					заполнители, знаки нулевой ширины, служебные метки и пробелы Unicode.
+					Заполнители отличаются от обычного пробела и могут сохраняться после
+					обрезки пробелов по краям. Приложение всё равно может отклонить их
+					своим фильтром.
 				</p>
 			</section>
 
@@ -65,7 +65,7 @@ export function InvisibleCharacterSeo() {
 				</p>
 
 				<p className='mt-4 text-muted-foreground'>
-					Какой символ на какой площадке обычно проходит проверку:
+					Какой символ для какой площадки берут:
 				</p>
 				<div className='mt-4 overflow-x-auto'>
 					<table className='w-full text-left text-sm'>
@@ -73,7 +73,7 @@ export function InvisibleCharacterSeo() {
 							<tr className='border-b text-muted-foreground'>
 								<th className='py-2 pr-4 font-medium'>Символ</th>
 								<th className='py-2 pr-4 font-medium'>Кодпоинт</th>
-								<th className='py-2 font-medium'>Где обычно работает</th>
+								<th className='py-2 font-medium'>Для чего берут</th>
 							</tr>
 						</thead>
 						<tbody className='text-foreground'>
@@ -81,27 +81,35 @@ export function InvisibleCharacterSeo() {
 								<td className='py-2 pr-4'>Zero Width Space</td>
 								<td className='py-2 pr-4 font-mono'>U+200B</td>
 								<td className='py-2'>
-									Запасной для Telegram, в @username не проходит
+									Вставка внутри текста. Имя из одних таких знаков Telegram
+									считает пустым
 								</td>
 							</tr>
 							<tr className='border-b'>
 								<td className='py-2 pr-4'>Braille Blank</td>
 								<td className='py-2 pr-4 font-mono'>U+2800</td>
 								<td className='py-2'>
-									Запасной для Roblox и Steam. В Discord не проходит
+									Brawl Stars, сообщение в MAX. Telegram превращает его в
+									пробел, в Discord не проходит
 								</td>
 							</tr>
 							<tr className='border-b'>
 								<td className='py-2 pr-4'>Hangul Filler</td>
 								<td className='py-2 pr-4 font-mono'>U+3164</td>
 								<td className='py-2'>
-									PUBG Mobile, Standoff 2, Roblox, Steam, Instagram, WhatsApp
+									Пустое сообщение в Telegram, Standoff 2, Free Fire, Instagram,
+									WhatsApp
 								</td>
 							</tr>
 							<tr className='border-b'>
 								<td className='py-2 pr-4'>Hangul Choseong Filler</td>
 								<td className='py-2 pr-4 font-mono'>U+115F</td>
-								<td className='py-2'>Telegram: имя профиля, Roblox</td>
+								<td className='py-2'>Telegram: имя профиля</td>
+							</tr>
+							<tr className='border-b'>
+								<td className='py-2 pr-4'>Hangul Jungseong Filler</td>
+								<td className='py-2 pr-4 font-mono'>U+1160</td>
+								<td className='py-2'>ВКонтакте: пустое сообщение</td>
 							</tr>
 							<tr className='border-b'>
 								<td className='py-2 pr-4'>Combining Grapheme Joiner</td>
@@ -112,6 +120,21 @@ export function InvisibleCharacterSeo() {
 								<td className='py-2 pr-4'>Zero Width Joiner</td>
 								<td className='py-2 pr-4 font-mono'>U+200D</td>
 								<td className='py-2'>iOS: имена папок</td>
+							</tr>
+							<tr className='border-b'>
+								<td className='py-2 pr-4'>Tag Exclamation Mark ×2</td>
+								<td className='py-2 pr-4 font-mono'>U+E0021 ×2</td>
+								<td className='py-2'>Steam: ник профиля</td>
+							</tr>
+							<tr className='border-b'>
+								<td className='py-2 pr-4'>Tag Latin Small Letter S</td>
+								<td className='py-2 pr-4 font-mono'>U+E0073</td>
+								<td className='py-2'>CS2 и Dota 2, через ник Steam</td>
+							</tr>
+							<tr className='border-b'>
+								<td className='py-2 pr-4'>Arabic End of Text Mark</td>
+								<td className='py-2 pr-4 font-mono'>U+061D</td>
+								<td className='py-2'>MadOut 2, в наборе с U+0605</td>
 							</tr>
 							<tr className='border-b'>
 								<td className='py-2 pr-4'>Arabic Letter High Hamza</td>
@@ -133,6 +156,127 @@ export function InvisibleCharacterSeo() {
 				<p className='mt-4 text-muted-foreground'>
 					Каталог символов с разбивкой по группам Unicode есть в самом
 					инструменте выше.
+				</p>
+			</section>
+
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Как отправить пустое сообщение
+				</h2>
+				<p className='mt-3 text-muted-foreground'>
+					Обычный пробел мессенджер не отправит: сообщение из одних пробелов для
+					него пустое. Нужен знак, который он пробелом не считает. Нажмите на
+					Telegram, MAX или ВКонтакте в разделе «Пустое сообщение», вставьте
+					символ в поле ввода и отправьте. Собеседник увидит пузырь без текста.
+				</p>
+				<p className='mt-3 text-muted-foreground'>
+					Символы у мессенджеров разные. В Telegram подходит Hangul Filler, а
+					Braille Blank там не сработает: Telegram заменяет его пробелом. Для
+					ВКонтакте первым стоит Hangul Jungseong Filler, но снимок такого
+					сообщения мы нашли только за 2021 год. Про MAX отзывов пока нет,
+					известно лишь, что его веб-версия не обрезает Braille Blank вместе с
+					пробелами. Поэтому сначала отправьте символ себе в «Избранное» и, если
+					он не ушёл, берите запасной.
+				</p>
+			</section>
+
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Как сделать пробел в нике PUBG Mobile и Free Fire
+				</h2>
+				<p className='mt-3 text-muted-foreground'>
+					Обычный пробел внутри ника обе игры не принимают. Напишите ник с
+					пробелом в поле «Ваш ник» и нажмите на игру: скопируется готовая
+					строка, её остаётся вставить в окно смены ника.
+				</p>
+				<p className='mt-3 text-muted-foreground'>
+					В PUBG Mobile помогает буква с чертой, например Ī или Ē. Её можно
+					набрать и с телефона, если подержать I или E на английской клавиатуре.
+					В шрифте игры такой буквы нет, поэтому между словами остаётся
+					промежуток. В Free Fire между словами ставят Hangul Filler, запасной
+					вариант там неразрывный пробел.
+				</p>
+				<p className='mt-3 text-muted-foreground'>
+					Смена ника в этих играх обычно платная. Проверьте строку в чате игры
+					или в названии клана, а потом тратьте карту переименования.
+				</p>
+			</section>
+
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Невидимый ник в MadOut 2
+				</h2>
+				<p className='mt-3 text-muted-foreground'>
+					Игроки собирают пустой ник не из корейских заполнителей, а из арабских
+					служебных знаков U+061D и U+0605 с пробелами между ними. В браузере
+					эти знаки видны, в игре на их месте пусто. Ник не должен повторяться,
+					поэтому кнопка каждый раз копирует новый набор. Поле вмещает 20
+					знаков, набор в него помещается.
+				</p>
+				<p className='mt-3 text-muted-foreground'>
+					Способ показывали на видео до обновления 22, которое вышло в декабре
+					2026 года. Проходит ли он сейчас, мы не знаем. Первая смена ника
+					бесплатная, каждая следующая стоит алмазов и дорожает.
+				</p>
+			</section>
+
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Пустой ник в Steam, CS2 и Dota 2
+				</h2>
+				<p className='mt-3 text-muted-foreground'>
+					Своего имени у CS2 и Dota 2 нет, обе игры показывают имя профиля
+					Steam. Откройте профиль, нажмите «Редактировать профиль», сотрите имя
+					и вставьте символ. Если вместо пустоты появилось{' '}
+					<span className='font-mono'>&lt;blank&gt;</span>, Steam этот символ не
+					принял, берите запасной.
+				</p>
+				<p className='mt-3 text-muted-foreground'>
+					Имя, пустое в профиле, в матче может выглядеть иначе: шрифты у Steam и
+					у игры разные. Свежих снимков из CS2 и Dota 2 мы не нашли, поэтому
+					проверьте себя в таблице счёта или в игре с ботами. В Team Fortress 2
+					вместо таких символов видны квадратики. Прежние имена Steam хранит,
+					друзья их увидят.
+				</p>
+			</section>
+
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Где пустое имя сделать нельзя
+				</h2>
+				<ul className='mt-3 list-disc space-y-2 pl-5 text-muted-foreground'>
+					<li>
+						MAX. По{' '}
+						<a
+							href='https://help.max.ru/help/account/nastroiki_prophilya/kak_izmenit_imya_v_prophile_max'
+							target='_blank'
+							rel='noopener noreferrer'
+							className='cursor-pointer font-medium text-primary hover:underline'
+						>
+							правилам MAX
+						</a>{' '}
+						в имени могут быть только русские и латинские буквы, дефис и пробел.
+						Пустое сообщение там отправить можно попробовать, имя нет.
+					</li>
+					<li>
+						Minecraft. Ник в Java Edition состоит из 3–16 латинских букв, цифр и
+						подчёркиваний, другие знаки игра не принимает.
+					</li>
+					<li>
+						Roblox. Проверка отображаемого имени отклоняет все пустые символы,
+						которые мы ей отправили 28 декабря 2026 года. Между словами можно
+						поставить один обычный пробел.
+					</li>
+				</ul>
+				<p className='mt-3 text-muted-foreground'>
+					Здесь проще взять обычный ник, его подберёт{' '}
+					<Link
+						href='/tools/nickname-generator'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						генератор ников
+					</Link>
+					.
 				</p>
 			</section>
 

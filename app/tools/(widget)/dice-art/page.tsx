@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { Copy, Check, Download, Trash2, Upload, ImageIcon } from 'lucide-react'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
+import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { getWidgetById } from '@/lib/constants/widgets'
 import {
 	toolBar,
@@ -682,6 +683,7 @@ export default function DiceArtPage() {
 				)}
 			</Card>
 
+			<ToolScreenshot slug='dice-art' />
 			<DiceArtSeo />
 		</WidgetSEOWrapper>
 	)

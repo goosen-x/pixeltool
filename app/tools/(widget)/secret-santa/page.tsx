@@ -24,6 +24,7 @@ import {
 	toolPill
 } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
+import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { useYandexGoals } from '@/lib/hooks/useYandexGoals'
 import {
@@ -93,6 +94,7 @@ export default function SecretSantaPage() {
 			) : (
 				<Organizer />
 			)}
+			<ToolScreenshot slug='secret-santa' />
 			<SecretSantaSeo />
 		</WidgetSEOWrapper>
 	)
@@ -367,12 +369,13 @@ function Organizer() {
 							<span className='mt-1 block text-xs text-destructive'>
 								{unknownNames.length === 1 ? 'Имени' : 'Имён'}{' '}
 								{unknownNames.map(n => `«${n}»`).join(', ')} нет в списке
-								участников, такое исключение не сработает. Проверьте, нет
-								ли опечатки.
+								участников, такое исключение не сработает. Проверьте, нет ли
+								опечатки.
 							</span>
 						) : (
 							<span className='mt-1 block text-xs text-muted-foreground'>
-								Пара или семья на строку: «Аня - Петя - Ваня». Можно оставить пустым.
+								Пара или семья на строку: «Аня - Петя - Ваня». Можно оставить
+								пустым.
 							</span>
 						)}
 					</label>
@@ -444,7 +447,6 @@ function Results({
 			})),
 		[pairs, wishes, meta]
 	)
-
 
 	// Сюда попадает организатор, который вернулся на страницу: без этой кнопки
 	// он не смог бы удалить сохранённый список.

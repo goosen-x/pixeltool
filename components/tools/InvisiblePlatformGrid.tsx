@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentType } from 'react'
 import { toast } from 'sonner'
-import type { IconType } from 'react-icons'
 import {
 	SiApple,
+	SiCounterstrike,
 	SiDiscord,
 	SiInstagram,
 	SiRoblox,
@@ -15,18 +15,35 @@ import {
 	SiWhatsapp,
 	SiX
 } from 'react-icons/si'
-import { Ban, Check, Copy, ThumbsDown, ThumbsUp } from 'lucide-react'
+import {
+	Ban,
+	CarFront,
+	Check,
+	Copy,
+	Flame,
+	MessageCircle,
+	Star,
+	ThumbsDown,
+	ThumbsUp
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
+import { Input } from '@/components/gooseui/input'
+import { Label } from '@/components/gooseui/label'
 import { FeedbackModal } from '@/components/feedback/FeedbackModal'
 import {
-	invisiblePlatforms,
-	getInvisibleChar,
+	fillNickGap,
 	getFallbackChars,
-	invisibleCharacters
+	getPlatformChar,
+	INVISIBLE_SECTIONS,
+	invisibleCharacters,
+	invisiblePlatforms,
+	type InvisiblePlatform,
+	type InvisibleSectionId
 } from '@/lib/data/invisible-characters'
 import { copyInvisible } from '@/lib/tools/copy-invisible'
 import { InvisibleCopyResult } from './InvisibleCopyResult'
+import styles from './InvisibleCopyResult.module.css'
 import { platformFeedbackKey } from '@/lib/tool-stats/storage-keys'
 
 const TOOL_ID = 'invisible-character'
@@ -82,11 +99,17 @@ function StandoffIcon({ className }: { className?: string }) {
  * Иконки держим здесь, а не в данных: файл с символами описывает факты о
  * юникоде и не должен тянуть за собой React.
  */
-const ICONS: Record<
-	string,
-	IconType | typeof PubgMobileIcon | typeof MinecraftIcon | typeof StandoffIcon
-> = {
+const ICONS: Record<string, ComponentType<{ className?: string }>> = {
 	telegram: SiTelegram,
+	'telegram-message': SiTelegram,
+	'vk-message': SiVk,
+	'max-message': MessageCircle,
+	'max-name': MessageCircle,
+	'cs2-dota2': SiCounterstrike,
+	'pubg-gap': PubgMobileIcon,
+	'free-fire-gap': Flame,
+	madout2: CarFront,
+	'brawl-stars': Star,
 	discord: SiDiscord,
 	steam: SiSteam,
 	'steam-artwork': SiSteam,
@@ -102,11 +125,27 @@ const ICONS: Record<
 	standoff2: StandoffIcon
 }
 
+/** Голоса прежнего символа к новому не относятся, см. feedbackId в данных. */
+const voteId = (platform: InvisiblePlatform) =>
+	platform.feedbackId ?? platform.id
+
+/**
+ * Telegram и PUBG Mobile стоят в списке дважды с разными полями. В подсказках
+ * и для скринридера одного названия мало, добавляем поле.
+ */
+const platformLabel = (platform: InvisiblePlatform) =>
+	platform.section === 'message' || platform.section === 'gap'
+		? `${platform.name}, ${platform.field}`
+		: platform.name
+
 export function InvisiblePlatformGrid() {
+	const nickId = useId()
 	const resultRef = useRef<HTMLDivElement>(null)
+	const [nick, setNick] = useState('')
 	const [selected, setSelected] = useState<{
 		char: string
 		name: string
+		section: InvisibleSectionId
 	} | null>(null)
 	const [copiedId, setCopiedId] = useState<string | null>(null)
 	// Площадка, у которой открыты запасные символы. Открываем после первого
@@ -129,9 +168,10 @@ export function InvisiblePlatformGrid() {
 		try {
 			const loaded: Record<string, boolean> = {}
 			for (const p of invisiblePlatforms) {
-				const raw = localStorage.getItem(platformFeedbackKey(TOOL_ID, p.id))
-				if (raw === 'works') loaded[p.id] = true
-				else if (raw === 'broken') loaded[p.id] = false
+				const id = voteId(p)
+				const raw = localStorage.getItem(platformFeedbackKey(TOOL_ID, id))
+				if (raw === 'works') loaded[id] = true
+				else if (raw === 'broken') loaded[id] = false
 			}
 			setFeedback(loaded)
 		} catch {
@@ -150,16 +190,33 @@ export function InvisiblePlatformGrid() {
 			})
 	}, [])
 
+	// Скопирован прежний ник: убираем его поля, чтобы его не вставили по ошибке.
+	const changeNick = (value: string) => {
+		setNick(value)
+		setSelected(current => (current?.section === 'gap' ? null : current))
+	}
+
 	const copyFor = async (
 		copyKey: string,
-		platformId: string,
-		char: string,
-		platformName: string,
-		charName: string
+		platform: InvisiblePlatform,
+		platformChar: string,
+		platformCharName: string
 	) => {
-		if (!char) return
-		setSelected({ char, name: `${platformName}: ${charName}` })
-		setOpenPlatform(platformId)
+		if (!platformChar) return
+		// Ник с пробелом собираем целиком: человеку остаётся вставить его в игру.
+		const char =
+			platform.section === 'gap'
+				? fillNickGap(nick, platformChar)
+				: platformChar
+		const charName =
+			char === platformChar ? platformCharName : 'ник с промежутком'
+		const label = platformLabel(platform)
+		setSelected({
+			char,
+			name: `${label}: ${charName}`,
+			section: platform.section
+		})
+		setOpenPlatform(platform.id)
 
 		// Символ невидим, поэтому в тосте называем его и площадку: пустое
 		// уведомление выглядело бы поломкой (см. коммит 9f0ee46 выше по списку).
@@ -169,9 +226,10 @@ export function InvisiblePlatformGrid() {
 				() => setCopiedId(current => (current === copyKey ? null : current)),
 				2000
 			)
-			toast.success(`${platformName}: скопирован ${charName}`, {
-				description:
-					'Вставьте в поле. Если не прошёл, под площадкой есть запасные символы.'
+			toast.success(`${label}: скопирован ${charName}`, {
+				description: platform.mix
+					? 'Вставьте в поле. Если ник занят, нажмите ещё раз: набор будет другим.'
+					: 'Вставьте в поле. Если не прошёл, под площадкой есть запасные символы.'
 			})
 		} else {
 			requestAnimationFrame(() =>
@@ -191,14 +249,11 @@ export function InvisiblePlatformGrid() {
 	// видно, на какой площадке символ не прошёл, поэтому площадку оценивают
 	// отдельно. works=true — «сработало», false — «не сработало»;
 	// обе стороны идут в одну таблицу platform_feedback одним и тем же путём.
-	const sendFeedback = async (
-		platformId: string,
-		charId: string,
-		platformName: string,
-		works: boolean
-	) => {
+	const sendFeedback = async (platform: InvisiblePlatform, works: boolean) => {
+		const platformId = voteId(platform)
+		const platformName = platformLabel(platform)
 		setFeedback(prev => ({ ...prev, [platformId]: works }))
-		if (!works) setOpenPlatform(platformId)
+		if (!works) setOpenPlatform(platform.id)
 		// +1 сразу, не дожидаясь ответа сервера — на успехе перезапишется
 		// точным значением из RETURNING (см. POST ниже), на неудаче откатится
 		// вместе с feedback в catch.
@@ -227,7 +282,7 @@ export function InvisiblePlatformGrid() {
 				body: JSON.stringify({
 					toolId: TOOL_ID,
 					platformId,
-					charId,
+					charId: platform.charId,
 					works
 				})
 			})
@@ -236,8 +291,8 @@ export function InvisiblePlatformGrid() {
 			setStats(prev => ({ ...prev, [platformId]: counts }))
 			toast.success(
 				works
-					? `Спасибо, отметили, что символ работает на ${platformName}`
-					: `Спасибо, передали разработчику. Попробуйте запасные символы для ${platformName}`
+					? `Спасибо, отметили. ${platformName}: символ работает`
+					: `Спасибо, передали разработчику. ${platformName}: попробуйте ${platform.mix ? 'другой набор' : 'запасные символы'}`
 			)
 		} catch {
 			toast.error('Не удалось отправить, попробуйте позже')
@@ -264,6 +319,253 @@ export function InvisiblePlatformGrid() {
 		}
 	}
 
+	// Поля копирования раскрываются в том разделе, где нажали: иначе на телефоне
+	// они появились бы за несколько экранов выше.
+	const copyResult = selected && (
+		<div ref={resultRef} className={`${styles.reveal} mt-4`}>
+			<InvisibleCopyResult
+				key={selected.char}
+				char={selected.char}
+				name={selected.name}
+			/>
+		</div>
+	)
+
+	const renderPlatform = (platform: InvisiblePlatform) => {
+		const Icon = ICONS[platform.id]
+		const char = invisibleCharacters.find(c => c.id === platform.charId)
+		const copied = copiedId === platform.id
+		const blocked = !platform.charId
+		const label = platformLabel(platform)
+		const platformFeedback = feedback[voteId(platform)]
+		const rated = platformFeedback !== undefined
+		const platformStats = stats[voteId(platform)]
+		const fallbacks =
+			!blocked && (openPlatform === platform.id || platformFeedback === false)
+				? getFallbackChars(platform.id)
+				: []
+
+		return (
+			<div
+				key={platform.id}
+				// Нечётная последняя карточка занимает весь ряд, иначе рядом с ней
+				// осталась бы серая дыра от фона сетки.
+				className='flex flex-col bg-background sm:last:odd:col-span-2'
+			>
+				<div
+					// Ховер живёт на строке целиком, не на кнопке «Скопировать»:
+					// раньше подсветка обрывалась ровно на её правом крае, а
+					// таблетка с 👍/👎 оставалась вне подсветки — казалось, что фон
+					// обрезан криво. group здесь только при !blocked — у
+					// заблокированных площадок нет ни одного клика, значит и
+					// подсвечивать при наведении нечего.
+					className={cn(
+						'flex flex-1 items-center gap-2 pr-3 transition-colors sm:pr-4',
+						!blocked && 'group hover:bg-muted/40'
+					)}
+				>
+					{blocked ? (
+						<div className='flex flex-1 items-center gap-4 px-5 py-4 text-left sm:px-6'>
+							{Icon ? (
+								<Icon
+									className='h-6 w-6 shrink-0 text-muted-foreground'
+									aria-hidden
+								/>
+							) : null}
+							<span className='min-w-0 flex-1'>
+								<span className='font-medium text-foreground'>
+									{platform.name}
+								</span>
+								<span className='mt-0.5 block text-xs text-muted-foreground'>
+									{platform.blockedReason}
+								</span>
+							</span>
+							<Ban className='h-4 w-4 shrink-0 text-muted-foreground' />
+						</div>
+					) : (
+						<>
+							<button
+								type='button'
+								onClick={() =>
+									copyFor(
+										platform.id,
+										platform,
+										getPlatformChar(platform),
+										char?.name ?? 'символ'
+									)
+								}
+								title={`Скопировать ${char?.name} (${char?.codepoint}) для ${label}`}
+								className='flex flex-1 cursor-pointer items-center gap-4 py-4 pl-5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:pl-6'
+							>
+								{Icon ? (
+									<Icon
+										className='h-6 w-6 shrink-0 text-muted-foreground group-hover:text-foreground'
+										aria-hidden
+									/>
+								) : null}
+
+								<span className='min-w-0 flex-1'>
+									<span className='font-medium text-foreground'>
+										{platform.name}
+									</span>
+									{/* Раньше здесь стояло только «Combining Grapheme Joiner
+								    U+034F»: школьнику, который ищет пустой ник, это ничего
+								    не говорит, а поле и оговорка («в @username не
+								    проходит») лежали в данных и не выводились. */}
+									<span className='mt-0.5 block text-xs text-muted-foreground'>
+										{platform.field}
+										<span className='hidden sm:inline'> · {char?.name}</span>
+									</span>
+									{platform.caveat ? (
+										<span className='mt-0.5 block text-xs text-amber-700 dark:text-amber-400'>
+											{platform.caveat}
+										</span>
+									) : null}
+								</span>
+
+								<span className='shrink-0 text-muted-foreground group-hover:text-foreground'>
+									{copied ? (
+										<Check className='h-4 w-4 text-green-600 dark:text-green-400' />
+									) : (
+										<Copy className='h-4 w-4' />
+									)}
+								</span>
+							</button>
+
+							{/* Пара 👍/👎 живёт в общей «таблетке», не как два отдельных
+						    значка рядом с копированием: по одиночке они читались как
+						    третья несвязанная сущность — палец у lucide визуально
+						    гораздо «плотнее» галочки и скрепок копирования при
+						    одинаковом реальном размере 16px и той же обводке 2px (см.
+						    getComputedStyle) — глазом это не считывалось как совпадение.
+						    Ховер нейтральный (bg-muted, text-foreground), как у
+						    копирования: подсветка зелёным/красным ДО клика забегала
+						    вперёд решения, которое ещё не принято — cвет-подтверждение
+						    остаётся только за уже сделанным выбором (см. platformFeedback
+						    ниже). */}
+							<div className='flex shrink-0 items-center gap-0.5 rounded-md border p-0.5'>
+								<button
+									type='button'
+									disabled={rated}
+									onClick={() => sendFeedback(platform, true)}
+									title={
+										rated ? 'Уже оценили, спасибо' : `Символ сработал: ${label}`
+									}
+									className='inline-flex cursor-pointer items-center justify-center gap-1 rounded-sm px-1.5 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-default disabled:hover:bg-transparent'
+								>
+									<ThumbsUp
+										className={
+											platformFeedback === true
+												? 'h-3.5 w-3.5 text-green-600 dark:text-green-400'
+												: 'h-3.5 w-3.5'
+										}
+										aria-hidden
+									/>
+									{/* Ноль не показываем — на свежих площадках (Minecraft,
+								    Standoff 2) это просто шум, а не сигнал. */}
+									{!!platformStats?.works && (
+										<span
+											className={cn(
+												'text-[11px] tabular-nums',
+												platformFeedback === true &&
+													'text-green-600 dark:text-green-400'
+											)}
+										>
+											{platformStats.works}
+										</span>
+									)}
+									<span className='sr-only'>
+										Символ сработал: {label}
+										{platformStats?.works
+											? `, отметили ${platformStats.works} раз`
+											: ''}
+									</span>
+								</button>
+
+								<div className='h-4 w-px bg-border' aria-hidden />
+
+								<button
+									type='button'
+									disabled={rated}
+									onClick={() => sendFeedback(platform, false)}
+									title={
+										rated
+											? 'Уже оценили, спасибо'
+											: `Символ не сработал: ${label}`
+									}
+									className='inline-flex cursor-pointer items-center justify-center gap-1 rounded-sm px-1.5 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-default disabled:hover:bg-transparent'
+								>
+									<ThumbsDown
+										className={
+											platformFeedback === false
+												? 'h-3.5 w-3.5 text-destructive'
+												: 'h-3.5 w-3.5'
+										}
+										aria-hidden
+									/>
+									{!!platformStats?.broken && (
+										<span
+											className={cn(
+												'text-[11px] tabular-nums',
+												platformFeedback === false && 'text-destructive'
+											)}
+										>
+											{platformStats.broken}
+										</span>
+									)}
+									<span className='sr-only'>
+										Символ не сработал: {label}
+										{platformStats?.broken
+											? `, отметили ${platformStats.broken} раз`
+											: ''}
+									</span>
+								</button>
+							</div>
+						</>
+					)}
+				</div>
+				{fallbacks.length > 0 ? (
+					<div className='px-5 pb-4 sm:px-6'>
+						<p className='text-xs text-muted-foreground'>
+							Не прошёл? Попробуйте другой символ:
+						</p>
+						<div className='mt-2 flex flex-wrap gap-1.5'>
+							{fallbacks.map(fallback => {
+								const key = `${platform.id}:${fallback.id}`
+								return (
+									<button
+										key={fallback.id}
+										type='button'
+										onClick={() =>
+											copyFor(key, platform, fallback.char, fallback.name)
+										}
+										title={`Скопировать ${fallback.name} (${fallback.codepoint})`}
+										className='inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-left text-xs text-foreground transition-colors hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+									>
+										{copiedId === key ? (
+											<Check className='h-3 w-3 shrink-0 text-green-600 dark:text-green-400' />
+										) : (
+											<Copy className='h-3 w-3 shrink-0 text-muted-foreground' />
+										)}
+										<span>
+											{fallback.name}
+											{fallback.limit ? (
+												<span className='text-muted-foreground'>
+													{' · '}
+													{fallback.limit}
+												</span>
+											) : null}
+										</span>
+									</button>
+								)
+							})}
+						</div>
+					</div>
+				) : null}
+			</div>
+		)
+	}
+
 	return (
 		<Card className='mt-6 overflow-hidden p-0'>
 			<div className='border-b px-5 py-4 sm:px-6'>
@@ -274,11 +576,7 @@ export function InvisiblePlatformGrid() {
 					Вставьте его в указанное поле приложения. Если оно не принимает
 					символ, попробуйте запасной вариант под площадкой.
 				</p>
-				{selected && (
-					<div ref={resultRef} className='mt-4'>
-						<InvisibleCopyResult key={selected.char} {...selected} />
-					</div>
-				)}
+				{selected?.section === 'profile' && copyResult}
 			</div>
 			<div className='border-b bg-muted/30 px-5 py-3 sm:px-6'>
 				<p className='text-sm text-muted-foreground'>
@@ -298,255 +596,64 @@ export function InvisiblePlatformGrid() {
 				</p>
 			</div>
 
-			<div className='grid gap-px bg-border sm:grid-cols-2'>
-				{invisiblePlatforms.map(platform => {
-					const Icon = ICONS[platform.id]
-					const char = invisibleCharacters.find(c => c.id === platform.charId)
-					const copied = copiedId === platform.id
-					const blocked = !platform.charId
-					const platformFeedback = feedback[platform.id]
-					const rated = platformFeedback !== undefined
-					const platformStats = stats[platform.id]
-					const fallbacks =
-						!blocked &&
-						(openPlatform === platform.id || platformFeedback === false)
-							? getFallbackChars(platform.id)
-							: []
-
-					return (
-						<div key={platform.id} className='flex flex-col bg-background'>
-							<div
-								// Ховер живёт на строке целиком, не на кнопке «Скопировать»:
-								// раньше подсветка обрывалась ровно на её правом крае, а
-								// таблетка с 👍/👎 оставалась вне подсветки — казалось, что фон
-								// обрезан криво. group здесь только при !blocked — у
-								// заблокированных площадок нет ни одного клика, значит и
-								// подсвечивать при наведении нечего.
-								className={cn(
-									'flex flex-1 items-center gap-2 pr-3 transition-colors sm:pr-4',
-									!blocked && 'group hover:bg-muted/40'
-								)}
-							>
-								{blocked ? (
-									<div className='flex flex-1 items-center gap-4 px-5 py-4 text-left sm:px-6'>
-										{Icon ? (
-											<Icon
-												className='h-6 w-6 shrink-0 text-muted-foreground'
-												aria-hidden
-											/>
-										) : null}
-										<span className='min-w-0 flex-1'>
-											<span className='font-medium text-foreground'>
-												{platform.name}
-											</span>
-											<span className='mt-0.5 block text-xs text-muted-foreground'>
-												заблокировано разработчиками
-											</span>
-										</span>
-										<Ban className='h-4 w-4 shrink-0 text-muted-foreground' />
-									</div>
-								) : (
-									<>
-										<button
-											type='button'
-											onClick={() =>
-												copyFor(
-													platform.id,
-													platform.id,
-													getInvisibleChar(platform.charId as string),
-													platform.name,
-													char?.name ?? 'символ'
-												)
-											}
-											title={`Скопировать ${char?.name} (${char?.codepoint}) для ${platform.name}`}
-											className='flex flex-1 cursor-pointer items-center gap-4 py-4 pl-5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:pl-6'
-										>
-											{Icon ? (
-												<Icon
-													className='h-6 w-6 shrink-0 text-muted-foreground group-hover:text-foreground'
-													aria-hidden
-												/>
-											) : null}
-
-											<span className='min-w-0 flex-1'>
-												<span className='font-medium text-foreground'>
-													{platform.name}
-												</span>
-												{/* Раньше здесь стояло только «Combining Grapheme Joiner
-											    U+034F»: школьнику, который ищет пустой ник, это ничего
-											    не говорит, а поле и оговорка («в @username не
-											    проходит») лежали в данных и не выводились. */}
-												<span className='mt-0.5 block text-xs text-muted-foreground'>
-													{platform.field}
-													<span className='hidden sm:inline'>
-														{' '}
-														· {char?.name}
-													</span>
-												</span>
-												{platform.caveat ? (
-													<span className='mt-0.5 block text-xs text-amber-700 dark:text-amber-400'>
-														{platform.caveat}
-													</span>
-												) : null}
-											</span>
-
-											<span className='shrink-0 text-muted-foreground group-hover:text-foreground'>
-												{copied ? (
-													<Check className='h-4 w-4 text-green-600 dark:text-green-400' />
-												) : (
-													<Copy className='h-4 w-4' />
-												)}
-											</span>
-										</button>
-
-										{/* Пара 👍/👎 живёт в общей «таблетке», не как два отдельных
-									    значка рядом с копированием: по одиночке они читались как
-									    третья несвязанная сущность — палец у lucide визуально
-									    гораздо «плотнее» галочки и скрепок копирования при
-									    одинаковом реальном размере 16px и той же обводке 2px (см.
-									    getComputedStyle) — глазом это не считывалось как совпадение.
-									    Ховер нейтральный (bg-muted, text-foreground), как у
-									    копирования: подсветка зелёным/красным ДО клика забегала
-									    вперёд решения, которое ещё не принято — cвет-подтверждение
-									    остаётся только за уже сделанным выбором (см. platformFeedback
-									    ниже). */}
-										<div className='flex shrink-0 items-center gap-0.5 rounded-md border p-0.5'>
-											<button
-												type='button'
-												disabled={rated}
-												onClick={() =>
-													sendFeedback(
-														platform.id,
-														platform.charId as string,
-														platform.name,
-														true
-													)
-												}
-												title={
-													rated
-														? 'Уже оценили, спасибо'
-														: `Символ сработал на ${platform.name}`
-												}
-												className='inline-flex cursor-pointer items-center justify-center gap-1 rounded-sm px-1.5 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-default disabled:hover:bg-transparent'
-											>
-												<ThumbsUp
-													className={
-														platformFeedback === true
-															? 'h-3.5 w-3.5 text-green-600 dark:text-green-400'
-															: 'h-3.5 w-3.5'
-													}
-													aria-hidden
-												/>
-												{/* Ноль не показываем — на свежих площадках (Minecraft,
-											    Standoff 2) это просто шум, а не сигнал. */}
-												{!!platformStats?.works && (
-													<span
-														className={cn(
-															'text-[11px] tabular-nums',
-															platformFeedback === true &&
-																'text-green-600 dark:text-green-400'
-														)}
-													>
-														{platformStats.works}
-													</span>
-												)}
-												<span className='sr-only'>
-													Символ сработал на {platform.name}
-													{platformStats?.works
-														? `, отметили ${platformStats.works} раз`
-														: ''}
-												</span>
-											</button>
-
-											<div className='h-4 w-px bg-border' aria-hidden />
-
-											<button
-												type='button'
-												disabled={rated}
-												onClick={() =>
-													sendFeedback(
-														platform.id,
-														platform.charId as string,
-														platform.name,
-														false
-													)
-												}
-												title={
-													rated
-														? 'Уже оценили, спасибо'
-														: `Символ не сработал на ${platform.name}`
-												}
-												className='inline-flex cursor-pointer items-center justify-center gap-1 rounded-sm px-1.5 py-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-default disabled:hover:bg-transparent'
-											>
-												<ThumbsDown
-													className={
-														platformFeedback === false
-															? 'h-3.5 w-3.5 text-destructive'
-															: 'h-3.5 w-3.5'
-													}
-													aria-hidden
-												/>
-												{!!platformStats?.broken && (
-													<span
-														className={cn(
-															'text-[11px] tabular-nums',
-															platformFeedback === false && 'text-destructive'
-														)}
-													>
-														{platformStats.broken}
-													</span>
-												)}
-												<span className='sr-only'>
-													Символ не сработал на {platform.name}
-													{platformStats?.broken
-														? `, отметили ${platformStats.broken} раз`
-														: ''}
-												</span>
-											</button>
-										</div>
-									</>
-								)}
+			{INVISIBLE_SECTIONS.map(section => (
+				<section
+					key={section.id}
+					aria-labelledby={`${nickId}-${section.id}`}
+					className='border-b last:border-b-0'
+				>
+					<div className='border-b bg-muted/30 px-5 py-3 sm:px-6'>
+						<h2
+							id={`${nickId}-${section.id}`}
+							className='font-sans text-base font-medium tracking-normal'
+						>
+							{section.title}
+						</h2>
+						{section.hint ? (
+							<p className='mt-1 text-sm text-muted-foreground'>
+								{section.hint}
+							</p>
+						) : null}
+						{section.id === 'gap' && (
+							<div className='mt-3 max-w-sm space-y-1'>
+								<Label
+									htmlFor={`${nickId}-nick`}
+									className='block cursor-pointer text-sm leading-5'
+								>
+									Ваш ник
+								</Label>
+								<Input
+									id={`${nickId}-nick`}
+									value={nick}
+									onChange={event => changeNick(event.target.value)}
+									placeholder='Например, Dark Wolf'
+									maxLength={40}
+									autoComplete='off'
+									spellCheck={false}
+									className='h-11 shadow-none sm:h-9'
+									aria-describedby={`${nickId}-nick-hint`}
+								/>
+								<p
+									id={`${nickId}-nick-hint`}
+									className='text-xs text-muted-foreground'
+								>
+									{nick.trim() && !/\s/.test(nick.trim())
+										? 'В нике нет пробела, поэтому скопируется один символ. Поставьте пробел там, где нужен промежуток.'
+										: 'Напишите с обычным пробелом и нажмите на игру: скопируется готовый ник. С пустым полем скопируется один символ.'}
+								</p>
 							</div>
-							{fallbacks.length > 0 ? (
-								<div className='px-5 pb-4 sm:px-6'>
-									<p className='text-xs text-muted-foreground'>
-										Не прошёл? Попробуйте другой символ:
-									</p>
-									<div className='mt-2 flex flex-wrap gap-1.5'>
-										{fallbacks.map(fallback => {
-											const key = `${platform.id}:${fallback.id}`
-											return (
-												<button
-													key={fallback.id}
-													type='button'
-													onClick={() =>
-														copyFor(
-															key,
-															platform.id,
-															fallback.char,
-															platform.name,
-															fallback.name
-														)
-													}
-													title={`Скопировать ${fallback.name} (${fallback.codepoint})`}
-													className='inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-												>
-													{copiedId === key ? (
-														<Check className='h-3 w-3 text-green-600 dark:text-green-400' />
-													) : (
-														<Copy className='h-3 w-3 text-muted-foreground' />
-													)}
-													{fallback.name}
-												</button>
-											)
-										})}
-									</div>
-								</div>
-							) : null}
-						</div>
-					)
-				})}
-			</div>
+						)}
+						{section.id !== 'profile' &&
+							selected?.section === section.id &&
+							copyResult}
+					</div>
+					<div className='grid gap-px bg-border sm:grid-cols-2'>
+						{invisiblePlatforms
+							.filter(platform => platform.section === section.id)
+							.map(renderPlatform)}
+					</div>
+				</section>
+			))}
 		</Card>
 	)
 }

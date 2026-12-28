@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { toolDiagrams } from '@/lib/constants/tool-diagrams'
 import Link from 'next/link'
 import {
 	CAT_SOURCE,
@@ -10,6 +11,7 @@ import {
 const linkClass = 'cursor-pointer font-medium text-primary hover:underline'
 
 export function PetAgeCalculatorSeo() {
+	const diagram = toolDiagrams['pet-age-calculator']
 	return (
 		<div className='mt-12 space-y-10'>
 			<section>
@@ -50,10 +52,10 @@ export function PetAgeCalculatorSeo() {
 				</p>
 				<div className='my-4 rounded-lg bg-white p-4'>
 					<Image
-						src='/images/tools/diagrams/pet-age-calculator-scale.png'
-						alt='Возраст кошки по человеческим меркам растёт неравномерно: 1 год соответствует 15 годам человека, 2 года 24, 5 лет 36, 10 лет 56.'
-						width={1200}
-						height={540}
+						src={diagram.src}
+						alt={diagram.alt}
+						width={diagram.width}
+						height={diagram.height}
 						className='mx-auto h-auto w-full'
 					/>
 					<p className='mt-3 text-center text-sm text-slate-600'>
