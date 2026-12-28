@@ -32,6 +32,7 @@ export default function TypingSpeedTestPage() {
 	// серверную разметку и перерисовывает блок целиком.
 	const [target, setTarget] = useState(TYPING_SPEED_TEXTS[0])
 	const [typed, setTyped] = useState('')
+	const [caret, setCaret] = useState(0)
 
 	useEffect(() => {
 		setTarget(current => randomTypingText(current))
@@ -56,7 +57,7 @@ export default function TypingSpeedTestPage() {
 			active.getBoundingClientRect().top -
 			box.getBoundingClientRect().top -
 			box.clientHeight / 2
-	}, [typed.length, target])
+	}, [caret, target])
 
 	const finished = finishedAtMs !== null
 	const started = typed.length > 0 || keystrokes > 0
@@ -76,7 +77,7 @@ export default function TypingSpeedTestPage() {
 		return () => window.clearInterval(id)
 	}, [started, finished])
 
-	const handleChange = (value: string) => {
+	const handleChange = (value: string, selectionStart: number) => {
 		if (finished) return
 		const next = value.replace(/\n/g, '').slice(0, target.length)
 		setNowMs(performance.now())
@@ -88,6 +89,7 @@ export default function TypingSpeedTestPage() {
 		setKeystrokes(k => k + delta.keystrokes)
 		setMistakes(m => m + delta.mistakes)
 		setTyped(next)
+		setCaret(Math.min(selectionStart, next.length))
 		if (
 			countCorrectChars(next, target) === target.length &&
 			startedAtRef.current !== null
@@ -96,7 +98,7 @@ export default function TypingSpeedTestPage() {
 		}
 	}
 
-	const finishWithErrors = () => {
+	const finishAttempt = () => {
 		if (startedAtRef.current !== null) {
 			setFinishedAtMs(performance.now() - startedAtRef.current)
 		}
@@ -106,6 +108,7 @@ export default function TypingSpeedTestPage() {
 		focusAfterResetRef.current = true
 		setTarget(randomTypingText(target))
 		setTyped('')
+		setCaret(0)
 		startedAtRef.current = null
 		setFinishedAtMs(null)
 		setNowMs(0)
@@ -130,7 +133,7 @@ export default function TypingSpeedTestPage() {
 		[typed, target, keystrokes, mistakes, elapsedMs]
 	)
 
-	const lastIndex = typed.length - 1
+	const lastIndex = caret - 1
 	const wrongLayout =
 		!finished &&
 		lastIndex >= 0 &&
@@ -143,7 +146,7 @@ export default function TypingSpeedTestPage() {
 				<div className={toolBar}>
 					<span className='min-w-0 flex-1 text-sm text-muted-foreground'>
 						{finished
-							? 'Текст напечатан'
+							? 'Тест завершён'
 							: !started
 								? 'Начните печатать, таймер запустится сам'
 								: `${typed.length} из ${target.length} · ${elapsedLabel} · ${stats.cpm} зн/мин · ошибок: ${mistakes}`}
@@ -179,13 +182,16 @@ export default function TypingSpeedTestPage() {
 							return (
 								<span
 									key={index}
-									ref={index === typed.length ? activeCharRef : undefined}
+									ref={index === caret ? activeCharRef : undefined}
+									aria-current={
+										index === caret && !finished ? 'true' : undefined
+									}
 									className={cn(
 										state === 'pending' && 'text-muted-foreground',
 										state === 'correct' && 'text-foreground',
 										state === 'incorrect' &&
 											'bg-red-500/20 text-red-600 dark:text-red-400',
-										index === typed.length &&
+										index === caret &&
 											!finished &&
 											'shadow-[inset_2px_0_0_hsl(var(--primary))]'
 									)}
@@ -202,14 +208,17 @@ export default function TypingSpeedTestPage() {
 						htmlFor='typing-input'
 						className='mb-2 block text-sm font-medium'
 					>
-						Наберите текст сверху до конца
+						Наберите текст сверху
 					</label>
 					<textarea
 						id='typing-input'
 						aria-describedby='typing-help'
 						ref={textareaRef}
 						value={typed}
-						onChange={event => handleChange(event.target.value)}
+						onChange={event =>
+							handleChange(event.target.value, event.target.selectionStart)
+						}
+						onSelect={event => setCaret(event.currentTarget.selectionStart)}
 						onPaste={event => event.preventDefault()}
 						onDrop={event => event.preventDefault()}
 						onKeyDown={event => {
@@ -226,16 +235,16 @@ export default function TypingSpeedTestPage() {
 						className='w-full resize-none rounded-md border bg-background px-3 py-2 font-mono text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60'
 					/>
 					<p id='typing-help' className='mt-2 text-sm text-muted-foreground'>
-						Таймер начнётся с первой буквы. Ошибки можно исправлять.
+						Таймер начнётся с первого символа. Ошибки можно исправлять. Можно
+						завершить попытку, не допечатывая весь текст.
 					</p>
 					{!finished && typed.length === target.length && (
 						<div className='mt-3 space-y-2' role='status'>
 							<p className='text-sm text-muted-foreground'>
 								Осталось исправить символов:{' '}
 								{target.length - countCorrectChars(typed, target)}. Таймер идёт.
-								Исправьте подсвеченные ошибки или сохраните результат.
+								Исправьте подсвеченные ошибки или завершите попытку.
 							</p>
-							<Button onClick={finishWithErrors}>Завершить с ошибками</Button>
 						</div>
 					)}
 					{wrongLayout && (
@@ -243,6 +252,17 @@ export default function TypingSpeedTestPage() {
 							Похоже, включена английская раскладка. Переключите её на русскую и
 							сотрите лишние буквы.
 						</p>
+					)}
+					{started && !finished && (
+						<Button
+							onClick={finishAttempt}
+							variant='outline'
+							className='mt-3 cursor-pointer'
+						>
+							{typed.length === target.length
+								? 'Завершить с ошибками'
+								: 'Завершить тест'}
+						</Button>
 					)}
 				</div>
 
@@ -252,6 +272,11 @@ export default function TypingSpeedTestPage() {
 						aria-label='Результат теста'
 						className='border-t px-5 py-6 sm:px-6'
 					>
+						<h2 className='mb-4 text-center text-lg font-semibold'>
+							{typed.length < target.length
+								? 'Результат по части текста'
+								: 'Результат теста'}
+						</h2>
 						<div className='grid grid-cols-3 gap-4 text-center'>
 							<div>
 								<span className='block font-mono text-2xl font-semibold text-foreground'>
@@ -282,6 +307,12 @@ export default function TypingSpeedTestPage() {
 							{typingLevel(stats.cpm)} · время {elapsedLabel} · опечаток{' '}
 							{mistakes}, включая исправленные
 						</p>
+						{typed.length < target.length && (
+							<p className='mt-2 text-center text-sm text-muted-foreground'>
+								Набрано {typed.length} из {target.length} символов. Для более
+								устойчивого результата пройдите текст целиком.
+							</p>
+						)}
 						<div className='mt-4 flex justify-center'>
 							<Button onClick={restart} className='cursor-pointer'>
 								<RotateCcw className='mr-2 h-4 w-4' />
