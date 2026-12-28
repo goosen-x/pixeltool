@@ -20,6 +20,32 @@ afterEach(() => {
 })
 
 describe('Форма калькулятора НДС', () => {
+	it('считает старые документы по ставке 20% и возвращается к 22%', () => {
+		render(<VatCalculatorPage />)
+		fireEvent.change(screen.getByRole('textbox', { name: 'Сумма с НДС, ₽' }), {
+			target: { value: '1200' }
+		})
+		fireEvent.click(screen.getByRole('button', { name: '20%', exact: true }))
+		expect(screen.getByText(/Для отгрузок до 2026 года\./)).toBeVisible()
+		expect(
+			screen.getByText('Одна тысяча двести рублей 00 копеек')
+		).toBeVisible()
+		fireEvent.click(screen.getByRole('button', { name: 'Скопировать расчёт' }))
+		expect(copy).toHaveBeenLastCalledWith(
+			'Сумма без НДС: 1\u00a0000,00 ₽, НДС 20%: 200,00 ₽, сумма с НДС: 1\u00a0200,00 ₽',
+			'summary'
+		)
+		fireEvent.click(screen.getByRole('button', { name: '22%', exact: true }))
+		expect(
+			screen.getByRole('button', { name: '22%', exact: true })
+		).toHaveAttribute('aria-pressed', 'true')
+		fireEvent.click(screen.getByRole('button', { name: 'Скопировать расчёт' }))
+		expect(copy).toHaveBeenLastCalledWith(
+			'Сумма без НДС: 983,61 ₽, НДС 22%: 216,39 ₽, сумма с НДС: 1\u00a0200,00 ₽',
+			'summary'
+		)
+	})
+
 	it('показывает ошибку, скрывает результат и запрещает копировать неверную сумму', () => {
 		render(<VatCalculatorPage />)
 		const input = screen.getByRole('textbox', { name: 'Сумма с НДС, ₽' })
