@@ -8,10 +8,8 @@ export interface InvisibleCharacter {
 }
 
 /**
- * Реальные невидимые/пустые юникод-символы. Не выдумка — каждый из них
- * годами используется для пустых ников в конкретных сервисах (Braille
- * Blank — классика для Steam, Hangul Filler — для PUBG), поэтому у
- * каждого есть пометка, где он обычно проходит проверку.
+ * Реальные юникод-символы, которые люди вставляют в пустые имена и сообщения.
+ * У каждого есть пометка, где он обычно проходит проверку.
  */
 export const invisibleCharacters: InvisibleCharacter[] = [
 	{
@@ -19,23 +17,23 @@ export const invisibleCharacters: InvisibleCharacter[] = [
 		name: 'Zero Width Space',
 		char: '​',
 		codepoint: 'U+200B',
-		worksWell: 'Telegram (имя, сообщения)',
-		note: 'Самый распространённый вариант — нулевая ширина, между буквами обычного текста незаметен. В @username Telegram его не пропускает.'
+		worksWell: 'Невидимая вставка внутри текста',
+		note: 'Самый распространённый вариант — нулевая ширина, между буквами обычного текста незаметен. Имя из одних таких знаков Telegram считает пустым.'
 	},
 	{
 		id: 'braille-blank',
 		name: 'Braille Blank',
 		char: '⠀',
 		codepoint: 'U+2800',
-		worksWell: 'Roblox, Steam (запасной)',
-		note: 'Классика для пустого ника в Steam — в отличие от zero-width символов это «настоящий» печатный символ, поля с проверкой на пустоту его пропускают.'
+		worksWell: 'Brawl Stars, био в соцсетях',
+		note: 'В отличие от zero-width символов это «настоящий» печатный символ, многие поля с проверкой на пустоту его пропускают. Telegram превращает его в пробел.'
 	},
 	{
 		id: 'hangul-filler',
 		name: 'Hangul Filler',
 		char: 'ㅤ',
 		codepoint: 'U+3164',
-		worksWell: 'PUBG Mobile, Free Fire, Roblox, Steam',
+		worksWell: 'Standoff 2, Free Fire, Instagram, WhatsApp',
 		note: 'Технически корейский символ-заполнитель, но рендерится пустым — привычный вариант для игровых ников на мобильных платформах.'
 	},
 	{
@@ -43,8 +41,8 @@ export const invisibleCharacters: InvisibleCharacter[] = [
 		name: 'Hangul Choseong Filler',
 		char: 'ᅟ',
 		codepoint: 'U+115F',
-		worksWell: 'Telegram (имя профиля), Roblox',
-		note: 'Родственник Hangul Filler из того же корейского блока и такой же буквы по категории. Проверен вручную в Telegram, у Roblox упоминается как запасной вариант.'
+		worksWell: 'Telegram (имя профиля)',
+		note: 'Родственник Hangul Filler из того же корейского блока и такой же буквы по категории. Проверен вручную в Telegram.'
 	},
 	{
 		id: 'jungseong-filler',
@@ -113,11 +111,165 @@ export const invisibleCharacters: InvisibleCharacter[] = [
 		codepoint: 'U+0674 ×2',
 		worksWell: 'ВКонтакте (имя)',
 		note: 'Проверено вручную: один символ VK ID не принимает как имя (слишком короткое), два подряд — принимает.'
+	},
+	{
+		// Служебные «теги» U+E0000–U+E007F шрифты не рисуют. На них держатся
+		// пустые имена у авторов и комментаторов руководств Steam Community.
+		id: 'tag-exclamation-x2',
+		name: 'Tag Exclamation Mark ×2',
+		char: '\u{E0021}\u{E0021}',
+		codepoint: 'U+E0021 ×2',
+		worksWell: 'Steam (ник профиля)',
+		note: 'Служебный тег Unicode. Telegram такие знаки превращает в обычный пробел.'
+	},
+	{
+		id: 'tag-s',
+		name: 'Tag Latin Small Letter S',
+		char: '\u{E0073}',
+		codepoint: 'U+E0073',
+		worksWell: 'Steam (ник профиля)',
+		note: 'Такой же служебный тег, запасной для ника Steam.'
+	},
+	{
+		id: 'thai-mai-chattawa',
+		name: 'Thai Character Mai Chattawa',
+		char: '\u0E4B',
+		codepoint: 'U+0E4B',
+		worksWell: 'CS2 и Dota 2 (через имя Steam)',
+		note: 'Тайский знак тона. В самом профиле Steam виден как маленький крестик.'
+	},
+	{
+		id: 'mongolian-fvs2',
+		name: 'Mongolian Free Variation Selector Two',
+		char: '\u180C',
+		codepoint: 'U+180C',
+		worksWell: 'CS2 и Dota 2 (через имя Steam)',
+		note: 'Выбирает начертание монгольской буквы, сам по себе ничего не рисует.'
+	},
+	{
+		id: 'arabic-kasra',
+		name: 'Arabic Kasra Isolated Form',
+		char: '\uFE7A',
+		codepoint: 'U+FE7A',
+		worksWell: 'Discord (отображаемое имя)',
+		note: 'Арабская огласовка. В приложении на телефоне может быть видна маленькая черта.'
+	},
+	{
+		id: 'khmer-inherent-aa',
+		name: 'Khmer Vowel Inherent Aa',
+		char: '\u17B5',
+		codepoint: 'U+17B5',
+		worksWell: 'Discord (ник на сервере)',
+		note: 'Подходит только для ника на отдельном сервере, не для отображаемого имени.'
+	},
+	{
+		id: 'braille-blank-x2',
+		name: 'Braille Blank ×2',
+		char: '\u2800\u2800',
+		codepoint: 'U+2800 ×2',
+		worksWell: 'Brawl Stars',
+		note: 'Имя в Brawl Stars не короче двух знаков, поэтому копируются сразу два.'
+	},
+	{
+		id: 'hangul-filler-x2',
+		name: 'Hangul Filler ×2',
+		char: '\u3164\u3164',
+		codepoint: 'U+3164 ×2',
+		worksWell: 'Brawl Stars (запасной)',
+		note: 'Два заполнителя подряд для полей, где имя не короче двух знаков.'
+	},
+	{
+		id: 'nbsp',
+		name: 'No-Break Space',
+		char: '\u00A0',
+		codepoint: 'U+00A0',
+		worksWell: 'Free Fire (пробел между словами)',
+		note: 'Неразрывный пробел. Годится только между видимыми буквами, имя из одних таких пробелов обычно не принимают.'
+	},
+	{
+		// Не невидимый символ, а обычная буква: её нет в шрифте PUBG Mobile,
+		// поэтому в игре на её месте остаётся промежуток.
+		id: 'i-macron',
+		name: 'Ī (I with Macron)',
+		char: '\u012A',
+		codepoint: 'U+012A',
+		worksWell: 'PUBG Mobile (пробел между словами)',
+		note: 'На клавиатуре и на сайте буква видна, в игре на её месте пустота.'
+	},
+	{
+		id: 'e-macron',
+		name: 'Ē (E with Macron)',
+		char: '\u0112',
+		codepoint: 'U+0112',
+		worksWell: 'PUBG Mobile (пробел между словами)',
+		note: 'Запасная буква с той же особенностью.'
+	},
+	{
+		id: 'madout-mix',
+		name: 'набор пустых знаков',
+		char: '\u061D\u061D\u0605\u061D \u061D\u061D\u061D \u061D\u0605\u061D\u061D',
+		codepoint: 'U+061D и U+0605',
+		worksWell: 'MadOut 2',
+		note: 'Арабские служебные знаки. В браузере видны, в игре нет.'
+	},
+	{
+		id: 'pubg-mix',
+		name: 'набор пустых знаков',
+		char: '\u3164\uFFA0\u3164\u3164\uFFA0\u3164\uFFA0',
+		codepoint: 'U+3164 и U+FFA0',
+		worksWell: 'PUBG Mobile (пустой ник)',
+		note: 'Ник в игре не должен повторяться, а один заполнитель давно занят.'
 	}
 ]
 
+export type InvisibleSectionId =
+	| 'profile'
+	| 'message'
+	| 'game'
+	| 'gap'
+	| 'blocked'
+
+export interface InvisibleSection {
+	id: InvisibleSectionId
+	title: string
+	/** Одна фраза под заголовком, если без неё непонятно, что делать. */
+	hint?: string
+}
+
+/** Разделы списка в том порядке, в котором они идут на странице. */
+export const INVISIBLE_SECTIONS: InvisibleSection[] = [
+	{ id: 'profile', title: 'Имя в соцсетях и мессенджерах' },
+	{
+		id: 'message',
+		title: 'Пустое сообщение',
+		hint: 'Вставьте символ в поле сообщения и отправьте.'
+	},
+	{ id: 'game', title: 'Ник в играх' },
+	{
+		id: 'gap',
+		title: 'Пробел внутри ника',
+		hint: 'Для игр, которые не принимают обычный пробел.'
+	},
+	{ id: 'blocked', title: 'Где пустое имя не пройдёт' }
+]
+
+/**
+ * Набор вместо одного символа: в играх, где ник не должен повторяться,
+ * готовая строка окажется занятой после первого же посетителя, поэтому её
+ * собираем заново при каждом копировании.
+ */
+export interface InvisibleMix {
+	/** Знак, который должен встречаться чаще, повторите в списке. */
+	chars: string[]
+	min: number
+	max: number
+	/** Сколько обычных пробелов поставить внутри, по одному в разных местах. */
+	spaces?: number
+}
+
 export interface InvisiblePlatform {
 	id: string
+	section: InvisibleSectionId
 	name: string
 	/** Где именно на платформе символ проходит: ник, статус, био. */
 	field: string
@@ -130,6 +282,16 @@ export interface InvisiblePlatform {
 	confidence: 'verified' | 'sources' | 'thin'
 	/** Известное ограничение, если есть. */
 	caveat?: string
+	/** Свой список запасных, если общий порядок здесь не годится. */
+	fallbackIds?: string[]
+	mix?: InvisibleMix
+	/** Почему символ не пройдёт. Только у площадок без charId. */
+	blockedReason?: string
+	/**
+	 * Под каким именем копятся голоса. Нужен, когда основной символ сменили:
+	 * оценки прежнего символа к новому не относятся.
+	 */
+	feedbackId?: string
 }
 
 /**
@@ -145,19 +307,24 @@ export interface InvisiblePlatform {
  */
 export const invisiblePlatforms: InvisiblePlatform[] = [
 	{
-		// Проверено владельцем проекта 23.08.2026 в имени профиля. U+200B там
-		// тоже описывают как рабочий, но подтверждён вручную именно CGJ.
+		// Проверено владельцем проекта 23.08.2026 в имени профиля. Запасные
+		// подобраны по открытому коду Telegram (TDLib, td/telegram/misc.cpp):
+		// U+2800 он превращает в пробел, U+200B считает пустым местом, поэтому
+		// их здесь нет.
 		id: 'telegram',
+		section: 'profile',
 		name: 'Telegram',
 		field: 'имя профиля',
 		charId: 'cgj',
 		confidence: 'verified',
-		caveat: 'В @username не проходит: фильтр на стороне сервера'
+		caveat: 'В @username не проходит: фильтр на стороне сервера',
+		fallbackIds: ['hangul-filler', 'choseong-filler', 'jungseong-filler', 'alm']
 	},
 	{
 		// Проверено владельцем проекта 23.08.2026: один High Hamza VK ID не
 		// принимает как имя (слишком короткое), а два подряд — принимает.
 		id: 'vk',
+		section: 'profile',
 		name: 'ВКонтакте',
 		field: 'имя',
 		charId: 'high-hamza-x2',
@@ -166,6 +333,7 @@ export const invisiblePlatforms: InvisiblePlatform[] = [
 	},
 	{
 		id: 'instagram',
+		section: 'profile',
 		name: 'Instagram',
 		field: 'био и подписи',
 		charId: 'hangul-filler',
@@ -174,6 +342,7 @@ export const invisiblePlatforms: InvisiblePlatform[] = [
 	},
 	{
 		id: 'whatsapp',
+		section: 'profile',
 		name: 'WhatsApp',
 		field: 'статус',
 		charId: 'hangul-filler',
@@ -181,6 +350,7 @@ export const invisiblePlatforms: InvisiblePlatform[] = [
 	},
 	{
 		id: 'ios',
+		section: 'profile',
 		name: 'iOS (название папки)',
 		field: 'имя папки',
 		charId: 'zwj',
@@ -188,6 +358,7 @@ export const invisiblePlatforms: InvisiblePlatform[] = [
 	},
 	{
 		id: 'tiktok',
+		section: 'profile',
 		name: 'TikTok',
 		field: 'ник и био',
 		charId: 'hangul-filler',
@@ -195,30 +366,10 @@ export const invisiblePlatforms: InvisiblePlatform[] = [
 		caveat: 'Проходит не у всех, держите запасные символы под рукой'
 	},
 	{
-		id: 'steam',
-		name: 'Steam',
-		field: 'ник профиля',
-		charId: 'hangul-filler',
-		confidence: 'sources',
-		caveat: 'Valve периодически закрывает конкретные символы обновлениями'
-	},
-	{
-		// Несколько согласованных гайдов Steam Community называют тот же
-		// Hangul Filler для названия витрины/скриншота — отдельное поле от
-		// ника профиля, поэтому отдельная строка. Сразу после обычного Steam,
-		// а перед ними чётное число карточек (6) — иначе обе строки Steam
-		// разъезжались по сетке 2 колонки на разные ряды по диагонали, а не
-		// рядом в одном ряду.
-		id: 'steam-artwork',
-		name: 'Steam (витрина, иллюстрации)',
-		field: 'название скриншота или иллюстрации',
-		charId: 'hangul-filler',
-		confidence: 'sources'
-	},
-	{
 		// Проверено владельцем проекта 23.08.2026 в имени профиля. Про текст
 		// постов данных нет, поэтому поле сузили до проверенного.
 		id: 'x',
+		section: 'profile',
 		name: 'X (Twitter)',
 		field: 'имя профиля',
 		charId: 'cgj',
@@ -226,45 +377,234 @@ export const invisiblePlatforms: InvisiblePlatform[] = [
 	},
 	{
 		// Владелец проекта проверил вручную 23.08.2026: Braille Blank не
-		// проходит, а Arabic Letter High Hamza — проходит.
+		// проходит, а Arabic Letter High Hamza — проходит. По проверке
+		// glyphs.cc от 13.11.2026 Discord стирает из отображаемого имени и
+		// U+3164, и U+2800, поэтому запасные здесь свои.
 		id: 'discord',
+		section: 'profile',
 		name: 'Discord',
 		field: 'ник и статус',
 		charId: 'high-hamza',
 		confidence: 'verified',
-		caveat: 'Хамза может отображаться как маленький знак: это зависит от шрифта'
+		caveat:
+			'Хамза может отображаться как маленький знак: это зависит от шрифта',
+		fallbackIds: ['arabic-kasra', 'khmer-inherent-aa']
+	},
+	{
+		// По коду TDLib сообщение из одних U+2800, U+3000 или U+200B считается
+		// пустым и не отправляется, а буквы-заполнители проходят.
+		id: 'telegram-message',
+		section: 'message',
+		name: 'Telegram',
+		field: 'пустое сообщение',
+		charId: 'hangul-filler',
+		confidence: 'sources',
+		fallbackIds: ['choseong-filler', 'jungseong-filler', 'cgj']
+	},
+	{
+		id: 'max-message',
+		section: 'message',
+		name: 'MAX',
+		field: 'пустое сообщение',
+		charId: 'hangul-filler',
+		confidence: 'thin',
+		fallbackIds: ['braille-blank', 'choseong-filler', 'cgj']
+	},
+	{
+		id: 'vk-message',
+		section: 'message',
+		name: 'ВКонтакте',
+		field: 'пустое сообщение',
+		charId: 'hangul-filler',
+		confidence: 'thin',
+		fallbackIds: ['braille-blank', 'choseong-filler', 'cgj']
+	},
+	{
+		// С U+3164 пустых имён среди комментаторов руководств Steam Community
+		// в декабре 2026 не нашлось, все держатся на служебных тегах.
+		id: 'steam',
+		section: 'game',
+		name: 'Steam',
+		field: 'ник профиля',
+		charId: 'tag-exclamation-x2',
+		confidence: 'sources',
+		caveat: 'Valve периодически закрывает конкретные символы обновлениями',
+		fallbackIds: [
+			'tag-s',
+			'thai-mai-chattawa',
+			'mongolian-fvs2',
+			'hangul-filler'
+		],
+		feedbackId: 'steam-tag'
+	},
+	{
+		// Несколько согласованных гайдов Steam Community называют тот же
+		// Hangul Filler для названия витрины/скриншота — отдельное поле от
+		// ника профиля, поэтому отдельная строка сразу после обычного Steam.
+		id: 'steam-artwork',
+		section: 'game',
+		name: 'Steam (витрина, иллюстрации)',
+		field: 'название скриншота или иллюстрации',
+		charId: 'hangul-filler',
+		confidence: 'sources'
+	},
+	{
+		// Своего поля имени у обеих игр нет, они показывают имя из Steam. То,
+		// что пусто в профиле, в матче может стать квадратиком: шрифт другой.
+		id: 'cs2-dota2',
+		section: 'game',
+		name: 'CS2 и Dota 2',
+		field: 'имя профиля Steam',
+		charId: 'thai-mai-chattawa',
+		confidence: 'thin',
+		caveat:
+			'Меняется в Steam. В матче символ может стать квадратиком, проверьте таблицу счёта',
+		fallbackIds: ['mongolian-fvs2', 'tag-s', 'tag-exclamation-x2']
 	},
 	{
 		id: 'pubg',
+		section: 'game',
 		name: 'PUBG Mobile',
 		field: 'игровой ник',
-		charId: 'hangul-filler',
-		confidence: 'sources'
-	},
-	{
-		id: 'roblox',
-		name: 'Roblox',
-		field: 'отображаемое имя',
-		charId: 'hangul-filler',
-		confidence: 'sources'
+		charId: 'pubg-mix',
+		confidence: 'thin',
+		caveat: 'Ник занят? Нажмите ещё раз, набор будет другим',
+		fallbackIds: ['hangul-filler', 'braille-blank'],
+		mix: { chars: ['\u3164', '\uFFA0'], min: 6, max: 12 },
+		feedbackId: 'pubg-mix'
 	},
 	{
 		id: 'standoff2',
+		section: 'game',
 		name: 'Standoff 2',
 		field: 'игровой ник',
 		charId: 'hangul-filler',
 		confidence: 'sources'
 	},
 	{
-		id: 'minecraft',
-		name: 'Minecraft',
-		field: 'ник игрока',
-		charId: 'hangul-filler',
+		// Знаки взяты из описаний видео игроков за 2022–2026 годы. После
+		// обновления 22 (16.12.2026) никто не показал, что пустой ник
+		// сохраняется. Поле вмещает 20 знаков.
+		id: 'madout2',
+		section: 'game',
+		name: 'MadOut 2',
+		field: 'игровой ник',
+		charId: 'madout-mix',
 		confidence: 'thin',
 		caveat:
-			'Источники расплывчаты про конкретный символ, часть форумов советует другие обходные пути'
+			'После декабрьского обновления не проверено. Ник занят? Нажмите ещё раз, набор будет другим',
+		fallbackIds: ['braille-blank'],
+		mix: {
+			chars: ['\u061D', '\u061D', '\u0605'],
+			min: 9,
+			max: 14,
+			spaces: 3
+		}
+	},
+	{
+		id: 'brawl-stars',
+		section: 'game',
+		name: 'Brawl Stars',
+		field: 'имя игрока',
+		charId: 'braille-blank-x2',
+		confidence: 'thin',
+		caveat: 'Есть отзывы с iPhone, для Android подтверждений нет',
+		fallbackIds: ['hangul-filler-x2']
+	},
+	{
+		// Игроки набирают Ī и Ē с клавиатуры: в шрифте игры этих букв нет.
+		id: 'pubg-gap',
+		section: 'gap',
+		name: 'PUBG Mobile',
+		field: 'пробел внутри ника',
+		charId: 'i-macron',
+		confidence: 'sources',
+		caveat: 'Букву Ī видно на клавиатуре, а в игре вместо неё промежуток',
+		fallbackIds: ['e-macron', 'hangul-filler']
+	},
+	{
+		// Источники спорят: видео игрока за август 2026 показывает U+3164,
+		// сайты с никами с октября советуют U+00A0. Даём оба.
+		id: 'free-fire-gap',
+		section: 'gap',
+		name: 'Free Fire',
+		field: 'пробел внутри ника',
+		charId: 'hangul-filler',
+		confidence: 'thin',
+		caveat: 'Ник не длиннее 12 знаков, символ тоже считается',
+		fallbackIds: ['nbsp']
+	},
+	{
+		// help.max.ru, «Как изменить имя в профиле MAX».
+		id: 'max-name',
+		section: 'blocked',
+		name: 'MAX',
+		field: 'имя профиля',
+		confidence: 'sources',
+		blockedReason:
+			'В имени разрешены только русские и латинские буквы, дефис и пробел'
+	},
+	{
+		// minecraft.wiki/w/Player: Java Edition, набор знаков ограничен.
+		id: 'minecraft',
+		section: 'blocked',
+		name: 'Minecraft',
+		field: 'ник игрока',
+		confidence: 'sources',
+		blockedReason:
+			'Ник от 3 до 16 знаков: латинские буквы, цифры и подчёркивание'
+	},
+	{
+		// 28.12.2026 открытая проверка имён самого Roblox отклонила U+3164,
+		// U+2800, U+200B, U+115F, U+0674 и U+E0021, а обычный пробел приняла.
+		id: 'roblox',
+		section: 'blocked',
+		name: 'Roblox',
+		field: 'отображаемое имя',
+		confidence: 'verified',
+		blockedReason:
+			'Пустые символы отклоняются. Между словами можно один обычный пробел'
 	}
 ]
+
+/**
+ * Символ, который копирует кнопка площадки. Для набора каждый вызов даёт новую
+ * строку, для остальных всегда одну и ту же.
+ */
+export function getPlatformChar(
+	platform: InvisiblePlatform,
+	random: () => number = Math.random
+): string {
+	if (platform.mix) return buildInvisibleMix(platform.mix, random)
+	return platform.charId ? getInvisibleChar(platform.charId) : ''
+}
+
+export function buildInvisibleMix(
+	{ chars, min, max, spaces = 0 }: InvisibleMix,
+	random: () => number = Math.random
+): string {
+	const below = (limit: number) => Math.floor(random() * limit)
+	const parts = Array.from(
+		{ length: min + below(max - min + 1) },
+		() => chars[below(chars.length)]
+	)
+	// Пробел только между знаками и не два подряд: по краям игра его обрежет.
+	const places = parts.slice(1).map((_, index) => index + 1)
+	for (let i = 0; i < spaces && places.length > 0; i++) {
+		const [place] = places.splice(below(places.length), 1)
+		parts[place] = ` ${parts[place]}`
+	}
+	return parts.join('')
+}
+
+/**
+ * Ник, в котором обычные пробелы заменены символом площадки. Если пробелов
+ * внутри нет, отдаём сам символ: его вставят между словами вручную.
+ */
+export function fillNickGap(nick: string, char: string): string {
+	const words = nick.trim().split(/\s+/).filter(Boolean)
+	return words.length > 1 ? words.join(char) : char
+}
 
 export function getInvisibleChar(charId: string): string {
 	return invisibleCharacters.find(c => c.id === charId)?.char ?? ''
@@ -292,13 +632,20 @@ const FALLBACK_ORDER = [
 export const FALLBACK_LIMIT = 4
 
 /**
- * Запасные символы для площадки: без того, что уже стоит основным. Для ВК
+ * Запасные символы для площадки: без того, что уже стоит основным. Свой список
+ * площадки (fallbackIds) важнее общего порядка. Для ВК
  * основной символ сдвоенный (одиночный не проходит проверку длины имени),
  * поэтому и запасные там отдаются парами.
  */
 export function getFallbackChars(platformId: string): InvisibleCharacter[] {
 	const platform = invisiblePlatforms.find(p => p.id === platformId)
 	if (!platform?.charId) return []
+
+	if (platform.fallbackIds) {
+		return platform.fallbackIds
+			.map(id => invisibleCharacters.find(c => c.id === id))
+			.filter((c): c is InvisibleCharacter => Boolean(c))
+	}
 
 	const doubled = platform.charId === 'high-hamza-x2'
 	const primaryBase = doubled ? 'high-hamza' : platform.charId

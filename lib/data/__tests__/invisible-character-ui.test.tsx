@@ -4,7 +4,8 @@ import {
 	fireEvent,
 	render,
 	screen,
-	waitFor
+	waitFor,
+	within
 } from '@testing-library/react'
 import { InvisibleCopyResult } from '@/components/tools/InvisibleCopyResult'
 import { InvisiblePlatformGrid } from '@/components/tools/InvisiblePlatformGrid'
@@ -26,6 +27,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup()
+	localStorage.clear()
 	vi.unstubAllGlobals()
 	vi.clearAllMocks()
 })
@@ -87,6 +89,79 @@ describe('проверка невидимого символа', () => {
 			).toBeInTheDocument()
 		}
 	)
+
+	it('собирает ник с промежутком из введённого ника', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
+		)
+		vi.mocked(copyInvisible).mockResolvedValue(true)
+		render(<InvisiblePlatformGrid />)
+		const button = screen.getByTitle(/для PUBG Mobile, пробел внутри ника$/)
+		fireEvent.click(button)
+		await waitFor(() =>
+			expect(copyInvisible).toHaveBeenLastCalledWith('\u012A')
+		)
+		fireEvent.change(screen.getByLabelText('Ваш ник'), {
+			target: { value: 'Dark Wolf' }
+		})
+		fireEvent.click(button)
+		await waitFor(() =>
+			expect(copyInvisible).toHaveBeenLastCalledWith('Dark\u012AWolf')
+		)
+		expect(screen.getByLabelText('Для копирования')).toHaveValue(
+			'Dark\u012AWolf'
+		)
+	})
+
+	it('поля копирования раскрываются в том разделе, где нажали', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
+		)
+		vi.mocked(copyInvisible).mockResolvedValue(true)
+		render(<InvisiblePlatformGrid />)
+		fireEvent.click(screen.getByTitle(/для Telegram, пустое сообщение$/))
+		await waitFor(() => expect(copyInvisible).toHaveBeenCalledWith('\u3164'))
+		const messages = screen.getByRole('region', { name: 'Пустое сообщение' })
+		expect(within(messages).getByLabelText('Для копирования')).toHaveValue(
+			'\u3164'
+		)
+		expect(screen.getAllByLabelText('Для копирования')).toHaveLength(1)
+	})
+
+	it('у закрытых площадок есть причина и нет кнопок', () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
+		)
+		render(<InvisiblePlatformGrid />)
+		const blocked = screen.getByRole('region', {
+			name: 'Где пустое имя не пройдёт'
+		})
+		expect(blocked).toHaveTextContent('Minecraft')
+		expect(blocked).toHaveTextContent('цифры и подчёркивание')
+		expect(within(blocked).queryAllByRole('button')).toHaveLength(0)
+	})
+
+	it('голос за новый символ Steam не складывается со старыми', async () => {
+		const fetchMock = vi.fn().mockResolvedValue({
+			ok: true,
+			json: async () => ({ steam: { works: 7, broken: 9 } })
+		})
+		vi.stubGlobal('fetch', fetchMock)
+		render(<InvisiblePlatformGrid />)
+		const vote = screen.getByTitle('Символ сработал: Steam')
+		await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+		expect(vote).not.toHaveTextContent('7')
+		fireEvent.click(vote)
+		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+		expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({
+			platformId: 'steam-tag',
+			charId: 'tag-exclamation-x2',
+			works: true
+		})
+	})
 
 	it('оставляет выбранный символ каталога доступным при отказе браузера', async () => {
 		vi.mocked(copyInvisible).mockResolvedValue(false)

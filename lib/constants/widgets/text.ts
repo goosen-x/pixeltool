@@ -304,7 +304,7 @@ export const textWidgets: Widget[] = [
 		difficulty: 'beginner',
 		tags: ['invisible', 'symbol', 'unicode', 'blank', 'nickname', 'zero-width'],
 		metaTitle: 'Невидимый символ для ника, Telegram и Steam - копировать',
-		updatedAt: '2026-12-24',
+		updatedAt: '2026-12-28',
 		metaDescription:
 			'Скопируйте невидимый символ для имени в Telegram, Steam или игре. Проверка вставки, ручное копирование и запасные варианты, если приложение отклоняет символ.'
 	},
