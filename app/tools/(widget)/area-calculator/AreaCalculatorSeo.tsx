@@ -144,6 +144,24 @@ export function AreaCalculatorSeo() {
 					</Link>
 					.
 				</p>
+				<p className='mt-3 text-muted-foreground'>
+					Для новой перегородки перенесите длину и высоту стены в{' '}
+					<Link
+						href='/tools/brick-calculator'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						калькулятор кирпича
+					</Link>
+					. Он учтёт толщину кладки и швы. Для отделки комнаты введите размеры
+					стен и проёмов в{' '}
+					<Link
+						href='/tools/wallpaper-calculator'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						калькулятор обоев
+					</Link>
+					. Он покажет, сколько рулонов взять с учётом подгонки рисунка.
+				</p>
 			</section>
 
 			<section>

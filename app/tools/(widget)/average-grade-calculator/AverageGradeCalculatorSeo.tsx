@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import { toolDiagrams } from '@/lib/constants/tool-diagrams'
 import { Formula } from '@/components/seo/Formula'
 
 const linkClass = 'cursor-pointer font-medium text-primary hover:underline'
@@ -12,6 +13,7 @@ const linkClass = 'cursor-pointer font-medium text-primary hover:underline'
  * и совпадают с тестами; пример аттестата 67 / 15 = 4,47 сверен с Т—Ж.
  */
 export function AverageGradeCalculatorSeo() {
+	const diagram = toolDiagrams['average-grade-calculator']
 	return (
 		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
 			<section>
@@ -34,10 +36,10 @@ export function AverageGradeCalculatorSeo() {
 				/>
 				<div className='my-4 overflow-x-auto rounded-lg bg-white p-4'>
 					<Image
-						src='/images/tools/diagrams/average-grade-calculator-weighted-rounding.png'
-						alt='Схема калькулятора среднего балла: четыре пятёрки, четвёрка и тройка за контрольную с весом 3 дают обычное среднее 4,5 (пятёрка), а средневзвешенный балл 4,13 (четвёрка); шкала показывает пороги округления 2,5, 3,5 и 4,5'
-						width={2333}
-						height={1089}
+						src={diagram.src}
+						alt={diagram.alt}
+						width={diagram.width}
+						height={diagram.height}
 						className='mx-auto h-auto w-full'
 					/>
 					<p className='mt-3 text-center text-sm text-muted-foreground'>

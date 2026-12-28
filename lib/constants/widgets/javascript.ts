@@ -19,7 +19,7 @@ export const javascriptWidgets: Widget[] = [
 			'Разбор и правка JSON: сделать читаемым, найти синтаксическую ошибку, сжать перед отправкой, перевести в YAML и обратно',
 		recommendedTools: ['base64-encoder', 'jwt-decoder', 'text-diff'],
 		difficulty: 'beginner',
-		updatedAt: '2026-12-11',
+		updatedAt: '2026-12-28',
 		tags: [
 			'json',
 			'json валидатор',
@@ -29,7 +29,7 @@ export const javascriptWidgets: Widget[] = [
 			'минификация'
 		],
 		metaDescription:
-			'Форматируйте и проверяйте JSON онлайн: читаемый вид с отступами, сжатие, разбор структуры и перевод JSON в YAML и обратно. Вставьте данные, остальное посчитается само.'
+			'Проверьте JSON на ошибки, расставьте отступы или сожмите данные в одну строку. Посмотрите структуру и переведите JSON в YAML или обратно.'
 	},
 	{
 		id: 'regex-tester',
@@ -105,7 +105,7 @@ export const javascriptWidgets: Widget[] = [
 		tags: ['http', 'status', 'codes', 'коды ответов', 'справочник', 'api'],
 		metaTitle: 'Коды ответов HTTP: справочник со значениями',
 		metaDescription:
-			'Справочник кодов ответа HTTP на русском: значение кодов 1xx–5xx, что делать при ошибках 403, 404, 500, 502, коды nginx и Cloudflare. Поиск по номеру или слову.',
-		updatedAt: '2026-12-09'
+			'Найдите код ответа HTTP по номеру или слову. Справочник на русском с пояснениями для 1xx–5xx, nginx и Cloudflare и разбором частых ошибок.',
+		updatedAt: '2026-12-28'
 	}
 ]

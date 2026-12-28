@@ -73,7 +73,7 @@ export const securityWidgets: Widget[] = [
 			'caesar-cipher'
 		],
 		difficulty: 'beginner',
-		updatedAt: '2026-07-28',
+		updatedAt: '2026-12-28',
 		tags: [
 			'пароль',
 			'генератор паролей',
@@ -83,7 +83,7 @@ export const securityWidgets: Widget[] = [
 			'security'
 		],
 		metaDescription:
-			'Сгенерируйте пароль нужной длины и сложности: буквы, цифры, символы или парольная фраза из случайных слов. Индикатор сразу показывает стойкость. Ничего не отправляется на сервер.'
+			'Задайте длину пароля и выберите буквы, цифры и символы или составьте фразу из случайных слов. Генератор покажет стойкость пароля.'
 	},
 	{
 		id: 'base64-encoder',
@@ -103,12 +103,12 @@ export const securityWidgets: Widget[] = [
 			'caesar-cipher'
 		],
 		difficulty: 'beginner',
-		updatedAt: '2026-12-16',
+		updatedAt: '2026-12-28',
 		tags: ['base64', 'encode', 'decode', 'converter', 'encryption'],
 		useCase:
 			'Перевести картинку или файл в data URL для CSS/HTML и достать файл обратно из строки Base64',
 		metaDescription:
-			'Кодируйте текст и файлы в Base64 и раскодируйте обратно. Строку data:image/png;base64 можно вставить целиком: картинка покажется сразу, её можно скачать. Всё считается в браузере.'
+			'Преобразуйте текст или файл в Base64 и обратно. Вставьте строку data:image целиком, чтобы увидеть картинку и скачать её. Всё работает в браузере.'
 	},
 	{
 		id: 'jwt-decoder',
@@ -180,7 +180,7 @@ export const securityWidgets: Widget[] = [
 			'password-generator'
 		],
 		difficulty: 'beginner',
-		updatedAt: '2026-12-25',
+		updatedAt: '2026-12-28',
 		tags: [
 			'шифр цезаря',
 			'переводчик шифра цезаря',
@@ -213,7 +213,7 @@ export const securityWidgets: Widget[] = [
 			'base64-encoder'
 		],
 		difficulty: 'beginner',
-		updatedAt: '2026-12-07',
+		updatedAt: '2026-12-28',
 		tags: [
 			'шифр атбаш',
 			'atbash cipher',
@@ -222,6 +222,6 @@ export const securityWidgets: Widget[] = [
 			'криптография'
 		],
 		metaDescription:
-			'Шифр Атбаш онлайн: зашифруйте и расшифруйте текст зеркальной заменой букв алфавита. Кириллица с Ё и без, латиница. Ключа нет: шифрование и расшифровка одной кнопкой.'
+			'Замените буквы зеркальными по алфавиту в шифре Атбаш. Поддерживаются латиница и кириллица с Ё или без неё. Повторная замена вернёт исходный текст.'
 	}
 ]

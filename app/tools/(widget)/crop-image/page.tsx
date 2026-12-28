@@ -17,6 +17,7 @@ import styles from './crop.module.css'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
+import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { useFileDrop } from '@/lib/hooks/useFileDrop'
 import {
@@ -488,6 +489,7 @@ export default function CropImagePage() {
 				<LockKeyhole className='size-3.5 shrink-0' />
 				Фото остаётся на вашем устройстве
 			</p>
+			<ToolScreenshot slug='crop-image' />
 			<CropImageSeo />
 		</WidgetSEOWrapper>
 	)

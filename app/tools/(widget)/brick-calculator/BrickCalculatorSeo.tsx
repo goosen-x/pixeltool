@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import { toolDiagrams } from '@/lib/constants/tool-diagrams'
 import { Formula } from '@/components/seo/Formula'
 
 const linkClass = 'cursor-pointer font-medium text-primary hover:underline'
@@ -11,6 +12,7 @@ const linkClass = 'cursor-pointer font-medium text-primary hover:underline'
  * lib/brick-calculator.ts, и сверены со справочными 51/102/153/204 и 394.
  */
 export function BrickCalculatorSeo() {
+	const diagram = toolDiagrams['brick-calculator']
 	return (
 		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
 			<section>
@@ -30,10 +32,10 @@ export function BrickCalculatorSeo() {
 				/>
 				<div className='my-4 overflow-x-auto rounded-lg bg-white p-4'>
 					<Image
-						src='/images/tools/diagrams/brick-calculator-masonry-diagram.png'
-						alt='Схема расчёта кирпича: одинарный кирпич 250×65 мм со швом 10 мм занимает ячейку 260×75 мм, поэтому на 1 м² стены в полкирпича уходит 51 кирпич, в кирпич 102, в полтора кирпича 153'
-						width={2639}
-						height={1056}
+						src={diagram.src}
+						alt={diagram.alt}
+						width={diagram.width}
+						height={diagram.height}
 						className='mx-auto h-auto w-full'
 					/>
 					<p className='mt-3 text-center text-sm text-muted-foreground'>

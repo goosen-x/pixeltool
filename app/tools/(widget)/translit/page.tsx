@@ -12,6 +12,7 @@ import {
 	toolPill
 } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
+import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { getWidgetById } from '@/lib/constants/widgets'
 import {
 	RUSSIAN_ALPHABET,
@@ -188,6 +189,7 @@ export default function TranslitPage() {
 				</div>
 			</Card>
 
+			<ToolScreenshot slug='translit' />
 			<TranslitSeo />
 		</WidgetSEOWrapper>
 	)

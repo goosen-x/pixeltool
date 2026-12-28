@@ -69,6 +69,18 @@ export function TypingSpeedTestSeo() {
 					компьютере результаты будут различаться. Высокая скорость сама по себе
 					не говорит о владении слепой печатью.
 				</p>
+				<p className='mt-3 text-muted-foreground'>
+					Если одна и та же буква раз за разом пропадает или дублируется,
+					проверьте её в{' '}
+					<Link
+						href='/tools/keyboard-test'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						тесте клавиатуры
+					</Link>
+					. На схеме видно, зарегистрировал ли браузер нажатие и отпускание
+					клавиши.
+				</p>
 				<div className='mt-4 overflow-x-auto'>
 					<table className='w-full border-collapse text-sm'>
 						<thead>
