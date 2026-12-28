@@ -1,16 +1,14 @@
 'use client'
 
-import { type FocusEvent, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
-import { DatePicker } from '@/components/ui/date-picker'
+import { BirthDateField } from '@/components/tools/BirthDateField'
 import { COUPLE_MEANINGS } from '@/lib/data/destiny-matrix-couple'
 import {
 	calculateCoupleMatrix,
 	getArcana,
-	getBirthDateInputError,
-	MIN_BIRTH_DATE,
 	type FullPointKey
 } from '@/lib/utils/destiny-matrix'
 
@@ -24,62 +22,9 @@ const EXTRA_POINTS: { key: FullPointKey; label: string }[] = [
 	{ key: 'r1', label: 'Линия любви' }
 ]
 
-function todayIso(): string {
-	const now = new Date()
-	const month = String(now.getMonth() + 1).padStart(2, '0')
-	const day = String(now.getDate()).padStart(2, '0')
-	return `${now.getFullYear()}-${month}-${day}`
-}
-
 function parseIso(value: string) {
 	const [year, month, day] = value.split('-').map(Number)
 	return year && month && day ? { day, month, year } : null
-}
-
-function BirthDateField({
-	label,
-	value,
-	onChange
-}: {
-	label: string
-	value: string
-	onChange: (value: string) => void
-}) {
-	const [error, setError] = useState<string | null>(null)
-
-	// В capture-фазе: после onBlur DatePicker стирает то, что не разобрал.
-	const check = (event: FocusEvent<HTMLDivElement>) => {
-		const target = event.target
-		if (!(target instanceof HTMLInputElement) || !target.value.trim()) return
-		setError(getBirthDateInputError(target.value, todayIso()))
-	}
-
-	return (
-		<label className='block'>
-			<span className='mb-1.5 block font-medium'>{label}</span>
-			<div onBlurCapture={check}>
-				<DatePicker
-					value={value}
-					onChange={next => {
-						onChange(next)
-						setError(null)
-					}}
-					min={MIN_BIRTH_DATE}
-					max={todayIso()}
-					ariaLabel={label}
-					className='w-full cursor-pointer rounded-md border bg-background px-4 py-3 text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-				/>
-			</div>
-			{error && (
-				<span
-					role='alert'
-					className='mt-1.5 block text-sm text-red-600 dark:text-red-400'
-				>
-					{error}
-				</span>
-			)}
-		</label>
-	)
 }
 
 function MainPoint({
