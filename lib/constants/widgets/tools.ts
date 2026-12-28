@@ -256,6 +256,36 @@ export const toolWidgets: Widget[] = [
 			'Проверка клавиатуры компьютера и ноутбука онлайн: нажимайте клавиши, рабочие станут зелёными. Покажет залипание и двойные нажатия. Windows и Mac.'
 	},
 	{
+		id: 'keyboard-test',
+		popularity: 800,
+		icon: Keyboard,
+		category: 'utilities',
+		translationKey: 'keyboardTest',
+		path: 'keyboard-test',
+		gradient: 'from-sky-500 to-blue-700',
+		title: 'Проверка клавиатуры',
+		description:
+			'Нажимайте клавиши и смотрите, какие работают. Видно залипание, двойные нажатия и сколько клавиш клавиатура понимает сразу.',
+		useCase:
+			'Проверить клавиатуру компьютера или ноутбука: после ремонта, пролитой воды, перед покупкой с рук',
+		recommendedTools: ['typing-speed-test', 'reaction-test', 'system-info'],
+		difficulty: 'beginner',
+		tags: [
+			'клавиатура',
+			'тест клавиатуры',
+			'проверка клавиш',
+			'клавиши не работают',
+			'залипание',
+			'двойное нажатие',
+			'keyboard'
+		],
+		metaTitle: 'Проверка клавиатуры онлайн: тест клавиш на нажатие',
+		updatedAt: '2026-12-28',
+		addedAt: '2026-12-28',
+		metaDescription:
+			'Проверка клавиатуры компьютера и ноутбука онлайн: нажимайте клавиши, рабочие станут зелёными. Покажет залипание и двойные нажатия. Windows и Mac.'
+	},
+	{
 		id: 'system-info',
 		popularity: 280,
 		icon: Monitor,
