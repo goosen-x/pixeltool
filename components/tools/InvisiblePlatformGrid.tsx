@@ -540,19 +540,22 @@ export function InvisiblePlatformGrid() {
 											copyFor(key, platform, fallback.char, fallback.name)
 										}
 										title={`Скопировать ${fallback.name} (${fallback.codepoint})`}
-										className='inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+										className='inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-left text-xs text-foreground transition-colors hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 									>
 										{copiedId === key ? (
-											<Check className='h-3 w-3 text-green-600 dark:text-green-400' />
+											<Check className='h-3 w-3 shrink-0 text-green-600 dark:text-green-400' />
 										) : (
-											<Copy className='h-3 w-3 text-muted-foreground' />
+											<Copy className='h-3 w-3 shrink-0 text-muted-foreground' />
 										)}
-										{fallback.name}
-										{fallback.limit ? (
-											<span className='text-muted-foreground'>
-												{fallback.limit}
-											</span>
-										) : null}
+										<span>
+											{fallback.name}
+											{fallback.limit ? (
+												<span className='text-muted-foreground'>
+													{' · '}
+													{fallback.limit}
+												</span>
+											) : null}
+										</span>
 									</button>
 								)
 							})}
