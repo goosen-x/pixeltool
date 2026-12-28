@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RulerWidget } from '@/components/tools/RulerWidget'
 
@@ -136,13 +136,15 @@ describe('линейка', () => {
 		expect(screen.getByText(/Размер пока примерный/)).toBeInTheDocument()
 	})
 
-	it('на весь экран и обратно, измерение остаётся', () => {
+	it('на весь экран и обратно, измерение и место клавиатуры остаются', async () => {
 		render(<RulerWidget />)
+		button('На весь экран').focus()
 		fireEvent.click(button('На весь экран'))
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
 		fireEvent.keyDown(side('Ширина'), { key: 'ArrowRight' })
 		act(() => void fireEvent.keyDown(window, { key: 'Escape' }))
 		expect(screen.queryByRole('dialog')).toBeNull()
 		expect(screen.getByText('4,1 × 2,5 см')).toBeInTheDocument()
+		await waitFor(() => expect(button('На весь экран')).toHaveFocus())
 	})
 })
