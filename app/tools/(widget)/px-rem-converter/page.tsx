@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Check, Copy, RotateCcw } from 'lucide-react'
@@ -31,14 +31,31 @@ export default function PxRemConverterPage() {
 	const [resetKey, setResetKey] = useState(0)
 	const [copied, setCopied] = useState<string | null>(null)
 
-	const copy = (value: number, unit: Unit) => {
-		navigator.clipboard
-			?.writeText(converter.formatValueWithUnit(value, unit))
-			.then(() => {
-				setCopied(unit)
-				setTimeout(() => setCopied(null), 2000)
-			})
-			.catch(() => {})
+	const [copyMessage, setCopyMessage] = useState('')
+
+	useEffect(() => {
+		if (!copyMessage) return
+		const timer = setTimeout(() => {
+			setCopied(null)
+			setCopyMessage('')
+		}, 4000)
+		return () => clearTimeout(timer)
+	}, [copyMessage])
+
+	const copy = async (value: number, unit: Unit) => {
+		const text = converter.formatValueWithUnit(value, unit)
+		setCopied(null)
+		try {
+			if (!navigator.clipboard?.writeText)
+				throw new Error('Clipboard unavailable')
+			await navigator.clipboard.writeText(text)
+			setCopied(unit)
+			setCopyMessage(`Скопировано: ${text}`)
+		} catch {
+			setCopyMessage(
+				'Не удалось скопировать. Выделите значение в поле и скопируйте вручную.'
+			)
+		}
 	}
 
 	const results = converter.results
@@ -95,12 +112,6 @@ export default function PxRemConverterPage() {
 		title: string
 	}[] = [
 		{
-			label: 'Базовый шрифт',
-			value: converter.config.baseFontSize,
-			onChange: converter.setBaseFont,
-			title: 'font-size у html, от него считается rem'
-		},
-		{
 			label: 'Шрифт для em',
 			value: converter.config.parentFontSize,
 			onChange: converter.setParentFont,
@@ -128,8 +139,10 @@ export default function PxRemConverterPage() {
 				    отдельная карточка «Быстрый доступ» с тремя вкладками на 25
 				    пресетов — под задачу «перевести 24px в rem» это перебор. */}
 				<div className={toolBar}>
-					<div className='flex flex-wrap items-center gap-1.5'>
-						<span className='mr-1 text-sm text-muted-foreground'>Часто</span>
+					<div className='flex min-w-0 flex-1 flex-wrap items-center gap-1.5'>
+						<span className='mr-1 text-sm text-muted-foreground'>
+							Размеры в px
+						</span>
 						{PRESETS.map(px => (
 							<button
 								key={px}
@@ -143,12 +156,14 @@ export default function PxRemConverterPage() {
 						))}
 					</div>
 
-					<div className='flex items-center gap-0.5 sm:ml-auto'>
+					<div className='ml-auto flex items-center self-start gap-0.5'>
 						<Button
 							size='icon'
 							variant='ghost'
 							onClick={() => {
 								converter.reset()
+								setCopied(null)
+								setCopyMessage('')
 								setResetKey(key => key + 1)
 							}}
 							title='Сбросить значение и настройки'
@@ -160,7 +175,24 @@ export default function PxRemConverterPage() {
 					</div>
 				</div>
 
-				<div className='px-5 py-8 sm:px-6'>
+				<div className='border-b bg-muted/30 px-5 py-3 sm:px-6'>
+					<label className='flex flex-wrap items-center gap-2 text-sm'>
+						Базовый шрифт html
+						<SettingInput
+							key={resetKey}
+							value={converter.config.baseFontSize}
+							onChange={converter.setBaseFont}
+							label='Базовый шрифт'
+						/>
+						<span className='text-muted-foreground'>px</span>
+					</label>
+					<p className='mt-2 text-xs text-muted-foreground'>
+						1rem = {converter.config.baseFontSize}px. Чтобы получить rem,
+						разделите px на {converter.config.baseFontSize}.
+					</p>
+				</div>
+
+				<div className='px-5 py-5 sm:px-6'>
 					{/* Одно поле на любую единицу: инструмент сам понимает, что ему
 					    дали — 24px, 1.5rem или 2em. Отдельного переключателя «из чего
 					    конвертируем» поэтому не нужно. */}
@@ -242,6 +274,14 @@ export default function PxRemConverterPage() {
 						))}
 					</div>
 
+					<p
+						role='status'
+						aria-live='polite'
+						className='mt-3 text-center text-sm text-muted-foreground'
+					>
+						{copyMessage}
+					</p>
+
 					{results && (
 						<div className='mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground'>
 							{secondary.map(item => (
@@ -264,8 +304,7 @@ export default function PxRemConverterPage() {
 					)}
 				</div>
 
-				{/* Полоса настроек. От базового шрифта зависит весь пересчёт rem,
-				    поэтому она на виду, а не спрятана за шестерёнкой. */}
+				{/* Дополнительные настройки для em, vw и vh. */}
 				<div className={toolFooterBar}>
 					{settings.map(setting => (
 						<label
