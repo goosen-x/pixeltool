@@ -29,6 +29,7 @@ import {
 	Keyboard,
 	LinkIcon,
 	Monitor,
+	MonitorCheck,
 	Percent,
 	Pipette,
 	Ruler,
@@ -57,6 +58,7 @@ import {
 	Shrink,
 	Sparkle,
 	SquareRoundCorner,
+	Sun,
 	SplitSquareHorizontal,
 	TerminalSquare,
 	TrendingUp,
@@ -238,7 +240,7 @@ export const toolWidgets: Widget[] = [
 			'Нажимайте клавиши и смотрите, какие работают. Видно залипание, двойные нажатия и сколько клавиш клавиатура понимает сразу.',
 		useCase:
 			'Проверить клавиатуру компьютера или ноутбука: после ремонта, пролитой воды, перед покупкой с рук',
-		recommendedTools: ['typing-speed-test', 'reaction-test', 'system-info'],
+		recommendedTools: ['screen-test', 'typing-speed-test', 'reaction-test'],
 		difficulty: 'beginner',
 		tags: [
 			'клавиатура',
@@ -256,6 +258,70 @@ export const toolWidgets: Widget[] = [
 			'Проверка клавиатуры компьютера и ноутбука онлайн: нажимайте клавиши, рабочие станут зелёными. Покажет залипание и двойные нажатия. Windows и Mac.'
 	},
 	{
+		id: 'screen-test',
+		popularity: 800,
+		icon: MonitorCheck,
+		category: 'utilities',
+		translationKey: 'screenTest',
+		path: 'screen-test',
+		gradient: 'from-emerald-500 to-teal-700',
+		title: 'Проверка экрана на битые пиксели',
+		description:
+			'Семь экранов подряд: видно битые пиксели, засветы и полосы. Рядом частота экрана в герцах и картинки для телевизора.',
+		useCase:
+			'Проверить монитор, телевизор, ноутбук или телефон в магазине, после доставки и перед покупкой с рук',
+		recommendedTools: ['white-screen', 'keyboard-test', 'system-info'],
+		difficulty: 'beginner',
+		tags: [
+			'битые пиксели',
+			'монитор',
+			'тест монитора',
+			'экран',
+			'телевизор',
+			'засветы',
+			'выгорание',
+			'герцовка',
+			'герцы',
+			'dead pixel'
+		],
+		metaTitle: 'Проверка монитора на битые пиксели онлайн, тест экрана',
+		updatedAt: '2026-12-28',
+		addedAt: '2026-12-28',
+		metaDescription:
+			'Проверьте монитор, телевизор или телефон на битые пиксели и засветы: шесть цветов и плавные переходы. Покажет герцы, есть картинки 4K для флешки.'
+	},
+	{
+		id: 'white-screen',
+		popularity: 700,
+		icon: Sun,
+		category: 'utilities',
+		translationKey: 'whiteScreen',
+		path: 'white-screen',
+		gradient: 'from-amber-400 to-orange-600',
+		title: 'Белый экран',
+		description:
+			'Белый, чёрный, зелёный или любой другой цвет на весь экран. Можно посветить, протереть монитор или скачать фон картинкой.',
+		useCase:
+			'Залить экран одним цветом: подсветка, чистка монитора, хромакей, чёрный фон на второй монитор',
+		recommendedTools: ['screen-test', 'photo-color-picker', 'color-converter'],
+		difficulty: 'beginner',
+		tags: [
+			'белый экран',
+			'белый фон',
+			'чёрный экран',
+			'зелёный экран',
+			'хромакей',
+			'подсветка',
+			'фонарик',
+			'white screen'
+		],
+		metaTitle: 'Белый экран на весь экран онлайн, чёрный и цветной фон',
+		updatedAt: '2026-12-28',
+		addedAt: '2026-12-28',
+		metaDescription:
+			'Яркий белый фон на весь экран, кнопки сами пропадают через пару секунд. Есть чёрный, зелёный для хромакея и любой свой цвет. Фон можно скачать.'
+	},
+	{
 		id: 'system-info',
 		popularity: 280,
 		icon: Monitor,
@@ -267,7 +333,7 @@ export const toolWidgets: Widget[] = [
 		metaTitle: 'Узнать разрешение экрана и браузер онлайн',
 		description:
 			'Узнайте браузер, ОС и размеры экрана. Скопируйте отчёт для техподдержки.',
-		recommendedTools: ['color-converter', 'qr-generator', 'css-specificity'],
+		recommendedTools: ['screen-test', 'keyboard-test', 'color-converter'],
 		difficulty: 'beginner',
 		updatedAt: '2026-12-23',
 		tags: [
