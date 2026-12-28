@@ -70,6 +70,12 @@ export function VatCalculatorSeo() {
 									условий
 								</td>
 							</tr>
+							<tr className='border-b'>
+								<td className='py-2 pr-4 font-mono'>20%</td>
+								<td className='py-2'>
+									Прежняя основная ставка для отгрузок до 2026 года
+								</td>
+							</tr>
 							<tr>
 								<td className='py-2 pr-4 font-mono'>22%</td>
 								<td className='py-2'>
@@ -80,6 +86,19 @@ export function VatCalculatorSeo() {
 						</tbody>
 					</table>
 				</div>
+				<p className='mt-3 text-muted-foreground'>
+					Для старых документов в калькуляторе есть ставка 20%. Например, из
+					1200 рублей с НДС выделяется 200 рублей налога, без НДС остаётся 1000
+					рублей. При исправлении счёта-фактуры по отгрузке до 2026 года
+					сохраняется ставка на дату отгрузки. Это поясняет{' '}
+					<a
+						href='https://www.nalog.gov.ru/rn36/news/activities_fts/16596970/'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						ФНС в разъяснении о переходе на 22%
+					</a>
+					. Дата подписания договора сама по себе не определяет ставку.
+				</p>
 				<p className='mt-3 text-muted-foreground'>
 					Ставка 0% и освобождение от НДС оформляются по-разному, хотя налог в
 					обоих случаях равен нулю. Выбирайте ставку по своей операции. Условия

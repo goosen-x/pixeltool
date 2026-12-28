@@ -21,6 +21,20 @@ import { moneyToWords } from '@/lib/utils/number-to-words'
 import { VatCalculatorSeo } from './VatCalculatorSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
+// Прежняя основная ставка нужна для расчётов по отгрузкам до 2026 года.
+const VAT_OPTIONS = VAT_RATES.flatMap(item =>
+	item.value === 22
+		? [
+				item,
+				{
+					value: 20,
+					label: '20%',
+					hint: 'Для отгрузок до 2026 года. Для новых отгрузок основная ставка 22%.'
+				}
+			]
+		: [item]
+)
+
 const MODES: [Mode, string][] = [
 	['add', 'Начислить сверху'],
 	['extract', 'Выделить из суммы']
@@ -133,7 +147,7 @@ export default function VatCalculatorPage() {
 
 					<div className='flex flex-wrap items-center gap-1.5'>
 						<span className='mr-1 text-sm text-muted-foreground'>Ставка</span>
-						{VAT_RATES.map(item => (
+						{VAT_OPTIONS.map(item => (
 							<button
 								key={item.value}
 								type='button'
@@ -150,7 +164,7 @@ export default function VatCalculatorPage() {
 						))}
 					</div>
 					<p className='text-sm text-muted-foreground'>
-						{VAT_RATES.find(item => item.value === rate)?.hint}
+						{VAT_OPTIONS.find(item => item.value === rate)?.hint}
 					</p>
 				</div>
 
@@ -216,8 +230,9 @@ export default function VatCalculatorPage() {
 
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						НДС округляется до копейки. Ставки с {RATES_VALID_FROM} года. Ставка
-						0% не означает освобождение от НДС.
+						НДС округляется до копейки. Основная ставка с {RATES_VALID_FROM}{' '}
+						года 22%. Ставка 20% сохранена для отгрузок до 2026 года. Ставка 0%
+						не означает освобождение от НДС.
 					</span>
 				</div>
 			</Card>

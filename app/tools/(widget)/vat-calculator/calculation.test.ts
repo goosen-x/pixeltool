@@ -4,6 +4,8 @@ import { calculateVat } from './calculation'
 describe('Калькулятор НДС', () => {
 	// Формулы ФНС: база × ставка / 100; итог × ставка / (100 + ставка).
 	it.each([
+		['1000', 20, 'add', { net: 1000, vat: 200, gross: 1200 }],
+		['1200', 20, 'extract', { net: 1000, vat: 200, gross: 1200 }],
 		['1000', 22, 'add', { net: 1000, vat: 220, gross: 1220 }],
 		['1220', 22, 'extract', { net: 1000, vat: 220, gross: 1220 }],
 		['1100', 10, 'extract', { net: 1000, vat: 100, gross: 1100 }],
