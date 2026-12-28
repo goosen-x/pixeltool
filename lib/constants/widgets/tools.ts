@@ -28,6 +28,7 @@ import {
 	ImageIcon,
 	Keyboard,
 	LinkIcon,
+	Mic,
 	Monitor,
 	MonitorCheck,
 	Percent,
@@ -63,6 +64,7 @@ import {
 	TerminalSquare,
 	TrendingUp,
 	Waves,
+	Webcam,
 	Youtube,
 	Zap,
 	GraduationCap
@@ -240,7 +242,7 @@ export const toolWidgets: Widget[] = [
 			'Нажимайте клавиши и смотрите, какие работают. Видно залипание, двойные нажатия и сколько клавиш клавиатура понимает сразу.',
 		useCase:
 			'Проверить клавиатуру компьютера или ноутбука: после ремонта, пролитой воды, перед покупкой с рук',
-		recommendedTools: ['screen-test', 'typing-speed-test', 'reaction-test'],
+		recommendedTools: ['screen-test', 'microphone-test', 'typing-speed-test'],
 		difficulty: 'beginner',
 		tags: [
 			'клавиатура',
@@ -258,6 +260,66 @@ export const toolWidgets: Widget[] = [
 			'Проверка клавиатуры компьютера и ноутбука онлайн: нажимайте клавиши, рабочие станут зелёными. Покажет залипание и двойные нажатия. Windows и Mac.'
 	},
 	{
+		id: 'microphone-test',
+		popularity: 900,
+		icon: Mic,
+		category: 'utilities',
+		translationKey: 'microphoneTest',
+		path: 'microphone-test',
+		gradient: 'from-rose-500 to-red-700',
+		title: 'Проверка микрофона',
+		description:
+			'Скажите пару слов и увидите, слышно ли вас. Можно записать голос и сразу послушать.',
+		useCase:
+			'Проверить микрофон наушников, ноутбука или телефона перед звонком, игрой или записью',
+		recommendedTools: ['camera-test', 'keyboard-test', 'screen-test'],
+		difficulty: 'beginner',
+		tags: [
+			'микрофон',
+			'тест микрофона',
+			'наушники',
+			'звук',
+			'запись голоса',
+			'звонок',
+			'microphone'
+		],
+		metaTitle: 'Проверка микрофона онлайн с прослушиванием записи',
+		updatedAt: '2026-12-28',
+		addedAt: '2026-12-28',
+		metaDescription:
+			'Проверьте микрофон онлайн: скажите пару слов, посмотрите громкость, запишите голос и послушайте. Для наушников, ноутбука и телефона, без программ.'
+	},
+	{
+		id: 'camera-test',
+		popularity: 850,
+		icon: Webcam,
+		category: 'utilities',
+		translationKey: 'cameraTest',
+		path: 'camera-test',
+		gradient: 'from-violet-500 to-indigo-700',
+		title: 'Проверка камеры',
+		description:
+			'Включите камеру и посмотрите на себя: видно размер картинки и частоту кадров. Можно сделать снимок и проверить микрофон.',
+		useCase:
+			'Проверить веб-камеру, камеру ноутбука или телефона перед звонком и после покупки',
+		recommendedTools: ['microphone-test', 'screen-test', 'keyboard-test'],
+		difficulty: 'beginner',
+		tags: [
+			'камера',
+			'веб-камера',
+			'вебка',
+			'тест камеры',
+			'звонок',
+			'микрофон',
+			'webcam'
+		],
+		metaTitle: 'Проверка камеры онлайн, тест веб-камеры и микрофона',
+		updatedAt: '2026-12-28',
+		addedAt: '2026-12-28',
+		metaDescription:
+			'Проверьте веб-камеру, камеру ноутбука или телефона онлайн: картинка, размер, кадры в секунду, снимок. Рядом проверка микрофона. Без программ.'
+	},
+	{
 		id: 'screen-test',
 		popularity: 800,
 		icon: MonitorCheck,
@@ -270,7 +332,7 @@ export const toolWidgets: Widget[] = [
 			'Семь экранов подряд: видно битые пиксели, засветы и полосы. Рядом частота экрана в герцах и картинки для телевизора.',
 		useCase:
 			'Проверить монитор, телевизор, ноутбук или телефон в магазине, после доставки и перед покупкой с рук',
-		recommendedTools: ['white-screen', 'keyboard-test', 'system-info'],
+		recommendedTools: ['white-screen', 'keyboard-test', 'camera-test'],
 		difficulty: 'beginner',
 		tags: [
 			'битые пиксели',
