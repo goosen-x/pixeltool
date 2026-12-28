@@ -93,6 +93,32 @@ describe('площадки', () => {
 	})
 })
 
+describe('сообщения и имя Steam', () => {
+	const chars = (id: string) => [
+		getPlatformChar(invisiblePlatforms.find(p => p.id === id)!),
+		...getFallbackChars(id).map(c => c.char)
+	]
+
+	// Веб-версия MAX и поле ВК обрезают пробелы так же, как trim() в браузере.
+	it('символы для сообщений переживают обрезку пробелов', () => {
+		for (const p of invisiblePlatforms.filter(p => p.section === 'message'))
+			for (const char of chars(p.id)) expect(char.trim(), p.id).toBe(char)
+	})
+
+	it('первые символы для MAX, ВК, Steam и CS2', () => {
+		expect(chars('max-message')[0]).toBe('\u2800')
+		expect(chars('vk-message')[0]).toBe('\u1160')
+		expect(chars('steam')[0]).toBe('\u{E0021}\u{E0021}')
+		expect(chars('cs2-dota2')[0]).toBe('\u{E0073}')
+	})
+
+	// Эти знаки в Steam вставляли многие, пустого имени не осталось ни у кого.
+	it('для Steam не предлагаем U+3164 и U+180C', () => {
+		for (const id of ['steam', 'cs2-dota2'])
+			for (const char of chars(id)) expect(char).not.toMatch(/[\u3164\u180C]/)
+	})
+})
+
 describe('набор знаков для игр, где ник не повторяется', () => {
 	const mixed = invisiblePlatforms.filter(p => p.mix)
 

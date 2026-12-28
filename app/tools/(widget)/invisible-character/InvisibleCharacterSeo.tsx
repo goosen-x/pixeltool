@@ -65,7 +65,7 @@ export function InvisibleCharacterSeo() {
 				</p>
 
 				<p className='mt-4 text-muted-foreground'>
-					Какой символ на какой площадке обычно проходит проверку:
+					Какой символ для какой площадки берут:
 				</p>
 				<div className='mt-4 overflow-x-auto'>
 					<table className='w-full text-left text-sm'>
@@ -73,7 +73,7 @@ export function InvisibleCharacterSeo() {
 							<tr className='border-b text-muted-foreground'>
 								<th className='py-2 pr-4 font-medium'>Символ</th>
 								<th className='py-2 pr-4 font-medium'>Кодпоинт</th>
-								<th className='py-2 font-medium'>Где обычно работает</th>
+								<th className='py-2 font-medium'>Для чего берут</th>
 							</tr>
 						</thead>
 						<tbody className='text-foreground'>
@@ -89,8 +89,8 @@ export function InvisibleCharacterSeo() {
 								<td className='py-2 pr-4'>Braille Blank</td>
 								<td className='py-2 pr-4 font-mono'>U+2800</td>
 								<td className='py-2'>
-									Brawl Stars. Telegram превращает его в пробел, в Discord не
-									проходит
+									Brawl Stars, сообщение в MAX. Telegram превращает его в
+									пробел, в Discord не проходит
 								</td>
 							</tr>
 							<tr className='border-b'>
@@ -107,6 +107,11 @@ export function InvisibleCharacterSeo() {
 								<td className='py-2'>Telegram: имя профиля</td>
 							</tr>
 							<tr className='border-b'>
+								<td className='py-2 pr-4'>Hangul Jungseong Filler</td>
+								<td className='py-2 pr-4 font-mono'>U+1160</td>
+								<td className='py-2'>ВКонтакте: пустое сообщение</td>
+							</tr>
+							<tr className='border-b'>
 								<td className='py-2 pr-4'>Combining Grapheme Joiner</td>
 								<td className='py-2 pr-4 font-mono'>U+034F</td>
 								<td className='py-2'>Telegram, X: имя профиля</td>
@@ -120,6 +125,11 @@ export function InvisibleCharacterSeo() {
 								<td className='py-2 pr-4'>Tag Exclamation Mark ×2</td>
 								<td className='py-2 pr-4 font-mono'>U+E0021 ×2</td>
 								<td className='py-2'>Steam: ник профиля</td>
+							</tr>
+							<tr className='border-b'>
+								<td className='py-2 pr-4'>Tag Latin Small Letter S</td>
+								<td className='py-2 pr-4 font-mono'>U+E0073</td>
+								<td className='py-2'>CS2 и Dota 2, через ник Steam</td>
 							</tr>
 							<tr className='border-b'>
 								<td className='py-2 pr-4'>Arabic End of Text Mark</td>
@@ -155,14 +165,18 @@ export function InvisibleCharacterSeo() {
 				</h2>
 				<p className='mt-3 text-muted-foreground'>
 					Обычный пробел мессенджер не отправит: сообщение из одних пробелов для
-					него пустое. Нужен знак, который он считает буквой. Нажмите на
+					него пустое. Нужен знак, который он пробелом не считает. Нажмите на
 					Telegram, MAX или ВКонтакте в разделе «Пустое сообщение», вставьте
 					символ в поле ввода и отправьте. Собеседник увидит пузырь без текста.
 				</p>
 				<p className='mt-3 text-muted-foreground'>
-					В Telegram для этого подходит Hangul Filler. Braille Blank там не
-					сработает: Telegram заменяет его пробелом. Сначала отправьте символ
-					себе в «Избранное», так видно, что получится.
+					Символы у мессенджеров разные. В Telegram подходит Hangul Filler, а
+					Braille Blank там не сработает: Telegram заменяет его пробелом. Для
+					ВКонтакте первым стоит Hangul Jungseong Filler, но снимок такого
+					сообщения мы нашли только за 2021 год. Про MAX отзывов пока нет,
+					известно лишь, что его веб-версия не обрезает Braille Blank вместе с
+					пробелами. Поэтому сначала отправьте символ себе в «Избранное» и, если
+					он не ушёл, берите запасной.
 				</p>
 			</section>
 
@@ -218,10 +232,11 @@ export function InvisibleCharacterSeo() {
 					принял, берите запасной.
 				</p>
 				<p className='mt-3 text-muted-foreground'>
-					Имя, пустое в профиле, в матче может превратиться в квадратики: шрифты
-					у Steam и у игры разные. Поэтому для CS2 и Dota 2 в списке отдельная
-					строка с другим символом. Проверьте себя в таблице счёта. Прежние
-					имена Steam хранит, друзья их увидят.
+					Имя, пустое в профиле, в матче может выглядеть иначе: шрифты у Steam и
+					у игры разные. Свежих снимков из CS2 и Dota 2 мы не нашли, поэтому
+					проверьте себя в таблице счёта или в игре с ботами. В Team Fortress 2
+					вместо таких символов видны квадратики. Прежние имена Steam хранит,
+					друзья их увидят.
 				</p>
 			</section>
 
