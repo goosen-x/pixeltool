@@ -226,6 +226,36 @@ export const toolWidgets: Widget[] = [
 		updatedAt: '2026-12-23'
 	},
 	{
+		id: 'keyboard-test',
+		popularity: 800,
+		icon: Keyboard,
+		category: 'utilities',
+		translationKey: 'keyboardTest',
+		path: 'keyboard-test',
+		gradient: 'from-sky-500 to-blue-700',
+		title: 'Проверка клавиатуры',
+		description:
+			'Нажимайте клавиши и смотрите, какие работают. Видно залипание, двойные нажатия и сколько клавиш клавиатура понимает сразу.',
+		useCase:
+			'Проверить клавиатуру компьютера или ноутбука: после ремонта, пролитой воды, перед покупкой с рук',
+		recommendedTools: ['typing-speed-test', 'reaction-test', 'system-info'],
+		difficulty: 'beginner',
+		tags: [
+			'клавиатура',
+			'тест клавиатуры',
+			'проверка клавиш',
+			'клавиши не работают',
+			'залипание',
+			'двойное нажатие',
+			'keyboard'
+		],
+		metaTitle: 'Проверка клавиатуры онлайн: тест клавиш на нажатие',
+		updatedAt: '2026-12-28',
+		addedAt: '2026-12-28',
+		metaDescription:
+			'Проверка клавиатуры компьютера и ноутбука онлайн: нажимайте клавиши, рабочие станут зелёными. Покажет залипание и двойные нажатия. Windows и Mac.'
+	},
+	{
 		id: 'system-info',
 		popularity: 280,
 		icon: Monitor,
@@ -1751,7 +1781,7 @@ export const toolWidgets: Widget[] = [
 			'Проверьте скорость реакции в миллисекундах: дождитесь зелёного сигнала и кликните как можно быстрее, за 5 раундов.',
 		useCase:
 			'Измерить время простой зрительно-моторной реакции для развлечения, сравнения с друзьями или тренировки перед игрой',
-		recommendedTools: ['typing-speed-test'],
+		recommendedTools: ['typing-speed-test', 'keyboard-test'],
 		difficulty: 'beginner',
 		tags: ['reaction', 'test', 'реакция', 'скорость реакции', 'click'],
 		metaTitle: 'Тест на реакцию онлайн - проверить скорость в мс',
@@ -1793,7 +1823,7 @@ export const toolWidgets: Widget[] = [
 			'Наберите текст как можно быстрее и точнее, и тест покажет скорость в знаках и словах в минуту и точность набора.',
 		useCase:
 			'Проверить свою скорость печати вслепую в знаках или словах в минуту и точность набора без ошибок',
-		recommendedTools: ['reaction-test'],
+		recommendedTools: ['keyboard-test', 'reaction-test'],
 		difficulty: 'beginner',
 		tags: ['typing', 'speed', 'test', 'скорость печати', 'клавиатура'],
 		metaTitle: 'Тест скорости печати онлайн - знаков в минуту',

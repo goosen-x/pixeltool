@@ -92,6 +92,8 @@ export function GlobalGoalsTracker() {
 
 		// Track keyboard shortcuts
 		const handleKeydown = (e: KeyboardEvent) => {
+			// Проверка клавиатуры обещает, что нажатия никуда не уходят
+			if (pathname.includes('/tools/keyboard-test')) return
 			if ((e.metaKey || e.ctrlKey) && e.key) {
 				const toolMatch = pathname.match(/\/tools\/([^/]+)/)
 				const toolName = toolMatch ? toolMatch[1] : 'unknown'
