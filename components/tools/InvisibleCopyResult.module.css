@@ -1,0 +1,25 @@
+@media (prefers-reduced-motion: no-preference) {
+	.reveal {
+		display: grid;
+		grid-template-rows: 1fr;
+		animation: reveal 240ms ease-out;
+	}
+
+	.reveal > * {
+		min-height: 0;
+	}
+}
+
+@keyframes reveal {
+	from {
+		grid-template-rows: 0fr;
+		margin-block: 0;
+		opacity: 0;
+	}
+
+	/* После раскрытия рамка фокуса у полей должна оставаться видимой. */
+	from,
+	to {
+		overflow: clip;
+	}
+}
