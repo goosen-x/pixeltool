@@ -26,8 +26,8 @@ export const htmlWidgets: Widget[] = [
 		difficulty: 'intermediate',
 		tags: ['html', 'проверка', 'валидатор', 'линтинг', 'ошибки', 'дерево'],
 		metaDescription:
-			'Проверить HTML-код на ошибки онлайн: валидатор W3C и линтинг разметки, семантика, доступность, порядок заголовков. Вставьте код, адрес или файл - оценка по категориям и отчёт в PDF.',
-		updatedAt: '2026-12-01'
+			'Проверьте HTML по ссылке, файлу или фрагменту кода. Найдите ошибки разметки, проблемы с доступностью и порядком заголовков. Скачайте отчёт в PDF.',
+		updatedAt: '2026-12-28'
 	},
 	{
 		id: 'html-xml-parser',
@@ -45,10 +45,10 @@ export const htmlWidgets: Widget[] = [
 			'Привести HTML или XML в читаемый вид с отступами или сжать минификацией. Всё в браузере, результат появляется сразу',
 		recommendedTools: ['html-tree', 'json-tools', 'javascript-syntax-checker'],
 		difficulty: 'intermediate',
-		updatedAt: '2026-07-15',
+		updatedAt: '2026-12-28',
 		tags: ['html', 'xml', 'форматирование', 'beautify', 'минификация'],
 		metaDescription:
-			'Форматировать HTML и XML онлайн: beautify с отступами или минификация в одну строку. Вставьте код - результат сразу, работает в браузере, ничего не отправляется на сервер.'
+			'Вставьте HTML или XML, расставьте отступы для чтения или сожмите код в одну строку. Форматирование работает в браузере.'
 	},
 	{
 		id: 'favicon-generator',
@@ -102,11 +102,11 @@ export const htmlWidgets: Widget[] = [
 			'соцсети'
 		],
 		difficulty: 'intermediate',
-		updatedAt: '2026-12-22',
+		updatedAt: '2026-12-28',
 		useCase:
 			'Проверить и настроить превью ссылки в соцсетях: Open Graph, og:image, предпросмотр для Telegram, Facebook, Twitter и WhatsApp',
 		metaDescription:
-			'Превью и предпросмотр ссылки онлайн: как страница выглядит при репосте в Telegram, Facebook и Twitter. Разбор Open Graph и og:image плюс готовые теги для вставки.',
+			'Вставьте ссылку и посмотрите её превью для Telegram, Facebook и Twitter. Проверьте теги Open Graph и картинку og:image, скопируйте разметку.',
 		recommendedTools: [
 			'html-tree',
 			'favicon-generator',

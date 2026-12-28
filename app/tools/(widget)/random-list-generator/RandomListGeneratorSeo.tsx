@@ -14,10 +14,17 @@ export function RandomListGeneratorSeo() {
 					непредсказуемом порядке. Подходит, когда важен только результат, а не
 					сам процесс.
 				</p>
+			</section>
 
-				<p className='mt-4 text-muted-foreground'>
-					Сколько вообще существует вариантов порядка. Это факториал числа
-					различающихся элементов:
+			<section>
+				<h2 className='text-2xl font-bold tracking-tight'>
+					Сколько вариантов порядка у списка
+				</h2>
+				<p className='mt-3 text-muted-foreground'>
+					Для трёх разных имён есть три варианта первого места, два варианта
+					второго и один вариант последнего. Получается 3 × 2 × 1 = 6
+					перестановок. Для списка из n разных строк их число равно факториалу
+					n.
 				</p>
 				<div className='mt-4 overflow-x-auto'>
 					<table className='w-full text-left text-sm'>

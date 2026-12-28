@@ -11,6 +11,7 @@ import {
 } from '@/lib/data/invisible-characters'
 import { copyInvisible } from '@/lib/tools/copy-invisible'
 import { InvisibleCopyResult } from './InvisibleCopyResult'
+import styles from './InvisibleCopyResult.module.css'
 
 /** Порядок групп: от бытового к экзотике. */
 const ORDER: InvisibleGroup[] = [
@@ -69,7 +70,7 @@ export function InvisibleCharacterCatalog() {
 			</p>
 
 			{selected && (
-				<div ref={resultRef} className='mb-4'>
+				<div ref={resultRef} className={`${styles.reveal} mb-4`}>
 					<InvisibleCopyResult key={selected.char} {...selected} />
 				</div>
 			)}

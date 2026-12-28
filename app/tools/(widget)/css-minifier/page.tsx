@@ -450,7 +450,7 @@ export default function CSSMinifierPage() {
 					</Link>{' '}
 					и фон в{' '}
 					<Link
-						href='/tools/css-gradient'
+						href='/tools/css-gradient-generator'
 						className='cursor-pointer font-medium text-primary hover:underline'
 					>
 						генераторе градиентов
@@ -459,9 +459,13 @@ export default function CSSMinifierPage() {
 					продакшен.
 				</p>
 
-				<p className='mt-4 text-muted-foreground'>
-					Что делает инструмент. Цвета, единицы и сокращения можно отключить
-					переключателями выше:
+				<h2 className='mt-12 text-2xl font-bold tracking-tight'>
+					Какие записи CSS изменятся после сжатия
+				</h2>
+				<p className='mt-3 leading-relaxed'>
+					В таблице показан результат для отдельных правил. Если нужно сохранить
+					исходные цвета или единицы измерения, отключите соответствующие
+					настройки над полем ввода.
 				</p>
 				<div className='mt-4 overflow-x-auto'>
 					<table className='w-full text-left text-sm'>

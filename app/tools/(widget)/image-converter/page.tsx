@@ -1,6 +1,7 @@
 'use client'
 
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
+import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { ImageConverterWidget } from '@/components/tools/ImageConverterWidget'
 import { ImageConverterSeo } from './ImageConverterSeo'
@@ -19,6 +20,7 @@ export default function ImageConverterPage() {
 				items={IMAGE_PAIRS.map(page => ({ slug: page.slug, label: page.h1 }))}
 			/>
 
+			<ToolScreenshot slug='image-converter' />
 			<ImageConverterSeo />
 		</WidgetSEOWrapper>
 	)

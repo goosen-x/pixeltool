@@ -1,9 +1,11 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import { toolDiagrams } from '@/lib/constants/tool-diagrams'
 
 const linkClass = 'cursor-pointer font-medium text-primary hover:underline'
 
 export function NicknameGeneratorSeo() {
+	const diagram = toolDiagrams['nickname-generator']
 	return (
 		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
 			<section>
@@ -51,10 +53,10 @@ export function NicknameGeneratorSeo() {
 				</p>
 				<div className='my-4 overflow-x-auto rounded-lg bg-white p-4'>
 					<Image
-						src='/images/tools/diagrams/nickname-generator-how-nick-is-built.png'
-						alt='Схема генератора ников: прилагательное Silent, существительное Wolf и цифры 77 склеиваются в ник Silent_Wolf_77, русские ники согласуются по роду, затем ник проверяется на правила Telegram'
-						width={2500}
-						height={917}
+						src={diagram.src}
+						alt={diagram.alt}
+						width={diagram.width}
+						height={diagram.height}
 						className='mx-auto h-auto w-full'
 					/>
 					<p className='mt-3 text-center text-sm text-muted-foreground'>

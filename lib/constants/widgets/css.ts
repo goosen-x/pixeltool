@@ -141,10 +141,10 @@ export const cssWidgets: Widget[] = [
 			'css-clamp-calculator'
 		],
 		difficulty: 'intermediate',
-		updatedAt: '2026-07-13',
+		updatedAt: '2026-12-28',
 		tags: ['css', 'cubic-bezier', 'easing', 'ease', 'transition', 'animation'],
 		metaDescription:
-			'Соберите свою кривую cubic-bezier мышью и сразу увидьте движение. Готовое значение для transition-timing-function и animation-timing-function копируется одной кнопкой.'
+			'Потяните за точки кривой cubic-bezier, проверьте плавность движения на примере и скопируйте готовое значение для перехода или анимации в CSS.'
 	},
 	{
 		id: 'color-converter',
@@ -185,7 +185,7 @@ export const cssWidgets: Widget[] = [
 		useCase: 'Сжатие и оптимизация CSS-кода для ускорения загрузки страницы',
 		recommendedTools: ['css-gradient', 'color-converter'],
 		difficulty: 'beginner',
-		updatedAt: '2026-12-22',
+		updatedAt: '2026-12-28',
 		tags: [
 			'сжать css',
 			'минификатор',
@@ -195,7 +195,7 @@ export const cssWidgets: Widget[] = [
 			'compress'
 		],
 		metaDescription:
-			'Минификатор CSS: вставьте код и заберите сжатую версию. Убирает комментарии и пробелы, сокращает цвета и нули. Файл становится легче, страница грузится быстрее.'
+			'Вставьте CSS, чтобы убрать лишние пробелы и комментарии, сократить цвета и нули. Сравните размер кода до и после сжатия.'
 	},
 	{
 		id: 'px-rem-converter',
@@ -248,12 +248,12 @@ export const cssWidgets: Widget[] = [
 			'nested-border-radius'
 		],
 		difficulty: 'intermediate',
-		updatedAt: '2026-07-13',
+		updatedAt: '2026-12-28',
 		tags: ['css', 'box-shadow', 'text-shadow', 'тень', 'shadow', 'inset'],
 		useCase:
 			'Подбор тени для карточек, кнопок и текста с предпросмотром и готовыми пресетами',
 		metaDescription:
-			'Соберите тень для блока или текста: двигайте ползунки, смотрите результат вживую и копируйте CSS. Есть готовые пресеты: мягкая, внутренняя, при наведении, неон.'
+			'Настройте тень для блока или текста, проверьте её на светлом и тёмном фоне и скопируйте CSS. Есть готовые варианты мягкой тени и неона.'
 	},
 	{
 		id: 'css-gradient',
@@ -297,7 +297,7 @@ export const cssWidgets: Widget[] = [
 			'Подберите цвет текста и фона так, чтобы надпись читалась: коэффициент контрастности и вердикт по WCAG считаются сразу.',
 		recommendedTools: ['color-converter', 'css-gradient', 'css-box-shadow'],
 		difficulty: 'intermediate',
-		updatedAt: '2026-12-08',
+		updatedAt: '2026-12-28',
 		tags: [
 			'контраст цветов',
 			'проверка контраста',
@@ -309,7 +309,7 @@ export const cssWidgets: Widget[] = [
 		useCase:
 			'Проверка читаемости текста на фоне и соответствия контраста уровням WCAG AA и AAA',
 		metaDescription:
-			'Проверьте контраст текста и фона: введите два цвета и получите коэффициент контрастности с оценкой по WCAG AA и AAA. Подскажем, как исправить, если не проходит.'
+			'Выберите цвета текста и фона. Проверьте коэффициент контрастности по WCAG AA и AAA и подберите оттенок, который проходит проверку.'
 	},
 	{
 		id: 'css-keyframes',

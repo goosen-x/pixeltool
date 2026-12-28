@@ -10,6 +10,7 @@ import {
 	toolToggleTrack
 } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
+import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { getWidgetById } from '@/lib/constants/widgets'
 import {
 	amountLabel,
@@ -320,6 +321,7 @@ export default function GramsToCupsPage() {
 				</div>
 			</Card>
 
+			<ToolScreenshot slug='grams-to-cups' />
 			<GramsToCupsSeo />
 		</WidgetSEOWrapper>
 	)
