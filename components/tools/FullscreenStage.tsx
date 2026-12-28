@@ -1,15 +1,10 @@
 'use client'
 
-import {
-	useEffect,
-	useEffectEvent,
-	useLayoutEffect,
-	useRef,
-	useState
-} from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useFullscreenStage } from '@/lib/hooks/useFullscreenStage'
 import { screenBackground, type Screen } from '@/lib/utils/screen-test'
 import { cn } from '@/lib/utils'
 
@@ -53,78 +48,17 @@ export function FullscreenStage({
 		clearTimeout(hideTimer.current)
 		hideTimer.current = setTimeout(() => setPanel(false), ms)
 	}
-	const close = useEffectEvent(onClose)
 	const step = useEffectEvent((by: 1 | -1) => {
 		onStep(by)
 		show(LOOK_MS)
 	})
 
-	// Экран не гаснет, пока на него смотрят или светят им. Просим раньше полного
-	// экрана: в Safari одно нажатие разрешает и то и другое только в таком порядке
-	useLayoutEffect(() => {
-		let lock: WakeLockSentinel | undefined
-		let gone = false
-		const hold = async () => {
-			if (document.visibilityState !== 'visible') return
-			try {
-				const fresh = await navigator.wakeLock?.request('screen')
-				if (gone) void fresh?.release()
-				else lock = fresh
-			} catch {
-				// Экономия заряда: экран погаснет как обычно
-			}
-		}
-		void hold()
-		document.addEventListener('visibilitychange', hold)
-		return () => {
-			gone = true
-			document.removeEventListener('visibilitychange', hold)
-			void lock?.release()
-		}
-	}, [])
-
-	useLayoutEffect(() => {
-		const stage = stageRef.current!
-		openedAt.current = performance.now()
-		const opener = document.activeElement as HTMLElement | null
-		const others = [...document.body.children].filter(
-			(node): node is HTMLElement =>
-				node instanceof HTMLElement && node !== stage && !node.inert
-		)
-		others.forEach(node => (node.inert = true))
-		const { overflow } = document.documentElement.style
-		document.documentElement.style.overflow = 'hidden'
-		stage.focus({ preventScroll: true })
-		stage.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {})
-		return () => {
-			others.forEach(node => (node.inert = false))
-			document.documentElement.style.overflow = overflow
-			opener?.focus({ preventScroll: true })
-		}
-	}, [])
+	useFullscreenStage(stageRef, onClose)
 
 	useEffect(() => {
-		let wasFull = false
-		// Esc в полном экране браузер забирает себе и говорит только об этом
-		const onFullscreen = () => {
-			const full = document.fullscreenElement === stageRef.current
-			if (wasFull && !full) close()
-			wasFull = full
-		}
+		openedAt.current = performance.now()
 		const onKey = (event: KeyboardEvent) => {
-			if (event.ctrlKey || event.metaKey || event.altKey) {
-				// Поиск по сайту открылся бы под цветом, где его не видно
-				if (event.code === 'KeyK') {
-					event.preventDefault()
-					event.stopPropagation()
-				}
-				return
-			}
-			if (event.key === 'Escape') {
-				event.preventDefault()
-				close()
-				return
-			}
+			if (event.ctrlKey || event.metaKey || event.altKey) return
 			const onButton =
 				event.target instanceof Element && event.target.closest('button')
 			if (onButton && (event.key === ' ' || event.key === 'Enter')) return
@@ -137,12 +71,8 @@ export function FullscreenStage({
 			event.preventDefault()
 			if (!event.repeat) step(by)
 		}
-		document.addEventListener('fullscreenchange', onFullscreen)
 		window.addEventListener('keydown', onKey, true)
-		return () => {
-			document.removeEventListener('fullscreenchange', onFullscreen)
-			window.removeEventListener('keydown', onKey, true)
-		}
+		return () => window.removeEventListener('keydown', onKey, true)
 	}, [])
 
 	useEffect(() => {
