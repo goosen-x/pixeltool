@@ -27,6 +27,7 @@ import {
 } from '@/lib/data/invisible-characters'
 import { copyInvisible } from '@/lib/tools/copy-invisible'
 import { InvisibleCopyResult } from './InvisibleCopyResult'
+import styles from './InvisibleCopyResult.module.css'
 import { platformFeedbackKey } from '@/lib/tool-stats/storage-keys'
 
 const TOOL_ID = 'invisible-character'
@@ -275,7 +276,7 @@ export function InvisiblePlatformGrid() {
 					символ, попробуйте запасной вариант под площадкой.
 				</p>
 				{selected && (
-					<div ref={resultRef} className='mt-4'>
+					<div ref={resultRef} className={`${styles.reveal} mt-4`}>
 						<InvisibleCopyResult key={selected.char} {...selected} />
 					</div>
 				)}
