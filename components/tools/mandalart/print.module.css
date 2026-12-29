@@ -1,0 +1,63 @@
+.print.print[data-slot],
+.menu.menu[data-slot] {
+	border: 0.0625rem solid hsl(var(--border));
+	color: hsl(var(--foreground));
+	background: hsl(var(--card));
+}
+.print.print[data-slot] {
+	cursor: pointer;
+	height: 2.5rem;
+	padding: 0 0.85rem;
+}
+.menu.menu[data-slot] {
+	width: min(18rem, calc(100dvw - 2rem));
+	box-shadow: 0 0.75rem 2rem #11182724;
+	border-radius: 0.95rem;
+}
+.menu .option[data-slot] {
+	width: 100%;
+	height: auto;
+	justify-content: flex-start;
+	text-align: left;
+	padding: 0.6rem;
+	white-space: normal;
+	cursor: pointer;
+	gap: 0.7rem;
+}
+.menu small {
+	display: block;
+	font-weight: 400;
+	color: hsl(var(--muted-foreground));
+	font-size: 0.77rem;
+}
+.menu svg {
+	color: hsl(var(--primary));
+}
+.option:hover,
+.option:focus-visible {
+	background: hsl(var(--muted));
+}
+.menu p {
+	font-size: 0.85rem;
+	padding: 0.5rem;
+}
+.frame {
+	position: fixed;
+	bottom: 0;
+	left: 0;
+	width: 0.0625rem;
+	height: 0.0625rem;
+	opacity: 0;
+	pointer-events: none;
+	border: none;
+}
+@container mandala (width<23rem) {
+	.print.print[data-slot] {
+		font-size: 0.8rem;
+		padding: 0 0.5rem;
+		gap: 0.35rem;
+	}
+	.print svg:last-child {
+		display: none;
+	}
+}

@@ -1,5 +1,6 @@
 import { Widget } from './index'
 import {
+	Grid3X3,
 	GalleryVerticalEnd,
 	BookOpen,
 	BadgeCheck,
@@ -446,6 +447,40 @@ export const toolWidgets: Widget[] = [
 			'Узнать разрешение экрана, браузер, операционную систему и разрядность (32/64-бит)',
 		metaDescription:
 			'Узнайте разрешение экрана, версию браузера, операционную систему и User-Agent. Всё онлайн, без установки программ.'
+	},
+	{
+		id: 'mandalart',
+		path: 'mandalart',
+		category: 'utilities',
+		translationKey: 'mandalart',
+		icon: Grid3X3,
+		iconName: 'Grid3X3',
+		gradient: 'from-blue-500 to-indigo-600',
+		title: 'Планировщик целей «Мандаларт»',
+		description:
+			'Запишите цель, выберите восемь направлений и добавьте шаги для каждого. Отмечайте сделанное на карте 9×9 или распечатайте её на стену.',
+		metaTitle: 'Планировщик целей Мандаларт онлайн | Метод 64 квадратов',
+		metaDescription:
+			'Составьте план достижения цели по методу 64 квадратов. Заполните таблицу 9×9, скачайте шаблон PDF или распечатайте плакат на девяти листах А4.',
+		useCase: 'Разбить большую цель на шаги и распечатать план',
+		addedAt: '2026-12-29',
+		updatedAt: '2026-12-29',
+		difficulty: 'beginner',
+		recommendedTools: [
+			'days-until',
+			'date-difference-calculator',
+			'timer-countdown'
+		],
+		tags: [
+			'mandalart',
+			'goals',
+			'planning',
+			'planner',
+			'printable',
+			'харада',
+			'метод 64 квадрата',
+			'карта целей'
+		]
 	},
 	{
 		id: 'timer-countdown',
