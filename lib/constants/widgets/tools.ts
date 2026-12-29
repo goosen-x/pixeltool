@@ -41,6 +41,8 @@ import {
 	Tv,
 	ImagePlus,
 	HeartHandshake,
+	Orbit,
+	Heart,
 	ArrowLeftRight,
 	Moon,
 	CalendarClock,
@@ -817,7 +819,7 @@ export const toolWidgets: Widget[] = [
 		recommendedTools: [
 			'numerology-calculator',
 			'destiny-matrix-calculator',
-			'age-calculator',
+			'natal-chart',
 			'zodiac-compatibility'
 		],
 		difficulty: 'beginner',
@@ -1281,7 +1283,11 @@ export const toolWidgets: Widget[] = [
 			'Совместимость двух знаков с объяснением: аспект, стихии, качества. Плюс таблица 12×12 со всеми парами сразу.',
 		useCase:
 			'Узнать, как сочетаются два знака, и прочитать, откуда взялась оценка из пяти звёзд',
-		recommendedTools: ['zodiac-sign', 'moon-calendar', 'numerology-calculator'],
+		recommendedTools: [
+			'zodiac-sign',
+			'compatibility-matrix',
+			'numerology-calculator'
+		],
 		difficulty: 'beginner',
 		tags: ['совместимость', 'зодиак', 'знаки', 'гороскоп', 'астрология'],
 		metaTitle: 'Совместимость знаков зодиака — таблица и разбор пары',
@@ -1463,6 +1469,64 @@ export const toolWidgets: Widget[] = [
 			'Калькулятор биткоина онлайн: переведите BTC, ETH или USDT в рубли, доллары и евро по текущему курсу CoinGecko и обратно, в реальном времени.'
 	},
 	{
+		id: 'natal-chart',
+		path: 'natal-chart',
+		category: 'esoteric',
+		icon: Orbit,
+		gradient: 'from-indigo-500 to-violet-700',
+		translationKey: 'natalChart',
+		title: 'Натальная карта',
+		description:
+			'Укажите дату, местное время и место рождения, чтобы узнать асцендент, положение планет в знаках и домах и основные аспекты.',
+		metaTitle: 'Натальная карта с расшифровкой по дате рождения',
+		metaDescription:
+			'Постройте натальную карту онлайн по дате, времени и городу рождения. Асцендент, Солнце, Луна, дома и аспекты с пояснениями. Бесплатно, без регистрации.',
+		useCase: 'Рассчитать асцендент и положения планет на момент рождения',
+		updatedAt: '2026-12-29',
+		recommendedTools: ['zodiac-sign', 'zodiac-compatibility', 'moon-calendar'],
+		difficulty: 'beginner',
+		tags: [
+			'астрология',
+			'асцендент',
+			'гороскоп',
+			'планеты',
+			'натал',
+			'дома',
+			'natal-chart'
+		]
+	},
+	{
+		id: 'compatibility-matrix',
+		path: 'compatibility-matrix',
+		category: 'esoteric',
+		icon: Heart,
+		gradient: 'from-rose-500 to-purple-700',
+		translationKey: 'compatibilityMatrix',
+		title: 'Матрица совместимости',
+		description:
+			'Введите две даты рождения, чтобы построить матрицу пары, разобрать центральный аркан, линии любви и денег.',
+		metaTitle: 'Матрица совместимости по двум датам рождения',
+		metaDescription:
+			'Рассчитайте матрицу совместимости пары с расшифровкой 22 арканов онлайн. Разберите центр союза, линии отношений и финансов по двум датам рождения.',
+		useCase: 'Сопоставить две матрицы судьбы и увидеть общие арканы пары',
+		updatedAt: '2026-12-29',
+		recommendedTools: [
+			'destiny-matrix-calculator',
+			'zodiac-compatibility',
+			'numerology-calculator'
+		],
+		difficulty: 'beginner',
+		tags: [
+			'совместимость',
+			'пара',
+			'матрица судьбы',
+			'арканы',
+			'таро',
+			'отношения',
+			'compatibility-matrix'
+		]
+	},
+	{
 		id: 'destiny-matrix-calculator',
 		// Эзотерика, не строгая математика: методика (нумерология + арканы Таро) не
 		// имеет единого стандарта, разные авторы по-разному сводят числа больше 22.
@@ -1478,7 +1542,11 @@ export const toolWidgets: Widget[] = [
 		description: 'Матрица судьбы по дате рождения с расшифровкой каждой точки',
 		useCase:
 			'Построить полную матрицу судьбы по дате рождения (родовые линии, кармический хвост, таланты, любовь, деньги, текущий возрастной период) для нумерологического разбора личности',
-		recommendedTools: ['numerology-calculator', 'date-difference-calculator'],
+		recommendedTools: [
+			'compatibility-matrix',
+			'numerology-calculator',
+			'date-difference-calculator'
+		],
 		difficulty: 'beginner',
 		tags: [
 			'destiny-matrix',

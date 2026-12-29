@@ -52,11 +52,16 @@ describe('ToolRatingWidget', () => {
 
 		expect(await screen.findByText('4.5 · 10')).toBeInTheDocument()
 
-		const buttons = screen.getAllByRole('button')
+		const buttons = screen.getAllByRole('radio')
 		expect(buttons).toHaveLength(5)
-		// rating 4.5 округляется до 5 — залиты все 5 звёзд
+		// Средняя оценка не подменяет личный голос.
 		buttons.forEach(button => {
 			expect(button).toBeEnabled()
+			expect(button).not.toBeChecked()
+		})
+		const stars = screen.getByRole('img', { name: 'Средняя оценка 4,5 из 5' })
+		expect(stars.lastElementChild?.lastElementChild).toHaveStyle({
+			inlineSize: '50%'
 		})
 	})
 
@@ -84,7 +89,7 @@ describe('ToolRatingWidget', () => {
 			</ToolStatsProvider>
 		)
 
-		const button = screen.getByRole('button', { name: 'Оценить на 5 из 5' })
+		const button = screen.getByRole('radio', { name: 'Оценить на 5 из 5' })
 		await user.click(button)
 
 		expect(fetch).toHaveBeenCalledWith(
@@ -99,14 +104,28 @@ describe('ToolRatingWidget', () => {
 		expect(screen.getByText('0.0 · 0')).toHaveClass('invisible')
 	})
 
-	it('рисует 5 звёзд, кликабельных, пока не проголосовал', () => {
+	it('позволяет выбрать звезду стрелками до подтверждения голоса', async () => {
+		const user = userEvent.setup()
 		render(
 			<ToolStatsProvider>
 				<ToolRatingWidget toolId='qr-generator' />
 			</ToolStatsProvider>
 		)
 
-		expect(screen.getAllByRole('button')).toHaveLength(5)
+		const stars = screen.getAllByRole('radio')
+		expect(stars).toHaveLength(5)
+		await user.tab()
+		await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}')
+		expect(stars[3]).toHaveFocus()
+		expect(fetch).not.toHaveBeenCalledWith(
+			'/api/tool-stats',
+			expect.objectContaining({ method: 'POST' })
+		)
+		await user.keyboard('{Enter}')
+		expect(fetch).toHaveBeenCalledWith(
+			'/api/tool-stats',
+			expect.objectContaining({ method: 'POST' })
+		)
 	})
 
 	it('клик по звезде отправляет оценку и прячет интерактивность', async () => {
@@ -117,7 +136,7 @@ describe('ToolRatingWidget', () => {
 			</ToolStatsProvider>
 		)
 
-		await user.click(screen.getByRole('button', { name: 'Оценить на 5 из 5' }))
+		await user.click(screen.getByRole('radio', { name: 'Оценить на 5 из 5' }))
 
 		expect(fetch).toHaveBeenCalledWith(
 			'/api/tool-stats',
@@ -134,10 +153,9 @@ describe('ToolRatingWidget', () => {
 			</ToolStatsProvider>
 		)
 
-		await user.click(screen.getByRole('button', { name: 'Оценить на 2 из 5' }))
+		await user.click(screen.getByRole('radio', { name: 'Оценить на 2 из 5' }))
 
-		// Причины кликаются в один тап: пустое поле для текста почти никто не
-		// заполняет.
+		// Причины кликаются в один тап.
 		expect(await screen.findByText('Что не так?')).toBeInTheDocument()
 		const reason = screen.getByRole('button', { name: 'неудобно на телефоне' })
 
@@ -163,7 +181,7 @@ describe('ToolRatingWidget', () => {
 			</ToolStatsProvider>
 		)
 
-		await user.click(screen.getByRole('button', { name: 'Оценить на 5 из 5' }))
+		await user.click(screen.getByRole('radio', { name: 'Оценить на 5 из 5' }))
 
 		expect(screen.queryByText('Что не так?')).not.toBeInTheDocument()
 	})

@@ -1,0 +1,57 @@
+.glyph {
+	display: block;
+	width: 1.4rem;
+	height: 1.4rem;
+	flex: none;
+}
+.dial {
+	color: var(--primary);
+	--selected-sector: color-mix(in srgb, var(--stars) 26%, var(--sky-edge));
+	--rotary-dial-duration: 560ms;
+	--rotary-dial-easing: cubic-bezier(0.26, 0.85, 0.22, 1.08);
+}
+.dial > svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.dial .glyph {
+	width: 1.625rem;
+	height: 1.625rem;
+	pointer-events: none;
+}
+.dial [data-sector] {
+	cursor: pointer;
+}
+.dial[data-dragging] [data-sector] {
+	cursor: grabbing;
+}
+.dial:not([data-dragging]) [data-sector]:hover path:first-child {
+	fill: color-mix(in srgb, var(--stars) 16%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+	.dial [data-ring] {
+		transition: none;
+	}
+}
+
+.dial [data-sector]:hover > circle:first-child {
+	stroke: var(--stars);
+}
+@keyframes alignPhase {
+	from {
+		transform: rotate(var(--offset));
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.arrival,
+	.upright {
+		--offset: 45deg;
+		transform-origin: center;
+		animation: alignPhase 850ms cubic-bezier(0.22, 0.8, 0.2, 1);
+	}
+	.upright {
+		--offset: -45deg;
+		transform-origin: 0 0;
+	}
+}

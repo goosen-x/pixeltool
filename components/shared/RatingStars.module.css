@@ -1,0 +1,54 @@
+.group {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	color: var(--color-muted-foreground);
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.stars {
+	--muted-foreground: var(--color-muted-foreground);
+	--ring: var(--color-ring);
+	--primary: var(--color-amber-500, #f59e0b);
+	display: grid;
+}
+.stars .average,
+.stars .vote {
+	grid-area: 1/1;
+}
+.stars .average {
+	pointer-events: none;
+	gap: 0.25rem;
+	padding: 0.125rem;
+}
+/* Use identical SVG boxes in the clipped layer, outline and voting controls. */
+.stars .average > span,
+.stars .average svg,
+.stars .vote svg {
+	inline-size: 1.25rem;
+	block-size: 1.25rem;
+	max-inline-size: none;
+}
+.vote {
+	opacity: 0;
+}
+.stars[aria-busy='true'] .vote {
+	pointer-events: none;
+}
+.stars[aria-busy='true'] .vote,
+.vote:has(:focus-visible) {
+	opacity: 1;
+}
+.stars[aria-busy='true'] .average,
+.stars:has(:focus-visible) .average {
+	opacity: 0;
+}
+@media (hover: hover) {
+	.vote:hover {
+		opacity: 1;
+	}
+	.stars:has(.vote:hover) .average {
+		opacity: 0;
+	}
+}

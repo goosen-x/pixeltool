@@ -15,9 +15,9 @@ describe('zodiac-sign: ввод даты и пограничные резуль�
 		choose('Год рождения', '2025')
 		expect(screen.getByText('Рыбы или Овен')).toBeInTheDocument()
 		choose('Время рождения', '08:00')
-		expect(screen.getByText('Рыбы', { exact: true })).toBeInTheDocument()
+		expect(screen.getByRole('heading', { name: 'Рыбы' })).toBeInTheDocument()
 		choose('Время рождения', '15:00')
-		expect(screen.getByText('Овен', { exact: true })).toBeInTheDocument()
+		expect(screen.getByRole('heading', { name: 'Овен' })).toBeInTheDocument()
 	})
 
 	it('не выдаёт однозначный знак в пределах погрешности у перехода', () => {
@@ -52,6 +52,6 @@ describe('zodiac-sign: ввод даты и пограничные резуль�
 		expect(screen.getByLabelText('День рождения')).toHaveValue('28')
 		choose('Год рождения', '2024')
 		expect(screen.getByLabelText('День рождения')).toHaveValue('28')
-		expect(screen.getByText('Рыбы', { exact: true })).toBeInTheDocument()
+		expect(screen.getByRole('heading', { name: 'Рыбы' })).toBeInTheDocument()
 	})
 })

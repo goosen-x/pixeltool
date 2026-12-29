@@ -1,3 +1,4 @@
+import { Glyph } from './esoteric/Glyph'
 import Link from 'next/link'
 import {
 	ELEMENT_NAMES,
@@ -16,9 +17,9 @@ interface ZodiacTableProps {
 /**
  * Полная таблица знаков с датами.
  *
- * Таблицу ищут отдельно от калькулятора («знаки зодиака по датам рождения
- * таблица»). Поэтому она не прячется за раскрывашку и рендерится в разметку,
- * а не подставляется скриптом.
+ * Ради неё половина спроса и приходит: «знаки зодиака по датам рождения
+ * таблица» ищут отдельно от калькулятора. Поэтому она не прячется за
+ * раскрывашку и рендерится в разметку, а не подставляется скриптом.
  */
 export function ZodiacTable({ activeSign }: ZodiacTableProps) {
 	return (
@@ -56,13 +57,13 @@ export function ZodiacTable({ activeSign }: ZodiacTableProps) {
 						>
 							<th
 								scope='row'
-								className='py-2 pr-4 font-normal whitespace-nowrap'
+								className='py-2 pr-4 font-normal text-left whitespace-nowrap'
 							>
 								<Link
 									href={`/tools/zodiac-sign/${sign.id}`}
-									className='cursor-pointer hover:underline'
+									className='inline-flex items-center gap-2 cursor-pointer hover:underline'
 								>
-									<span aria-hidden='true'>{sign.symbol}</span> {sign.name}
+									<Glyph s={sign} /> {sign.name}
 								</Link>
 							</th>
 							<td className='py-2 pr-4 whitespace-nowrap'>

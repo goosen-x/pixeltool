@@ -298,7 +298,7 @@ export function phaseFromFraction(fraction: number): Phase {
  * к оценке guess. Луна обгоняет Солнце примерно на 12,19° в сутки; метод
  * Ньютона с этой скоростью сходится за 3–4 шага.
  */
-function solveElongation(target: number, guess: number): number {
+export function solveElongation(target: number, guess: number): number {
 	let t = guess
 	for (let i = 0; i < 12; i++) {
 		let diff = elongation(t) - target

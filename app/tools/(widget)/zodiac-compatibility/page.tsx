@@ -2,184 +2,204 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Card } from '@/components/ui/card'
-import { ToolSelect } from '@/components/ui/tool-select'
-import { toolBar, toolFooterBar } from '@/lib/ui/tool-pill'
+import { Star } from 'lucide-react'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
-import { ZODIAC_SIGNS, type ZodiacId } from '@/lib/utils/zodiac'
+import { ZODIAC_SIGNS as signs } from '@/lib/utils/zodiac'
 import {
 	compatibilityScore,
 	getCompatibility
 } from '@/lib/utils/zodiac-compatibility'
 import { ZodiacCompatibilitySeo } from './ZodiacCompatibilitySeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+import { Atlas } from '@/components/tools/esoteric/Atlas'
+import { Glyph } from '@/components/tools/esoteric/Glyph'
+import { ZodiacDial } from '@/components/tools/esoteric/ZodiacDial'
+import { Button } from '@/components/tools/esoteric/ui/button'
+import { Label } from '@/components/tools/esoteric/ui/label'
+import { Select, SelectOption } from '@/components/tools/esoteric/ui/select'
+import {
+	Table,
+	TableHeader,
+	TableRow,
+	TableCell,
+	TableBody,
+	TableHead
+} from '@/components/tools/esoteric/ui/table'
+import s from '@/components/tools/esoteric/atlas.module.css'
 
-/** Цвет клетки матрицы по оценке — от конфликтной к гармоничной. */
-function scoreClass(score: number): string {
-	if (score >= 5)
-		return 'bg-emerald-500/20 text-emerald-900 dark:text-emerald-200'
-	if (score === 4) return 'bg-teal-500/15 text-teal-900 dark:text-teal-200'
-	if (score === 2) return 'bg-amber-500/15 text-amber-900 dark:text-amber-200'
-	if (score <= 1) return 'bg-rose-500/15 text-rose-900 dark:text-rose-200'
-	return 'bg-muted'
-}
-
-export default function ZodiacCompatibilityPage() {
-	const widget = getWidgetById('zodiac-compatibility')!
-
-	const [firstId, setFirstId] = useState<ZodiacId>('oven')
-	const [secondId, setSecondId] = useState<ZodiacId>('vesy')
-
-	const first = ZODIAC_SIGNS.find(s => s.id === firstId)!
-	const second = ZODIAC_SIGNS.find(s => s.id === secondId)!
-	const result = getCompatibility(first, second)
-
+function SignChoice({
+	label,
+	index,
+	change
+}: {
+	label: string
+	index: number
+	change: (n: number) => void
+}) {
 	return (
-		<WidgetSEOWrapper widget={widget}>
-			<Card className='overflow-hidden p-0'>
-				<div className={toolBar}>
-					<label className='flex items-center gap-2 text-sm text-muted-foreground'>
-						Первый знак
-						<ToolSelect
-							value={firstId}
-							onChange={event => setFirstId(event.target.value as ZodiacId)}
-							aria-label='Первый знак'
-						>
-							{ZODIAC_SIGNS.map(s => (
-								<option key={s.id} value={s.id}>
-									{s.symbol} {s.name}
-								</option>
-							))}
-						</ToolSelect>
-					</label>
-					<label className='flex items-center gap-2 text-sm text-muted-foreground'>
-						Второй знак
-						<ToolSelect
-							value={secondId}
-							onChange={event => setSecondId(event.target.value as ZodiacId)}
-							aria-label='Второй знак'
-						>
-							{ZODIAC_SIGNS.map(s => (
-								<option key={s.id} value={s.id}>
-									{s.symbol} {s.name}
-								</option>
-							))}
-						</ToolSelect>
-					</label>
-				</div>
-
-				<div className='space-y-4 px-5 py-8 sm:px-6'>
-					<div className='flex flex-wrap items-baseline justify-center gap-x-3 text-center'>
-						<span className='text-2xl font-bold tracking-tight'>
-							{first.symbol} {first.name} и {second.symbol} {second.name}
-						</span>
+		<Label>
+			{label}
+			<Select
+				aria-label={label}
+				value={signs[index].id}
+				onValueChange={id => change(signs.findIndex(item => item.id === id))}
+			>
+				{signs.map(sign => (
+					<SelectOption key={sign.id} value={sign.id}>
+						{sign.name}
+					</SelectOption>
+				))}
+			</Select>
+		</Label>
+	)
+}
+export default function ZodiacCompatibilityPage() {
+	const [a, setA] = useState(0)
+	const [b, setB] = useState(6)
+	const { aspect, notes } = getCompatibility(signs[a], signs[b])
+	return (
+		<WidgetSEOWrapper widget={getWidgetById('zodiac-compatibility')!}>
+			<Atlas title='Круг совместимости'>
+				<div className={s.hero}>
+					<div>
+						<div className={s.art}>
+							<ZodiacDial
+								label='Внешнее кольцо'
+								index={a}
+								onChange={setA}
+								outer
+							/>
+							<div className={s.inner}>
+								<ZodiacDial
+									label='Внутреннее кольцо'
+									index={b}
+									onChange={setB}
+								/>
+							</div>
+						</div>
+						<p className={s.hint + ' text-center'}>
+							Поверните каждое кольцо, чтобы выбрать пару
+						</p>
 					</div>
-
-					<p className='text-center'>
-						<span className='text-lg font-medium'>{result.aspect.name}</span>
-						<span className='text-muted-foreground'>
-							{' '}
-							· {result.aspect.degrees}° · {result.aspect.summary}
-						</span>
-					</p>
-
-					<p
-						className='text-center'
-						aria-label={`Оценка ${result.aspect.score} из 5`}
-					>
-						{'★'.repeat(result.aspect.score)}
-						<span className='text-muted-foreground'>
-							{'★'.repeat(5 - result.aspect.score)}
-						</span>
-					</p>
-
-					<p className='mx-auto max-w-2xl text-muted-foreground'>
-						{result.aspect.detail}
-					</p>
-
-					<ul className='mx-auto max-w-2xl space-y-2'>
-						{result.notes.map(note => (
-							<li key={note} className='text-sm text-muted-foreground'>
-								{note}
-							</li>
-						))}
-					</ul>
-				</div>
-
-				{/* Матрица 12×12: вся картина сразу, а не одна пара. */}
-				<div className='overflow-x-auto border-t px-3 py-5 sm:px-5'>
-					<table className='w-full border-collapse text-center text-xs'>
-						<caption className='sr-only'>
-							Таблица совместимости всех знаков зодиака
-						</caption>
-						<thead>
-							<tr>
-								<th className='p-1' />
-								{ZODIAC_SIGNS.map(s => (
-									<th
-										key={s.id}
-										scope='col'
-										className='p-1 font-normal text-muted-foreground'
-										title={s.name}
-									>
-										{s.symbol}
-									</th>
+					<div className={s.panel}>
+						<div className={s.answer} aria-live='polite'>
+							<h3 className={s.headline}>
+								{signs[a].name} и {signs[b].name}
+							</h3>
+							<p>
+								{aspect.name} · {aspect.degrees}°
+							</p>
+							<p className={s.muted}>{aspect.summary}</p>
+							<div
+								role='img'
+								className={s.ticks}
+								aria-label={`Оценка ${aspect.score} из 5`}
+							>
+								{[1, 2, 3, 4, 5].map(i => (
+									<Star
+										aria-hidden
+										key={i}
+										fill={i <= aspect.score ? 'currentColor' : 'none'}
+										strokeWidth={1.4}
+									/>
 								))}
-							</tr>
-						</thead>
-						<tbody>
-							{ZODIAC_SIGNS.map(row => (
-								<tr key={row.id}>
-									<th
-										scope='row'
-										className='p-1 text-right font-normal whitespace-nowrap text-muted-foreground'
+							</div>
+						</div>
+						<div className={s.pair}>
+							<SignChoice label='Первый знак' index={a} change={setA} />
+							<SignChoice label='Второй знак' index={b} change={setB} />
+						</div>
+						<p className={s.hint}>
+							<Link
+								href='/tools/zodiac-sign'
+								className='underline underline-offset-4'
+							>
+								Не знаете свой знак?
+							</Link>
+						</p>
+					</div>
+				</div>
+				<div className={s.section}>
+					<p>{aspect.detail}</p>
+					{notes.map(note => (
+						<p key={note} className={s.muted + ' mt-2'}>
+							{note}
+						</p>
+					))}
+				</div>
+				<div className={s.section}>
+					<h3>Таблица совместимости</h3>
+					<p className={s.muted}>
+						Выберите ячейку, чтобы увидеть разбор пары. Оценка от 1 до 5 зависит
+						от угла между знаками.
+					</p>
+					<Table
+						className={s.chart}
+						aria-label='Таблица совместимости всех знаков зодиака'
+						scrollLeftLabel='Влево'
+						scrollRightLabel='Вправо'
+					>
+						<TableHeader>
+							<TableRow>
+								<TableHead />
+								{signs.map(sign => (
+									<TableHead
+										key={sign.id}
+										scope='col'
+										title={sign.name}
+										aria-label={sign.name}
 									>
-										{row.symbol} {row.name}
-									</th>
-									{ZODIAC_SIGNS.map(col => {
+										<Glyph s={sign} />
+									</TableHead>
+								))}
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{signs.map((row, i) => (
+								<TableRow key={row.id}>
+									<TableHead scope='row' title={row.name} aria-label={row.name}>
+										<span className={s.full}>{row.name}</span>
+										<span className={s.compact}>
+											<Glyph s={row} />
+										</span>
+									</TableHead>
+									{signs.map((col, j) => {
 										const score = compatibilityScore(row, col)
-										const active =
-											(row.id === firstId && col.id === secondId) ||
-											(row.id === secondId && col.id === firstId)
+										const title =
+											row.name +
+											' и ' +
+											col.name +
+											' — ' +
+											getCompatibility(row, col).aspect.name
 										return (
-											<td key={col.id} className='p-0.5'>
-												<button
+											<TableCell key={col.id}>
+												<Button
 													type='button'
+													variant='ghost'
+													className={s.cell}
+													data-score={score}
+													title={title}
+													aria-label={title + ', ' + score + ' из 5'}
+													aria-pressed={
+														(i === a && j === b) || (i === b && j === a)
+													}
 													onClick={() => {
-														setFirstId(row.id)
-														setSecondId(col.id)
+														setA(i)
+														setB(j)
 													}}
-													title={`${row.name} и ${col.name}: ${getCompatibility(row, col).aspect.name}`}
-													className={`h-7 w-7 cursor-pointer rounded ${scoreClass(score)} ${
-														active ? 'ring-2 ring-primary' : ''
-													}`}
 												>
 													{score}
-												</button>
-											</td>
+												</Button>
+											</TableCell>
 										)
 									})}
-								</tr>
+								</TableRow>
 							))}
-						</tbody>
-					</table>
+						</TableBody>
+					</Table>
 				</div>
-
-				<div className={toolFooterBar}>
-					<span className='text-sm text-muted-foreground'>
-						Оценка выводится из угла между знаками в круге, поэтому таблица
-						симметрична и каждую клетку можно объяснить
-					</span>
-					<Link
-						href='/tools/zodiac-sign'
-						className='cursor-pointer text-sm font-medium text-primary hover:underline sm:ml-auto'
-					>
-						Не знаете свой знак?
-					</Link>
-				</div>
-			</Card>
-
+			</Atlas>
 			<ToolScreenshot slug='zodiac-compatibility' />
 			<ZodiacCompatibilitySeo />
 		</WidgetSEOWrapper>
