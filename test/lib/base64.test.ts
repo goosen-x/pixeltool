@@ -50,6 +50,16 @@ describe('раскодирование', () => {
 		expect(decodeText('0J/RgNC40LLQtdGC')).toBe('Привет')
 	})
 
+	it('сохраняет BOM при декодировании UTF-8 и обратном кодировании', () => {
+		const input = Buffer.from('\uFEFFПривет').toString('base64')
+		const result = decodeBase64(input)
+		if (!result.ok) throw new Error(result.error)
+		const text = bytesToText(result.bytes, { preserveBOM: true })
+		expect(bytesToText(result.bytes)).toBe('Привет')
+		expect(text).toBe('\uFEFFПривет')
+		expect(textToBase64(text!)).toBe(input)
+	})
+
 	it('прощает потерянные = и переносы строк', () => {
 		expect(decodeText('Zm9v\nYmE')).toBe('fooba')
 	})

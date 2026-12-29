@@ -8,6 +8,7 @@ import {
 	screen,
 	waitFor
 } from '@testing-library/react'
+import { toast } from 'sonner'
 import Base64EncoderPage from '@/app/tools/(widget)/base64-encoder/page'
 
 vi.mock('@/components/seo/WidgetSEOWrapper', () => ({
@@ -21,6 +22,7 @@ beforeEach(() => localStorage.clear())
 afterEach(() => {
 	cleanup()
 	vi.unstubAllGlobals()
+	vi.restoreAllMocks()
 })
 
 describe('Base64: текст и файлы', () => {
@@ -42,6 +44,17 @@ describe('Base64: текст и файлы', () => {
 		expect(screen.queryByText('Скачать файл')).not.toBeInTheDocument()
 	})
 
+	it('сохраняет начальный BOM в тексте из Base64', async () => {
+		render(<Base64EncoderPage />)
+		const text = '\uFEFFПривет'
+		fireEvent.change(screen.getByRole('textbox', { name: 'Base64' }), {
+			target: { value: Buffer.from(text).toString('base64') }
+		})
+		await waitFor(() =>
+			expect(screen.getByRole('textbox', { name: 'Текст' })).toHaveValue(text)
+		)
+	})
+
 	it('оставляет SVG файлом, даже если его байты читаются как текст', async () => {
 		render(<Base64EncoderPage />)
 		vi.stubGlobal(
@@ -58,6 +71,73 @@ describe('Base64: текст и файлы', () => {
 		expect(
 			screen.getByRole('img', { name: 'Раскодированная картинка' })
 		).toBeInTheDocument()
+	})
+
+	it.each([
+		['Pz8+', 'Pz8-'],
+		['//8=', '__8']
+	])(
+		'меняет формат вставленного Base64 %s без потери байтов',
+		async (input, expected) => {
+			render(<Base64EncoderPage />)
+			const field = screen.getByRole('textbox', { name: 'Base64' })
+			fireEvent.change(field, { target: { value: input } })
+			fireEvent.click(screen.getByRole('button', { name: 'URL-безопасный' }))
+			expect(field).toHaveValue(expected)
+			await act(async () => {
+				await new Promise(resolve => setTimeout(resolve, 350))
+			})
+			expect(field).toHaveValue(expected)
+			fireEvent.click(screen.getByRole('button', { name: 'URL-безопасный' }))
+			expect(field).toHaveValue(input)
+		}
+	)
+
+	it('добавляет и убирает переносы во вставленном Base64', () => {
+		render(<Base64EncoderPage />)
+		const field = screen.getByRole('textbox', { name: 'Base64' })
+		const input = Buffer.from('a'.repeat(90)).toString('base64')
+		fireEvent.change(field, { target: { value: input } })
+		fireEvent.click(screen.getByRole('button', { name: 'Перенос строк' }))
+		expect(field).toHaveValue(`${input.slice(0, 76)}\n${input.slice(76)}`)
+		fireEvent.click(screen.getByRole('button', { name: 'Перенос строк' }))
+		expect(field).toHaveValue(input)
+	})
+
+	it('не предлагает несовместимые форматы для вставленного data URL', async () => {
+		render(<Base64EncoderPage />)
+		const field = screen.getByRole('textbox', { name: 'Base64' })
+		const input = 'data:text/plain;base64,SGVsbG8='
+		fireEvent.change(field, { target: { value: input } })
+		expect(
+			screen.queryByRole('button', { name: 'URL-безопасный' })
+		).not.toBeInTheDocument()
+		expect(
+			screen.queryByRole('button', { name: 'Перенос строк' })
+		).not.toBeInTheDocument()
+		await waitFor(() =>
+			expect(screen.getByRole('textbox', { name: 'Текст' })).toHaveValue(
+				'Hello'
+			)
+		)
+		expect(field).toHaveValue(input)
+	})
+
+	it('подсказывает ручное копирование, если буфер обмена недоступен', async () => {
+		const notify = vi.spyOn(toast, 'error').mockImplementation(() => 'error')
+		vi.stubGlobal('navigator', {
+			clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }
+		})
+		render(<Base64EncoderPage />)
+		fireEvent.change(screen.getByRole('textbox', { name: 'Текст' }), {
+			target: { value: 'Hello' }
+		})
+		fireEvent.click(screen.getAllByTitle('Скопировать')[0])
+		await waitFor(() =>
+			expect(notify).toHaveBeenCalledWith(
+				'Не удалось скопировать. Выделите текст в поле и скопируйте вручную.'
+			)
+		)
 	})
 
 	it('восстанавливает историю после файла без подмены текста содержимым файла', async () => {
