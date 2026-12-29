@@ -1,14 +1,17 @@
+import {
+	ToolGuide,
+	ToolDiagram,
+	ExampleTable
+} from '@/components/tools/ToolGuide'
 import Link from 'next/link'
 
 const linkClass = 'text-primary underline-offset-4 hover:underline'
 
 export function WhiteScreenSeo() {
 	return (
-		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
+		<ToolGuide>
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Зачем нужен белый фон на весь экран
-				</h2>
+				<h2>Зачем нужен белый фон на весь экран</h2>
 				<ul className='mt-3 list-disc space-y-2 pl-5 text-muted-foreground'>
 					<li>
 						Посветить. Белый экран на полной яркости заменяет лампу на
@@ -31,18 +34,28 @@ export function WhiteScreenSeo() {
 						, там цвета идут по очереди.
 					</li>
 				</ul>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Яркость сайт изменить не может. Прибавьте её на клавиатуре или в
 					настройках телефона. Пока цвет открыт на весь экран, он сам не
 					погаснет, если это разрешает браузер.
 				</p>
+				<ToolDiagram slug='white-screen'>
+					Справа показано затемнение в углу. Посмотрите на экран прямо, затем
+					немного измените угол обзора и сравните яркость углов ещё раз.
+				</ToolDiagram>
+				<ExampleTable
+					headers={['Что видно', 'Как перепроверить']}
+					rows={[
+						['Одна точка', 'Смените белый фон на чёрный и цветной'],
+						['Тёмная область', 'Сравните углы при одинаковом освещении'],
+						['Блик', 'Переместите источник света или поверните экран']
+					]}
+				/>
 			</section>
 
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Чёрный экран на весь экран
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
+				<h2>Чёрный экран на весь экран</h2>
+				<p>
 					Выберите чёрный кружок и нажмите «Во весь экран». Так можно закрыть
 					второй монитор, чтобы он не мешал смотреть фильм, или поискать светлые
 					пятна по краям. Экран OLED на чёрном почти не тратит заряд, потому что
@@ -52,17 +65,15 @@ export function WhiteScreenSeo() {
 			</section>
 
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Зелёный фон для хромакея
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
+				<h2>Зелёный фон для хромакея</h2>
+				<p>
 					Кружок «Хромакей» заливает экран спокойным зелёным #00B140, его
 					программы для монтажа убирают лучше, чем самый яркий. Телефон или
 					монитор с таким фоном снимают, чтобы потом вставить на его место свою
 					картинку. Убавьте яркость экрана, иначе зелёный свет ляжет на руки и
 					лицо.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Нужен другой оттенок? Нажмите кружок с плюсом. Код цвета с фотографии
 					подскажет{' '}
 					<Link href='/tools/photo-color-picker' className={linkClass}>
@@ -73,10 +84,8 @@ export function WhiteScreenSeo() {
 			</section>
 
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Белый экран на телефоне
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
+				<h2>Белый экран на телефоне</h2>
+				<p>
 					На Android нажмите «Во весь экран», и цвет закроет всё. На iPhone
 					браузер оставляет свои полосы сверху и снизу. Выберите размер
 					«Телефон», нажмите «Сохранить картинку», а в открывшемся меню выберите
@@ -84,7 +93,11 @@ export function WhiteScreenSeo() {
 					раз, и кнопки пропадут. Тонкие полоски по бокам уйдут, если растянуть
 					картинку двумя пальцами.
 				</p>
+				<p>
+					При подсветке лица сравните кадр с белым фоном и без него в{' '}
+					<Link href='/tools/camera-test'>тесте камеры</Link>.
+				</p>
 			</section>
-		</div>
+		</ToolGuide>
 	)
 }

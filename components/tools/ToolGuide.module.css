@@ -1,0 +1,101 @@
+.guide {
+	max-width: 48rem;
+	margin: clamp(2rem, 6vw, 4rem) auto 0;
+	overflow-wrap: anywhere;
+}
+.guide section + section {
+	margin-block-start: 2.5rem;
+}
+.guide h2 {
+	font-size: clamp(1.25rem, 3vw, 1.5rem);
+	line-height: 1.28;
+	letter-spacing: -0.025em;
+	font-weight: 700;
+	text-wrap: balance;
+}
+.guide section > * + * {
+	margin-block-start: 1rem;
+}
+.guide :where(p, ol, ul) {
+	color: var(--color-muted-foreground);
+	line-height: 1.65;
+}
+.guide :where(ol, ul) {
+	padding-inline-start: 1.35rem;
+}
+.guide ol {
+	list-style: decimal;
+}
+.guide ul {
+	list-style: disc;
+}
+.guide li + li {
+	margin-block-start: 0.45rem;
+}
+.guide li::marker {
+	color: var(--color-primary);
+	font-weight: 600;
+}
+.guide a {
+	color: var(--color-primary);
+	cursor: pointer;
+	text-underline-offset: 0.2em;
+}
+.guide a:hover {
+	text-decoration: underline;
+}
+.guide .figure {
+	margin-block: 1.5rem;
+}
+.figure picture {
+	display: block;
+	background: white;
+	padding: 1rem;
+	border-radius: 0.875rem;
+	border: 0.0625rem solid var(--color-border);
+}
+.figure img {
+	margin-inline: auto;
+	width: 100%;
+	height: auto;
+}
+.figure figcaption {
+	margin: 0.75rem auto 0;
+	max-width: 68ch;
+	text-align: center;
+	text-wrap: pretty;
+	line-height: 1.55;
+	font-size: 0.925rem;
+	color: var(--color-muted-foreground);
+}
+.guide .examples {
+	--border: var(--color-border);
+	--muted: var(--color-muted);
+	--foreground: var(--color-foreground);
+	line-height: 1.55;
+}
+.guide .examples :is(th, td) {
+	white-space: normal;
+	padding: 0.75rem;
+	text-align: left;
+}
+.examples thead {
+	background: var(--color-muted);
+}
+.examples tbody th {
+	width: 34%;
+}
+@media (max-width: 40rem) {
+	.figure img {
+		max-width: 22.5rem;
+	}
+	.figure picture {
+		padding: 0.75rem;
+	}
+	.figure figcaption {
+		text-align: left;
+	}
+	.guide .examples :is(th, td) {
+		padding: 0.55rem;
+	}
+}

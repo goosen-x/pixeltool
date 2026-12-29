@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+import { CompatibilityMatrixSeo } from './CompatibilityMatrixSeo'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { Atlas, BirthInput } from '@/components/tools/esoteric/Atlas'
@@ -196,7 +196,7 @@ export default function CompatibilityMatrixPage() {
 					методики. Он не предсказывает судьбу отношений.
 				</div>
 			</Atlas>
-			<ToolScreenshot slug='compatibility-matrix' />
+			<CompatibilityMatrixSeo />
 		</WidgetSEOWrapper>
 	)
 }

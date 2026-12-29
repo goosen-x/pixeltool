@@ -1,3 +1,8 @@
+import {
+	ToolGuide,
+	ToolDiagram,
+	ExampleTable
+} from '@/components/tools/ToolGuide'
 import Link from 'next/link'
 
 const linkClass = 'cursor-pointer font-medium text-primary hover:underline'
@@ -33,78 +38,63 @@ const PROBLEMS = [
 
 export function KeyboardTestSeo() {
 	return (
-		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
+		<ToolGuide>
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Как проверить клавиатуру
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
+				<h2>Как проверить клавиатуру</h2>
+				<p>
 					Программу для проверки клавиатуры скачивать не нужно: этот тест
 					клавиатуры идёт онлайн, прямо на сайте. Он подходит и для компьютера,
 					и для ноутбука.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Выберите рисунок, похожий на вашу клавиатуру, и нажимайте клавиши по
 					очереди, ряд за рядом. Пока вы держите клавишу, она бирюзовая. Когда
 					отпустили, становится зелёной. Красной становится та, что нажата
 					дольше пяти секунд или сработала дважды от одного нажатия.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Если нажали, а клавиша осталась светлой, страница сигнала не получила.
 					Чаще всего это поломка, но есть исключения. Print Screen и Win может
 					забрать себе система, а верхний ряд от F1 до F12 на ноутбуке и на Mac
 					нужно нажимать вместе с Fn.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Язык ввода и Caps Lock не мешают: проверяется сама клавиша, а не
 					буква. Когда почти всё нажато, над рисунком появится список того, что
 					осталось.
 				</p>
+				<ToolDiagram slug='keyboard-test'>
+					Время идёт слева направо. Зелёная полоска показывает, когда обе
+					клавиши удерживали одновременно.
+				</ToolDiagram>
+				<ol>
+					<li>Зажмите Shift и, удерживая его, нажмите A.</li>
+					<li>Отпустите Shift. Клавиша A должна остаться нажатой.</li>
+					<li>Отпустите A и повторите проверку с другим Shift.</li>
+				</ol>
 			</section>
 
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Что делать, если клавиша не работает
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
+				<h2>Что делать, если клавиша не работает</h2>
+				<p>
 					Сначала подключите клавиатуру к другому компьютеру. Если там всё в
 					порядке, причина в первом компьютере: в порте, настройках или
 					драйвере. С ноутбуком наоборот: подключите к нему другую клавиатуру.
 					Если на ней та же клавиша работает, дело в клавиатуре ноутбука.
 				</p>
-				<div className='mt-4 overflow-x-auto'>
-					<table className='w-full min-w-[34rem] text-left text-sm'>
-						<thead>
-							<tr className='border-b text-muted-foreground'>
-								<th className='py-2 pr-4 font-medium'>Что видно</th>
-								<th className='py-2 pr-4 font-medium'>Частая причина</th>
-								<th className='py-2 font-medium'>Что попробовать</th>
-							</tr>
-						</thead>
-						<tbody>
-							{PROBLEMS.map(([sign, cause, fix]) => (
-								<tr key={sign} className='border-b align-top last:border-0'>
-									<td className='w-1/4 py-2 pr-4 text-foreground'>{sign}</td>
-									<td className='w-1/4 py-2 pr-4 text-muted-foreground'>
-										{cause}
-									</td>
-									<td className='py-2 text-muted-foreground'>{fix}</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
+				<ExampleTable
+					headers={['Что видно', 'Частая причина', 'Что попробовать']}
+					rows={PROBLEMS}
+				/>
 			</section>
 
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Залипание и двойные нажатия
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
+				<h2>Залипание и двойные нажатия</h2>
+				<p>
 					Если клавиша нажата дольше пяти секунд, страница спросит, не залипла
 					ли она.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Бывает, что вы нажали один раз, а буква напечаталась дважды. Это
 					называют дабл-кликом клавиатуры. Его ищем по времени: когда клавиша
 					нажалась снова меньше чем через 40 миллисекунд после отпускания, это
@@ -113,7 +103,7 @@ export function KeyboardTestSeo() {
 					Ctrl, Alt и Win такая проверка не работает: система сама может
 					присылать их нажатия дважды.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					В Windows есть и функция «Залипание клавиш», к поломке она отношения
 					не имеет. Её окно выскакивает, если пять раз подряд нажать Shift.
 					Чтобы оно больше не появлялось, откройте «Параметры», «Специальные
@@ -123,22 +113,20 @@ export function KeyboardTestSeo() {
 			</section>
 
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Сколько клавиш клавиатура понимает сразу
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
+				<h2>Сколько клавиш клавиатура понимает сразу</h2>
+				<p>
 					Зажмите несколько клавиш вместе, например W, A, Shift и пробел. Те,
 					что дошли до компьютера, станут бирюзовыми. Число «Сразу нажато»
 					запоминает самый большой результат, поэтому перед новым сочетанием
 					нажмите «Начать заново». Ctrl или Command вместе с W не нажимайте:
 					браузер закроет вкладку.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Простые клавиатуры теряют некоторые сочетания уже из трёх клавиш, и в
 					игре персонаж не бежит по диагонали или не прыгает на бегу. Игровые
 					обычно держат шесть и больше.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Клавиатура исправна, а печатаете всё равно медленно? Попробуйте{' '}
 					<Link href='/tools/typing-speed-test' className={linkClass}>
 						тест скорости печати
@@ -149,7 +137,12 @@ export function KeyboardTestSeo() {
 					</Link>
 					.
 				</p>
+				<p>
+					Если пропадают только сочетания в конкретной программе, запишите{' '}
+					<Link href='/tools/system-info'>версию системы и браузера</Link> для
+					сравнения на другом компьютере.
+				</p>
 			</section>
-		</div>
+		</ToolGuide>
 	)
 }

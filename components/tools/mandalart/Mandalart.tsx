@@ -25,8 +25,8 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/gooseui/toggle-group'
 import { Input } from '@/components/gooseui/input'
 import { Switch } from '@/components/gooseui/switch'
 import { Label } from '@/components/gooseui/label'
-import { Button } from '@/components/tools/esoteric/ui/button'
-import { Form, FormActions } from '@/components/tools/esoteric/ui/form'
+import { Button } from '@/components/gooseui/button'
+import { Form, FormActions } from '@/components/gooseui/form'
 import {
 	formatIsoToRu,
 	maskRuDateInput,

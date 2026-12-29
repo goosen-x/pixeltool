@@ -3,6 +3,7 @@ import { useState, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowRight } from 'lucide-react'
+import { TarotMeaningsSeo } from './TarotMeaningsSeo'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { Atlas } from '@/components/tools/esoteric/Atlas'
@@ -170,6 +171,7 @@ export default function MeaningsPage() {
 					</p>
 				</div>
 			</Atlas>
+			<TarotMeaningsSeo />
 		</WidgetSEOWrapper>
 	)
 }

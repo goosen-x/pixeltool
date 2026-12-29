@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowRight, Shuffle } from 'lucide-react'
+import { TarotSeo } from './TarotSeo'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { Atlas } from '@/components/tools/esoteric/Atlas'
@@ -259,6 +260,7 @@ export default function TarotPage() {
 					</p>
 				</div>
 			</Atlas>
+			<TarotSeo />
 		</WidgetSEOWrapper>
 	)
 }

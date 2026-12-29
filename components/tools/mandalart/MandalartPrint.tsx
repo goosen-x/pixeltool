@@ -7,12 +7,12 @@ import {
 	FilePenLine,
 	ChevronDown
 } from 'lucide-react'
-import { Button } from '@/components/tools/esoteric/ui/button'
+import { Button } from '@/components/gooseui/button'
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger
-} from '@/components/tools/esoteric/ui/popover'
+} from '@/components/gooseui/popover'
 import type { Plan } from '@/lib/utils/mandalart'
 import { makePoster, type Format } from './poster'
 import s from './print.module.css'
