@@ -41,6 +41,22 @@ export default function ConversionRateCalculatorPage() {
 	const result = outcome.ok ? outcome.result : null
 	const error = outcome.ok ? null : outcome.error
 
+	const changeMode = (nextMode: Mode) => {
+		if (nextMode === mode) return
+		if (mode === 'cr') {
+			setCr(
+				result
+					? result.cr.toLocaleString('ru-RU', {
+							useGrouping: false,
+							maximumSignificantDigits: 15
+						})
+					: ''
+			)
+		}
+		setMode(nextMode)
+		setCopied(false)
+	}
+
 	const leadsDigits = result && result.conversions < 10 ? 1 : 0
 	const mainValue = result
 		? mode === 'cr'
@@ -116,7 +132,7 @@ export default function ConversionRateCalculatorPage() {
 							<button
 								key={value}
 								type='button'
-								onClick={() => setMode(value)}
+								onClick={() => changeMode(value)}
 								aria-pressed={mode === value}
 								className={toolToggleOption(mode === value)}
 							>
@@ -150,7 +166,7 @@ export default function ConversionRateCalculatorPage() {
 					className='px-5 pt-5 text-sm text-muted-foreground sm:px-6'
 				>
 					{mode === 'cr'
-						? 'Возьмите визиты и целевые действия за один период из одного отчёта. Результат обновляется при вводе.'
+						? 'Возьмите визиты и целевые действия за один период из одного отчёта. Результат обновляется при вводе. Рассчитанный CR переносится в режимы «Заявки» и «Трафик».'
 						: mode === 'leads'
 							? 'Укажите число визитов и ожидаемую конверсию. Получится прогноз среднего числа заявок.'
 							: 'Укажите план по заявкам и ожидаемую конверсию. Получится оценка нужного трафика.'}

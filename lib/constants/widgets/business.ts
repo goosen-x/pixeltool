@@ -180,7 +180,7 @@ export const businessWidgets: Widget[] = [
 			'cac-ltv-calculator'
 		],
 		difficulty: 'beginner',
-		updatedAt: '2026-12-28',
+		updatedAt: '2026-12-30',
 		tags: ['конверсия', 'cr', 'conversion rate', 'воронка', 'лендинг'],
 		metaDescription:
 			'Узнайте конверсию сайта в процентах по числу визитов и заявок. Рассчитайте, сколько заявок даст трафик или сколько визитов нужно для плана.'
