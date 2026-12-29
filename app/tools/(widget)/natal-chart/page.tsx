@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Clock, MapPin } from 'lucide-react'
+import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { Atlas, BirthInput } from '@/components/tools/esoteric/Atlas'
@@ -354,6 +355,7 @@ export default function NatalChartPage() {
 					</p>
 				</div>
 			</Atlas>
+			<ToolScreenshot slug='natal-chart' />
 		</WidgetSEOWrapper>
 	)
 }
