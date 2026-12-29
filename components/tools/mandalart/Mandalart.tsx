@@ -108,10 +108,60 @@ export function Mandalart() {
 	const returnTo = useRef<HTMLElement | null>(null)
 	const heading = useRef<HTMLHeadingElement>(null)
 	const viewport = useRef<HTMLDivElement>(null)
+	const drag = useRef<{ x: number; left: number } | null>(null)
+	const [edge, setEdge] = useState<'fit' | 'left' | 'middle' | 'right'>('fit')
+
 	useEffect(() => {
 		const el = viewport.current
-		if (expanded && el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2
+		if (!expanded || !el) return
+		let lastMax = 0
+		let position = 0.5
+		const sync = () => {
+			const max = el.scrollWidth - el.clientWidth
+			if (max !== lastMax) el.scrollLeft = position * max
+			position = max ? Math.min(1, Math.max(0, el.scrollLeft / max)) : 0.5
+			lastMax = max
+			setEdge(
+				max <= 0
+					? 'fit'
+					: el.scrollLeft < 1
+						? 'left'
+						: el.scrollLeft >= max - 1
+							? 'right'
+							: 'middle'
+			)
+		}
+		sync()
+		const observer = new ResizeObserver(sync)
+		observer.observe(el)
+		el.addEventListener('scroll', sync)
+		return () => {
+			observer.disconnect()
+			el.removeEventListener('scroll', sync)
+			drag.current = null
+		}
 	}, [expanded])
+
+	function moveMap(direction: -1 | 1) {
+		const el = viewport.current
+		if (!el) return
+		const max = el.scrollWidth - el.clientWidth
+		const middle = max / 2
+		// Stop at the main goal when moving between the outer columns.
+		const towardCentre = (middle - el.scrollLeft) * direction > 1
+		el.scrollTo({
+			left: towardCentre ? middle : direction === 1 ? max : 0,
+			behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+				? 'instant'
+				: 'smooth'
+		})
+	}
+
+	function endDrag() {
+		drag.current = null
+		if (viewport.current) delete viewport.current.dataset.dragging
+	}
+
 	const plan = plans[source]
 	const { done, total, percent } = progress(plan)
 	const title =
@@ -330,14 +380,22 @@ export function Mandalart() {
 					</div>
 				</div>
 				<div className={s.nav}>
-					{!expanded && (
+					{(!expanded || edge !== 'fit') && (
 						<div className={s.arrows}>
 							<Button
 								type='button'
 								variant='outline'
 								size='icon'
-								aria-label='Предыдущий блок'
-								onClick={() => openSection(section === -1 ? 7 : section - 1)}
+								aria-label={
+									expanded ? 'Прокрутить карту влево' : 'Предыдущий блок'
+								}
+								aria-controls={expanded ? id + '-map' : undefined}
+								disabled={expanded && edge === 'left'}
+								onClick={() =>
+									expanded
+										? moveMap(-1)
+										: openSection(section === -1 ? 7 : section - 1)
+								}
 							>
 								<ChevronLeft aria-hidden />
 							</Button>
@@ -345,8 +403,16 @@ export function Mandalart() {
 								type='button'
 								variant='outline'
 								size='icon'
-								aria-label='Следующий блок'
-								onClick={() => openSection(section === 7 ? -1 : section + 1)}
+								aria-label={
+									expanded ? 'Прокрутить карту вправо' : 'Следующий блок'
+								}
+								aria-controls={expanded ? id + '-map' : undefined}
+								disabled={expanded && edge === 'right'}
+								onClick={() =>
+									expanded
+										? moveMap(1)
+										: openSection(section === 7 ? -1 : section + 1)
+								}
 							>
 								<ChevronRight aria-hidden />
 							</Button>
@@ -464,28 +530,53 @@ export function Mandalart() {
 
 			<div inert={!!draft}>
 				{expanded ? (
-					<>
-						<p className={s.swipe}>
-							Прокрутите карту влево или вправо, чтобы увидеть соседние блоки.
-						</p>
-						<div className={s.scroller} ref={viewport}>
-							<div className={s.full}>
-								{Array.from({ length: 9 }, (_, block) => (
-									<div key={block} className={s.block}>
-										{Array.from({ length: 9 }, (_, pos) =>
-											renderTile(
-												gridCell(
-													Math.floor(block / 3) * 3 + Math.floor(pos / 3),
-													(block % 3) * 3 + (pos % 3)
-												),
-												pos
-											)
-										)}
-									</div>
-								))}
-							</div>
+					<div
+						id={id + '-map'}
+						className={s.scroller}
+						ref={viewport}
+						onPointerDown={event => {
+							const el = event.currentTarget
+							if (
+								event.pointerType === 'mouse' &&
+								event.button === 0 &&
+								el.scrollWidth > el.clientWidth
+							) {
+								drag.current = { x: event.clientX, left: el.scrollLeft }
+							}
+						}}
+						onPointerMove={event => {
+							if (!drag.current || event.pointerType !== 'mouse') return
+							if (!(event.buttons & 1)) return endDrag()
+							const el = event.currentTarget
+							const dx = event.clientX - drag.current.x
+							// Capture only after intentional movement so a click still edits the tile.
+							if (!el.hasPointerCapture(event.pointerId)) {
+								if (Math.abs(dx) < 6) return
+								el.setPointerCapture(event.pointerId)
+								el.dataset.dragging = 'true'
+							}
+							el.scrollLeft = drag.current.left - dx
+						}}
+						onPointerUp={endDrag}
+						onPointerCancel={endDrag}
+						onLostPointerCapture={endDrag}
+					>
+						<div className={s.full}>
+							{Array.from({ length: 9 }, (_, block) => (
+								<div key={block} className={s.block}>
+									{Array.from({ length: 9 }, (_, pos) =>
+										renderTile(
+											gridCell(
+												Math.floor(block / 3) * 3 + Math.floor(pos / 3),
+												(block % 3) * 3 + (pos % 3)
+											),
+											pos
+										)
+									)}
+								</div>
+							))}
 						</div>
-					</>
+					</div>
 				) : (
 					<div className={s.board}>
 						{Array.from({ length: 9 }, (_, pos) => {

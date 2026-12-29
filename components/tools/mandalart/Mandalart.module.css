@@ -279,25 +279,25 @@
 	top: 0.85rem;
 	opacity: 0.8;
 }
-.swipe {
-	display: none;
-}
-@container mandala (width<48rem) {
-	.swipe {
-		display: block;
-		font-size: 0.84rem;
-		color: var(--quiet);
-		margin: 0 0 0.7rem;
-	}
-}
 .scroller {
 	overflow-x: auto;
 	padding: 0.35rem;
 	margin-block: -0.35rem;
 }
 .full {
-	min-width: 47rem;
-	gap: 0.5rem;
+	gap: clamp(0.3rem, 1cqi, 0.5rem);
+}
+@container mandala (width < 36rem) {
+	.full {
+		min-width: 47rem;
+	}
+	.scroller {
+		cursor: grab;
+	}
+	.root .scroller[data-dragging],
+	.root .scroller[data-dragging] button {
+		cursor: grabbing;
+	}
 }
 .block {
 	gap: 0.1rem;
@@ -322,7 +322,16 @@
 .root .mini[data-slot='button']:hover {
 	outline: 0.08rem solid var(--blue);
 }
+@container mandala (36rem <= width < 48rem) {
+	.root .mini[data-slot='button'] {
+		padding-inline: 0.06rem;
+		font-size: 0.6875rem;
+		letter-spacing: -0.02em;
+	}
+}
 .mini .name {
+	hyphens: auto;
+	hyphenate-limit-chars: 6 3 3;
 	display: -webkit-box;
 	-webkit-line-clamp: 5;
 	-webkit-box-orient: vertical;
