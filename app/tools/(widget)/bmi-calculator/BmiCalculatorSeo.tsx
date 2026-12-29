@@ -13,8 +13,13 @@ export function BmiCalculatorSeo() {
 				</p>
 				<Formula
 					latex='\text{ИМТ} = \dfrac{m}{h^2}'
-					caption='m это вес в килограммах, h это рост в метрах'
+					caption='m это вес в килограммах, h это рост в метрах. В поле калькулятора рост вводится в сантиметрах.'
 				/>
+				<p className='mt-3 text-muted-foreground'>
+					Например, при весе 70 кг и росте 170 см ИМТ равен 70 / 1,7² ≈ 24,2.
+					Результат обновляется при вводе. Дробную часть можно отделять запятой
+					или точкой. Категория определяется до округления числа на экране.
+				</p>
 				<p className='mt-3 text-muted-foreground'>
 					Придумал её в XIX веке бельгийский статистик Адольф Кетле, причём как
 					способ сравнивать телосложение людей в больших группах, а не как
@@ -41,15 +46,19 @@ export function BmiCalculatorSeo() {
 						</thead>
 						<tbody className='text-foreground'>
 							<tr className='border-b'>
-								<td className='py-2 pr-4 font-mono'>меньше 18.5</td>
+								<td className='py-2 pr-4 font-mono'>меньше 18,5</td>
 								<td className='py-2'>Недостаток массы тела</td>
 							</tr>
 							<tr className='border-b'>
-								<td className='py-2 pr-4 font-mono'>18.5–24.9</td>
+								<td className='py-2 pr-4 font-mono'>
+									от 18,5 до 25 (не включая 25)
+								</td>
 								<td className='py-2'>Норма</td>
 							</tr>
 							<tr className='border-b'>
-								<td className='py-2 pr-4 font-mono'>25–29.9</td>
+								<td className='py-2 pr-4 font-mono'>
+									от 25 до 30 (не включая 30)
+								</td>
 								<td className='py-2'>Избыточная масса тела</td>
 							</tr>
 							<tr>
@@ -59,6 +68,17 @@ export function BmiCalculatorSeo() {
 						</tbody>
 					</table>
 				</div>
+				<p className='mt-3 text-sm text-muted-foreground'>
+					Формулу и границы категорий можно сверить в{' '}
+					<a
+						href='https://www.cdc.gov/bmi/adult-calculator/bmi-categories.html'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						справочнике CDC
+					</a>
+					. ИМТ 24,96 ещё относится к норме, хотя при округлении до десятых на
+					экране получится 25,0. Калькулятор поясняет такие случаи отдельно.
+				</p>
 			</section>
 
 			<section>
@@ -74,8 +94,8 @@ export function BmiCalculatorSeo() {
 					здоровья это важнее самой цифры. Как быстрый ориентир для
 					среднестатистического взрослого ИМТ полезен, но диагнозом он не
 					является. Решения о весе разумнее принимать после консультации с
-					врачом. Если вес нужно изменить, начните с суточной
-					нормы калорий, её считает{' '}
+					врачом. Если вес нужно изменить, начните с суточной нормы калорий, её
+					считает{' '}
 					<Link
 						href='/tools/calorie-calculator'
 						className='cursor-pointer font-medium text-primary hover:underline'
