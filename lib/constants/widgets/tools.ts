@@ -1,5 +1,7 @@
 import { Widget } from './index'
 import {
+	GalleryVerticalEnd,
+	BookOpen,
 	BadgeCheck,
 	PawPrint,
 	Binary,
@@ -1469,6 +1471,69 @@ export const toolWidgets: Widget[] = [
 			'Калькулятор биткоина онлайн: переведите BTC, ETH или USDT в рубли, доллары и евро по текущему курсу CoinGecko и обратно, в реальном времени.'
 	},
 	{
+		id: 'tarot',
+		path: 'tarot',
+		category: 'esoteric',
+		icon: GalleryVerticalEnd,
+		gradient: 'from-indigo-600 to-purple-800',
+		translationKey: 'tarot',
+		title: 'Таро онлайн',
+		description:
+			'Выберите карту дня или сделайте расклад на три карты, на отношения или «Да или нет». У каждой карты есть иллюстрация и пояснение.',
+		metaTitle:
+			'Таро онлайн — расклад на отношения, три карты, да или нет',
+		metaDescription:
+			'Выберите карту из колоды Таро онлайн. Четыре бесплатных расклада с расшифровкой на русском языке, без регистрации.',
+		useCase: 'Сделать расклад Таро с расшифровкой',
+		addedAt: '2026-12-29',
+		updatedAt: '2026-12-29',
+		recommendedTools: ['tarot-meanings', 'natal-chart', 'compatibility-matrix'],
+		difficulty: 'beginner',
+		tags: [
+			'таро',
+			'карта дня',
+			'гадание',
+			'расклад таро на отношения',
+			'да нет',
+			'три карты',
+			'tarot'
+		]
+	},
+	{
+		id: 'tarot-meanings',
+		path: 'tarot-meanings',
+		category: 'esoteric',
+		icon: BookOpen,
+		gradient: 'from-amber-600 to-orange-800',
+		translationKey: 'tarotMeanings',
+		title: 'Значение карт Таро',
+		description:
+			'Все 78 карт Таро с иллюстрациями и расшифровкой. Найдите карту по названию или выберите старшие арканы и нужную масть.',
+		metaTitle: 'Значение карт Таро — все 78 карт с картинками и толкованием',
+		metaDescription:
+			'Справочник старших и младших арканов Таро. Поиск по названию, фильтр по масти, значение и совет каждой карты в прямом положении.',
+		useCase: 'Найти значение выпавшей карты Таро',
+		addedAt: '2026-12-29',
+		updatedAt: '2026-12-29',
+		recommendedTools: [
+			'tarot',
+			'destiny-matrix-calculator',
+			'numerology-calculator'
+		],
+		difficulty: 'beginner',
+		tags: [
+			'таро',
+			'толкование',
+			'значения',
+			'арканы',
+			'мечи',
+			'пентакли',
+			'жезлы',
+			'кубки',
+			'tarot'
+		]
+	},
+	{
 		id: 'natal-chart',
 		path: 'natal-chart',
 		category: 'esoteric',
@@ -1483,7 +1548,12 @@ export const toolWidgets: Widget[] = [
 			'Постройте натальную карту онлайн по дате, времени и городу рождения. Асцендент, Солнце, Луна, дома и аспекты с пояснениями. Бесплатно, без регистрации.',
 		useCase: 'Рассчитать асцендент и положения планет на момент рождения',
 		updatedAt: '2026-12-29',
-		recommendedTools: ['zodiac-sign', 'zodiac-compatibility', 'moon-calendar'],
+		recommendedTools: [
+			'zodiac-sign',
+			'zodiac-compatibility',
+			'moon-calendar',
+			'tarot'
+		],
 		difficulty: 'beginner',
 		tags: [
 			'астрология',

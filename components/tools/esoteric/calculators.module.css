@@ -15,8 +15,7 @@
 	align-items: end;
 }
 .actions[data-slot='form-actions'],
-.choices,
-.angles {
+.choices {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.55rem;
@@ -107,17 +106,67 @@
 	font-size: 0.925rem;
 }
 .angles {
-	justify-content: space-evenly;
-	gap: 0.5rem 1rem;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	gap: 1rem 2rem;
 	margin-bottom: 1.4rem;
 	padding-bottom: 1.2rem;
 	border-bottom: 0.0625rem solid var(--border);
-	font-size: 0.935rem;
+	font-size: 0.915rem;
 }
-.angles strong {
+.angles strong,
+.aspect strong {
 	color: var(--primary);
 	font-weight: 600;
-	margin-inline-start: 0.3rem;
+}
+.angles p,
+.theme,
+.planets > p {
+	color: var(--muted-foreground);
+	font-size: 0.875rem;
+}
+.angles p,
+.aspect p,
+.example p {
+	margin-top: 0.35rem;
+}
+.example {
+	padding: 0.85rem 1rem;
+	border-inline-start: 0.15rem solid var(--halo);
+	background: color-mix(in srgb, var(--picked) 48%, transparent);
+	margin-top: 1rem;
+}
+.example strong {
+	color: var(--picked-text);
+}
+.aspect + .aspect {
+	border-top: 0.0625rem solid var(--border);
+	padding-top: 1rem;
+	margin-top: 1rem;
+}
+.natal.details {
+	grid-template-columns: minmax(0, 0.91fr) minmax(0, 1.09fr);
+}
+.planets > p {
+	margin: 0 0 0.6rem 0.4rem;
+}
+.choosePlanet {
+	display: none;
+}
+@container atlas (width < 44rem) {
+	.natal.details {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.natal .planets {
+		display: none;
+	}
+	.natal .reading {
+		border: 0;
+		padding: 0;
+	}
+	.choosePlanet {
+		display: block;
+	}
 }
 .planets {
 	display: grid;
@@ -190,20 +239,7 @@
 	}
 }
 @container atlas (width < 22rem) {
-	.planets button {
-		grid-template-columns: 1.15rem 1fr auto;
-		gap: 0.15rem 0.4rem;
-	}
-	.planets button :last-child {
-		grid-column: 2/-1;
-		text-align: left;
-		font-size: 0.775rem;
-	}
 	.coords {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-	.angles {
-		flex-direction: column;
-		text-align: center;
 	}
 }

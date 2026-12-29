@@ -17,12 +17,18 @@ import {
 	birthInstant,
 	natalChart,
 	houses,
-	qualities,
 	signOf,
 	type NatalChart
 } from '@/lib/utils/natal-chart'
 import { ZODIAC_SIGNS as signs } from '@/lib/utils/zodiac'
 import raw from '@/lib/data/birth-cities.json'
+import {
+	readPlacement,
+	readAspect,
+	firstImpressions,
+	publicRoles
+} from '@/lib/utils/natal-reading'
+import { Select, SelectOption } from '@/components/tools/esoteric/ui/select'
 import { NatalWheel } from './NatalWheel'
 
 const cities = raw as [string, string, number, number, string][]
@@ -93,19 +99,23 @@ function Reading({
 	select: (index: number) => void
 }) {
 	const point = chart.points[active]
+	const placement = readPlacement(point)
 	const links = chart.links.filter(l => l.first === point || l.second === point)
 	return (
 		<>
 			<div className={ui.angles}>
-				<span>
-					Асцендент <strong>{position(chart.asc)}</strong>
-				</span>
-				<span>
-					Середина неба <strong>{position(chart.mc)}</strong>
-				</span>
+				<div>
+					<strong>Асцендент · {position(chart.asc)}</strong>
+					<p>{firstImpressions[signOf(chart.asc)]}</p>
+				</div>
+				<div>
+					<strong>Середина неба · {position(chart.mc)}</strong>
+					<p>{publicRoles[signOf(chart.mc)]}</p>
+				</div>
 			</div>
-			<div className={ui.details}>
+			<div className={ui.details + ' ' + ui.natal}>
 				<div className={ui.planets} role='group' aria-label='Положения планет'>
+					<p>Выберите планету для расшифровки</p>
 					{chart.points.map((p, i) => (
 						<Button
 							type='button'
@@ -123,26 +133,62 @@ function Reading({
 						</Button>
 					))}
 				</div>
-				<div className={ui.reading} aria-live='polite'>
-					<h3 className={s.headline}>{point.name}</h3>
-					<p>{point.meaning}</p>
-					<p>
-						<strong>{signs[point.sign].name}</strong> · {qualities[point.sign]}
-					</p>
-					<p>
-						<strong>{point.house} дом</strong> · {houses[point.house - 1]}
-					</p>
-					<div className={s.section}>
-						<h3>Аспекты</h3>
-						{links.length === 0 && (
-							<p className={s.muted}>Нет основных аспектов в пределах 6°.</p>
-						)}
-						{links.map(l => (
-							<p key={l.first.body + l.second.body} className={s.muted}>
-								{l.first === point ? l.second.name : l.first.name} · {l.aspect}{' '}
-								{l.angle}° · орбис {l.orb.toFixed(1).replace('.', ',')}°
-							</p>
+				<div className={ui.choosePlanet}>
+					<Label className={s.caption} htmlFor='natal-planet'>
+						Выберите планету
+					</Label>
+					<Select
+						id='natal-planet'
+						value={String(active)}
+						onValueChange={v => select(Number(v))}
+					>
+						{chart.points.map((p, i) => (
+							<SelectOption key={p.body} value={String(i)}>
+								{p.name} · {position(p.degree)}
+							</SelectOption>
 						))}
+					</Select>
+				</div>
+				<div className={ui.reading} aria-live='polite'>
+					<h3>{placement.title}</h3>
+					<p className={ui.theme}>{point.meaning}</p>
+					<p>{placement.interpretation}</p>
+					<div className={ui.example}>
+						<strong>
+							{point.house}-й дом · {houses[point.house - 1]}
+						</strong>
+						<p>{placement.example}</p>
+					</div>
+					<div className={s.section}>
+						<h3>Связи с другими планетами</h3>
+						{links.length === 0 ? (
+							<p>
+								Для этой планеты нет основных аспектов с отклонением до 6°.
+								Ориентируйтесь на описание знака и дома.
+							</p>
+						) : (
+							<>
+								{links.map(l => {
+									const text = readAspect(l)
+									return (
+										<div
+											key={l.first.body + l.second.body}
+											className={ui.aspect}
+										>
+											<strong>
+												{point.name} и{' '}
+												{l.first === point ? l.second.name : l.first.name}
+											</strong>
+											<p>{text.example}</p>
+											<p className={s.hint}>
+												{text.meaning} Точный угол {l.angle}°, отклонение{' '}
+												{l.orb.toFixed(1).replace('.', ',')}°.
+											</p>
+										</div>
+									)
+								})}
+							</>
+						)}
 					</div>
 				</div>
 			</div>
@@ -340,8 +386,9 @@ export default function NatalChartPage() {
 						смещение от UTC вручную.
 					</p>
 					<p>
-						Тропический зодиак, система целых знаков, орбис до 6°.
-						Астрологические трактовки носят развлекательный характер.
+						Тропический зодиак, система целых знаков, учитываются углы с
+						отклонением до 6°. Астрологические трактовки носят развлекательный
+						характер.
 					</p>
 					<p>
 						Положения планет рассчитаны с помощью{' '}
