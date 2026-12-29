@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ToolStatsProvider } from '@/components/providers/ToolStatsProvider'
 import { ToolRatingWidget } from '../ToolRatingWidget'
@@ -22,6 +22,7 @@ describe('ToolRatingWidget', () => {
 	})
 
 	afterEach(() => {
+		vi.restoreAllMocks()
 		vi.unstubAllGlobals()
 	})
 
@@ -153,10 +154,14 @@ describe('ToolRatingWidget', () => {
 			</ToolStatsProvider>
 		)
 
+		// Без ref у якоря окно остаётся в DOM, но Radix выносит его за экран.
+		const anchor = screen.getByRole('group', { name: 'Оценка инструмента' })
+		const measure = vi.spyOn(anchor, 'getBoundingClientRect')
 		await user.click(screen.getByRole('radio', { name: 'Оценить на 2 из 5' }))
 
 		// Причины кликаются в один тап.
 		expect(await screen.findByText('Что не так?')).toBeInTheDocument()
+		await waitFor(() => expect(measure).toHaveBeenCalled())
 		const reason = screen.getByRole('button', { name: 'неудобно на телефоне' })
 
 		await user.click(reason)
