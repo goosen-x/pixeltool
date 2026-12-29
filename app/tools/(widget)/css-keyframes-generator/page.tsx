@@ -1,10 +1,12 @@
 'use client'
 
+import { Input } from '@/components/gooseui/input'
+import { Label } from '@/components/gooseui/label'
 import { useState, useEffect, useMemo } from 'react'
 import { AnimationGuide } from './AnimationGuide'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Slider } from '@/components/ui/slider'
+import { Slider } from '@/components/gooseui/slider'
 import { ToolSelect } from '@/components/ui/tool-select'
 import {
 	Play,
@@ -433,16 +435,16 @@ export default function CSSKeyframesGeneratorPage() {
 		onChange: (value: number) => void,
 		options: { min: number; max: number; step: number; suffix: string }
 	) => (
-		<label className='flex items-center gap-2 text-sm text-muted-foreground'>
+		<label className='flex min-w-0 max-w-full items-center gap-2 text-sm text-muted-foreground'>
 			<span className='font-mono text-xs'>{label}</span>
 			<Slider
-				value={[value]}
-				onValueChange={([next]) => onChange(next)}
+				value={value}
+				onValueChange={onChange}
 				min={options.min}
 				max={options.max}
 				step={options.step}
 				className='w-24 cursor-pointer'
-				aria-label={label}
+				label={label}
 			/>
 			<span className='w-10 font-mono text-sm text-foreground tabular-nums'>
 				{value}
@@ -458,12 +460,12 @@ export default function CSSKeyframesGeneratorPage() {
 		onChange: (value: string) => void,
 		options: readonly string[]
 	) => (
-		<label className='flex items-center gap-2 text-sm text-muted-foreground'>
+		<label className='flex min-w-0 max-w-full items-center gap-2 text-sm text-muted-foreground'>
 			<span className='font-mono text-xs'>{label}</span>
 			<ToolSelect
 				value={value}
 				onChange={event => onChange(event.target.value)}
-				className='font-mono'
+				className='min-w-0 font-mono'
 			>
 				{options.map(option => (
 					<option key={option} value={option}>
@@ -480,9 +482,9 @@ export default function CSSKeyframesGeneratorPage() {
 				{/* Верхняя полоса: имя анимации попадает в @keyframes, поэтому оно
 				    здесь, а не в общей куче параметров. */}
 				<div className={toolBar}>
-					<label className='flex items-center gap-2 text-sm text-muted-foreground'>
+					<label className='flex min-w-0 max-w-full items-center gap-2 text-sm text-muted-foreground'>
 						<span>Название</span>
-						<input
+						<Input
 							value={animationName}
 							onChange={event => setAnimationName(event.target.value)}
 							spellCheck={false}
@@ -551,7 +553,7 @@ export default function CSSKeyframesGeneratorPage() {
 							variant='ghost'
 							onClick={addKeyframe}
 							title='Добавить кадр'
-							className={cn(toolIconButton, 'h-7 w-7')}
+							className={cn(toolIconButton, 'size-9')}
 						>
 							<Plus className='h-3.5 w-3.5' />
 						</Button>
@@ -559,9 +561,9 @@ export default function CSSKeyframesGeneratorPage() {
 
 					{selectedKeyframe && (
 						<>
-							<label className='flex items-center gap-2 text-sm text-muted-foreground'>
+							<label className='flex min-w-0 max-w-full items-center gap-2 text-sm text-muted-foreground'>
 								<span className='font-mono text-xs'>позиция</span>
-								<input
+								<Input
 									type='number'
 									min={0}
 									max={100}
@@ -603,12 +605,18 @@ export default function CSSKeyframesGeneratorPage() {
 					<div className={toolFooterBar}>
 						{Object.entries(selectedKeyframe.properties).map(
 							([prop, value]) => (
-								<label
+								<div
 									key={prop}
-									className='flex items-center gap-2 text-sm text-muted-foreground'
+									className='grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:w-auto sm:grid-cols-[auto_10rem_auto]'
 								>
-									<span className='font-mono text-xs'>{prop}</span>
-									<input
+									<Label
+										htmlFor={`frame-${prop}`}
+										className='col-span-full cursor-pointer py-1 font-mono text-xs text-muted-foreground sm:col-span-1'
+									>
+										{prop}
+									</Label>
+									<Input
+										id={`frame-${prop}`}
 										value={value}
 										onChange={event =>
 											addPropertyToKeyframe(
@@ -618,7 +626,7 @@ export default function CSSKeyframesGeneratorPage() {
 											)
 										}
 										spellCheck={false}
-										className='w-40 rounded-md border bg-background px-2 py-1 font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+										className='bg-background px-2 font-mono sm:text-sm'
 									/>
 									<Button
 										size='icon'
@@ -627,20 +635,20 @@ export default function CSSKeyframesGeneratorPage() {
 											removePropertyFromKeyframe(selectedKeyframe.id, prop)
 										}
 										title={`Убрать ${prop}`}
-										className={cn(toolIconButton, 'h-7 w-7')}
+										className={cn(toolIconButton, 'size-9')}
 									>
 										<Trash2 className='h-3.5 w-3.5' />
 									</Button>
-								</label>
+								</div>
 							)
 						)}
 
-						<div className='flex items-center gap-2 sm:ml-auto'>
+						<div className='grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:ml-auto sm:w-auto sm:grid-cols-[minmax(0,1fr)_9rem_auto]'>
 							<ToolSelect
 								value={selectedProperty}
 								onChange={event => setSelectedProperty(event.target.value)}
 								aria-label='Свойство для добавления'
-								className='font-mono'
+								className='col-span-full h-9 w-full min-w-0 font-mono sm:col-span-1'
 							>
 								{CSS_PROPERTIES.map(category => (
 									<optgroup key={category.category} label={category.category}>
@@ -652,11 +660,11 @@ export default function CSSKeyframesGeneratorPage() {
 									</optgroup>
 								))}
 							</ToolSelect>
-							<input
+							<Input
 								value={propertyValue}
 								onChange={event => setPropertyValue(event.target.value)}
 								onKeyDown={event => {
-									if (event.key === 'Enter' && propertyValue) {
+									if (event.key === 'Enter' && propertyValue.trim()) {
 										addPropertyToKeyframe(
 											selectedKeyframe.id,
 											selectedProperty,
@@ -668,7 +676,7 @@ export default function CSSKeyframesGeneratorPage() {
 								placeholder='значение'
 								spellCheck={false}
 								aria-label='Значение свойства'
-								className='w-36 rounded-md border bg-background px-2 py-1 font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+								className='bg-background px-2 font-mono sm:text-sm'
 							/>
 							<Button
 								size='icon'
@@ -684,7 +692,8 @@ export default function CSSKeyframesGeneratorPage() {
 									}
 								}}
 								title='Добавить свойство в кадр'
-								className={cn(toolIconButton, 'h-7 w-7')}
+								disabled={!propertyValue.trim()}
+								className={cn(toolIconButton, 'size-9')}
 							>
 								<Plus className='h-3.5 w-3.5' />
 							</Button>
@@ -713,7 +722,7 @@ export default function CSSKeyframesGeneratorPage() {
 						EASING_FUNCTIONS.map(func => func.value)
 					)}
 					{easing === 'cubic-bezier' && (
-						<input
+						<Input
 							value={cubicBezier}
 							onChange={event => setCubicBezier(event.target.value)}
 							placeholder='0.25, 0.1, 0.25, 1'
@@ -723,9 +732,9 @@ export default function CSSKeyframesGeneratorPage() {
 						/>
 					)}
 
-					<label className='flex items-center gap-2 text-sm text-muted-foreground'>
+					<label className='flex min-w-0 max-w-full items-center gap-2 text-sm text-muted-foreground'>
 						<span className='font-mono text-xs'>повторы</span>
-						<input
+						<Input
 							type='number'
 							min={1}
 							value={iterationCount === 'infinite' ? '' : iterationCount}

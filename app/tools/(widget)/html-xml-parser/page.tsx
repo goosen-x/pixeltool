@@ -1,7 +1,9 @@
 'use client'
 
+import { ToggleGroup, ToggleGroupItem } from '@/components/gooseui/toggle-group'
+
 import { useState, useCallback, useEffect } from 'react'
-import { Textarea } from '@/components/ui/textarea'
+import { Textarea } from '@/components/gooseui/textarea'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { HtmlXmlParserSeo } from './HtmlXmlParserSeo'
@@ -18,9 +20,7 @@ import {
 	toolBar,
 	toolFooterBar,
 	toolIconButton,
-	toolPill,
-	toolToggleOption,
-	toolToggleTrack
+	toolPill
 } from '@/lib/ui/tool-pill'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
@@ -222,25 +222,20 @@ export default function HtmlXmlParserPage() {
 				    заменены таблетками, выпадающий список отступа — тремя
 				    значениями подряд. */}
 				<div className={toolBar}>
-					<div className={toolToggleTrack}>
-						<button
-							type='button'
-							onClick={() => setMinify(false)}
-							aria-pressed={!minify}
-							className={toolToggleOption(!minify)}
-						>
+					<ToggleGroup
+						type='single'
+						value={minify ? 'minify' : 'format'}
+						onValueChange={value => setMinify(value === 'minify')}
+						aria-label='Режим обработки'
+						className='w-full flex-wrap sm:w-fit'
+					>
+						<ToggleGroupItem value='format' className='grow px-2'>
 							Форматировать
-						</button>
-						<button
-							type='button'
-							onClick={() => setMinify(true)}
-							aria-pressed={minify}
-							className={toolToggleOption(minify)}
-						>
+						</ToggleGroupItem>
+						<ToggleGroupItem value='minify' className='grow px-2'>
 							Минифицировать
-						</button>
-					</div>
-
+						</ToggleGroupItem>
+					</ToggleGroup>
 					{result && (
 						<span
 							className={cn(
@@ -311,7 +306,7 @@ export default function HtmlXmlParserPage() {
 						placeholder='Вставьте HTML или XML'
 						spellCheck={false}
 						aria-label='Исходный код'
-						className='min-h-[24rem] resize-none rounded-none border-0 px-5 py-6 font-mono text-base focus-visible:ring-0 sm:px-6 md:text-sm lg:border-r'
+						className='h-96 min-w-0 resize-none rounded-none border-0 px-5 py-6 font-mono text-base focus-visible:ring-inset sm:px-6 md:text-sm lg:border-r'
 					/>
 
 					{result?.errors.length ? (
@@ -331,7 +326,7 @@ export default function HtmlXmlParserPage() {
 							placeholder='Результат появится здесь'
 							spellCheck={false}
 							aria-label='Результат'
-							className='min-h-[24rem] resize-none rounded-none border-0 bg-muted/20 px-5 py-6 font-mono text-base focus-visible:ring-0 md:text-sm'
+							className='h-96 min-w-0 resize-none rounded-none border-0 bg-muted/20 px-5 py-6 font-mono text-base focus-visible:ring-inset md:text-sm'
 						/>
 					)}
 				</div>

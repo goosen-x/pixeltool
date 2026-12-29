@@ -1,17 +1,13 @@
 'use client'
 
+import { ToggleGroup, ToggleGroupItem } from '@/components/gooseui/toggle-group'
+
 import { useRef, useState } from 'react'
 import { Check, Copy, Download, Loader2, Trash2, Upload } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Slider } from '@/components/ui/slider'
-import {
-	toolBar,
-	toolFooterBar,
-	toolIconButton,
-	toolToggleOption,
-	toolToggleTrack
-} from '@/lib/ui/tool-pill'
+import { Slider } from '@/components/gooseui/slider'
+import { toolBar, toolFooterBar, toolIconButton } from '@/lib/ui/tool-pill'
 import { formatBytes } from '@/lib/utils/format-bytes'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
@@ -85,20 +81,18 @@ export default function CompressImagePage() {
 				{...dropHandlers}
 			>
 				<div className={toolBar}>
-					<div className={toolToggleTrack}>
+					<ToggleGroup
+						type='single'
+						aria-label='Формат изображения'
+						value={format}
+						onValueChange={value => setFormat(value as OutputFormat)}
+					>
 						{FORMAT_LABELS.map(([value, label]) => (
-							<button
-								key={value}
-								type='button'
-								onClick={() => setFormat(value)}
-								aria-pressed={format === value}
-								className={toolToggleOption(format === value)}
-							>
+							<ToggleGroupItem key={value} value={value}>
 								{label}
-							</button>
+							</ToggleGroupItem>
 						))}
-					</div>
-
+					</ToggleGroup>
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
 						<Button
 							size='icon'
@@ -244,22 +238,25 @@ export default function CompressImagePage() {
 				)}
 
 				<div className={toolFooterBar}>
-					<label className='flex flex-1 items-center gap-2 text-sm text-muted-foreground'>
-						<span className='shrink-0 whitespace-nowrap'>← Меньше вес</span>
+					<div className='w-full min-w-0 space-y-2'>
+						<div className='flex flex-wrap items-baseline justify-between gap-1 text-xs text-muted-foreground sm:text-sm'>
+							<span>Меньше вес</span>
+							<span className='font-mono text-sm font-medium text-foreground tabular-nums'>
+								{quality}%
+							</span>
+							<span>Выше качество</span>
+						</div>
 						<Slider
-							value={[quality]}
-							onValueChange={([value]) => setQuality(value)}
+							value={quality}
+							onValueChange={setQuality}
 							min={10}
 							max={100}
 							step={5}
-							className='w-full max-w-xs cursor-pointer'
-							aria-label='Качество сжатия: влево меньше вес файла, вправо выше качество изображения'
+							size='lg'
+							formatValue={value => `${value}%`}
+							label='Качество сжатия'
 						/>
-						<span className='shrink-0 whitespace-nowrap'>Выше качество →</span>
-						<span className='w-10 shrink-0 font-mono text-sm text-foreground tabular-nums'>
-							{quality}%
-						</span>
-					</label>
+					</div>
 				</div>
 			</Card>
 

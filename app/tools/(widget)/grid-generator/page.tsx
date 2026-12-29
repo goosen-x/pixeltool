@@ -1,5 +1,7 @@
 'use client'
 
+import { Input } from '@/components/gooseui/input'
+import { Label } from '@/components/gooseui/label'
 import { useState, useCallback } from 'react'
 import {
 	adjustTracks,
@@ -11,7 +13,7 @@ import {
 } from '@/lib/utils/css-grid'
 import { Card } from '@/components/ui/card'
 import { GridGuide } from './GridGuide'
-import { Slider } from '@/components/ui/slider'
+import { Slider } from '@/components/gooseui/slider'
 import { ToolSelect } from '@/components/ui/tool-select'
 import { Button } from '@/components/ui/button'
 import { Copy, RotateCcw, Plus, Minus, Check } from 'lucide-react'
@@ -131,7 +133,9 @@ export default function GridGeneratorPage() {
 		message: string
 	) => {
 		if (!codeValid) {
-			toast.error('Сначала исправьте columns или rows: браузер не понимает значение')
+			toast.error(
+				'Сначала исправьте columns или rows: браузер не понимает значение'
+			)
 			return
 		}
 		try {
@@ -148,10 +152,20 @@ export default function GridGeneratorPage() {
 		copyText(generateCSS(), setCopiedCSS, 'CSS скопирован')
 
 	const copyTailwindToClipboard = () =>
-		copyText(generateTailwind(), setCopiedTailwind, 'Классы Tailwind скопированы')
+		copyText(
+			generateTailwind(),
+			setCopiedTailwind,
+			'Классы Tailwind скопированы'
+		)
 
 	const applyPreset = (preset: (typeof PRESETS)[number]) => {
-		setProps({ ...defaultProps, gap: props.gap, rowGap: props.gap, columnGap: props.gap, ...preset.props })
+		setProps({
+			...defaultProps,
+			gap: props.gap,
+			rowGap: props.gap,
+			columnGap: props.gap,
+			...preset.props
+		})
 		setUseUniformGap(true)
 		setItemCount(preset.items)
 	}
@@ -240,13 +254,13 @@ export default function GridGeneratorPage() {
 					<div className='flex items-center gap-3'>
 						<span className='text-sm text-muted-foreground'>Элементов</span>
 						<Slider
-							value={[itemCount]}
-							onValueChange={([value]) => setItemCount(value)}
+							value={itemCount}
+							onValueChange={setItemCount}
 							min={1}
 							max={20}
 							step={1}
 							className='w-28 cursor-pointer'
-							aria-label='Количество элементов'
+							label='Количество элементов'
 						/>
 						<span className='w-6 font-mono text-sm tabular-nums'>
 							{itemCount}
@@ -329,21 +343,26 @@ export default function GridGeneratorPage() {
 							valid: rowsValid
 						}
 					].map(track => (
-						<label
+						<div
 							key={track.label}
-							className='flex items-center gap-2 text-sm text-muted-foreground'
+							className='grid min-w-0 flex-[1_1_19rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 text-sm text-muted-foreground'
 						>
-							<span className='font-mono text-xs'>{track.label}</span>
-							<input
+							<Label
+								htmlFor={`grid-${track.label}`}
+								className='col-span-full cursor-pointer py-1 font-mono text-xs'
+							>
+								{track.label}
+							</Label>
+							<Input
+								id={`grid-${track.label}`}
 								value={track.value}
 								onChange={event => track.onChange(event.target.value)}
 								placeholder={track.placeholder}
 								spellCheck={false}
 								aria-invalid={!track.valid}
 								className={cn(
-									'w-48 min-w-0 rounded-md border bg-background px-2 py-1 font-mono text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-64',
-									!track.valid &&
-										'border-red-500 focus-visible:ring-red-500'
+									'bg-background px-2 font-mono text-foreground sm:text-sm',
+									!track.valid && 'border-red-500 focus-visible:ring-red-500'
 								)}
 							/>
 							<span className='flex items-center gap-0.5'>
@@ -351,8 +370,10 @@ export default function GridGeneratorPage() {
 									size='icon'
 									variant='ghost'
 									onClick={track.onRemove}
-									title='Убрать'
-									className={cn(toolIconButton, 'h-7 w-7')}
+									title={
+										track.label === 'columns' ? 'Убрать колонку' : 'Убрать ряд'
+									}
+									className={cn(toolIconButton, 'size-9')}
 								>
 									<Minus className='h-3.5 w-3.5' />
 								</Button>
@@ -360,18 +381,24 @@ export default function GridGeneratorPage() {
 									size='icon'
 									variant='ghost'
 									onClick={track.onAdd}
-									title='Добавить'
-									className={cn(toolIconButton, 'h-7 w-7')}
+									title={
+										track.label === 'columns'
+											? 'Добавить колонку'
+											: 'Добавить ряд'
+									}
+									className={cn(toolIconButton, 'size-9')}
 								>
 									<Plus className='h-3.5 w-3.5' />
 								</Button>
 							</span>
-						</label>
+						</div>
 					))}
 					<p
 						className={cn(
 							'w-full text-xs',
-							codeValid ? 'text-muted-foreground' : 'text-red-600 dark:text-red-400'
+							codeValid
+								? 'text-muted-foreground'
+								: 'text-red-600 dark:text-red-400'
 						)}
 					>
 						{!codeValid
@@ -417,13 +444,13 @@ export default function GridGeneratorPage() {
 						<label className='flex items-center gap-2 text-sm text-muted-foreground'>
 							<span className='font-mono text-xs'>gap</span>
 							<Slider
-								value={[props.gap]}
-								onValueChange={([value]) => updateProp('gap', value)}
+								value={props.gap}
+								onValueChange={value => updateProp('gap', value)}
 								min={0}
 								max={50}
 								step={1}
 								className='w-24 cursor-pointer'
-								aria-label='Отступ между элементами'
+								label='Отступ между элементами'
 							/>
 							<span className='w-10 font-mono text-sm tabular-nums text-foreground'>
 								{props.gap}px
@@ -448,13 +475,13 @@ export default function GridGeneratorPage() {
 							>
 								<span className='font-mono text-xs'>{item.label}</span>
 								<Slider
-									value={[item.value]}
-									onValueChange={([value]) => updateProp(item.key, value)}
+									value={item.value}
+									onValueChange={value => updateProp(item.key, value)}
 									min={0}
 									max={50}
 									step={1}
 									className='w-20 cursor-pointer'
-									aria-label={item.label}
+									label={item.label}
 								/>
 								<span className='w-10 font-mono text-sm tabular-nums text-foreground'>
 									{item.value}px

@@ -1,18 +1,17 @@
 'use client'
 
+import { cn } from '@/lib/utils'
+
+import { Toggle } from '@/components/gooseui/toggle'
+
+import { ToggleGroup, ToggleGroupItem } from '@/components/gooseui/toggle-group'
+
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Slider } from '@/components/ui/slider'
-import {
-	toolBar,
-	toolFooterBar,
-	toolIconButton,
-	toolPill,
-	toolToggleOption,
-	toolToggleTrack
-} from '@/lib/ui/tool-pill'
+import { Slider } from '@/components/gooseui/slider'
+import { toolBar, toolFooterBar, toolIconButton } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { useCopyToClipboard } from '@/lib/hooks/useCopyToClipboard'
@@ -115,39 +114,30 @@ export default function NestedBorderRadiusPage() {
 					} as React.CSSProperties
 				}
 			>
-				<div className={toolBar}>
-					<div className={toolToggleTrack}>
+				<div className={cn(toolBar, 'gap-x-2')}>
+					<ToggleGroup
+						type='single'
+						value={mode}
+						onValueChange={value => setMode(value as Mode)}
+						aria-label='Режим расчёта'
+						className='w-full flex-wrap sm:w-fit'
+					>
 						{MODES.map(([value, label]) => (
-							<button
+							<ToggleGroupItem
 								key={value}
-								type='button'
-								onClick={() => setMode(value)}
-								aria-pressed={mode === value}
-								className={toolToggleOption(mode === value)}
+								value={value}
+								className='grow px-2 max-sm:basis-full'
 							>
 								{label}
-							</button>
+							</ToggleGroupItem>
 						))}
-					</div>
-
-					<button
-						type='button'
-						onClick={() => setShowCircles(!showCircles)}
-						aria-pressed={showCircles}
-						className={toolPill(showCircles)}
-					>
-						дуги и подписи
-					</button>
-
-					<button
-						type='button'
-						onClick={() => setZoomed(!zoomed)}
-						aria-pressed={zoomed}
-						className={toolPill(zoomed)}
-					>
-						крупно
-					</button>
-
+					</ToggleGroup>
+					<Toggle pressed={showCircles} onPressedChange={setShowCircles}>
+						Дуги и подписи
+					</Toggle>
+					<Toggle pressed={zoomed} onPressedChange={setZoomed}>
+						Крупно
+					</Toggle>
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
 						<Button
 							size='icon'
@@ -165,12 +155,12 @@ export default function NestedBorderRadiusPage() {
 					</div>
 				</div>
 
-				<div className='grid items-center gap-8 px-5 py-10 sm:px-6 md:grid-cols-2'>
+				<div className='grid grid-cols-1 items-center gap-8 px-5 py-10 sm:px-6 md:grid-cols-2'>
 					{/* Превью. Внешняя рамка, внутри вложенная — обе с рассчитанными
 					    радиусами, поверх пунктирные окружности радиусов. */}
 					<div className='relative mx-auto aspect-square w-full max-w-[18rem] overflow-hidden rounded-xl'>
 						<div
-							className='absolute aspect-square w-full max-w-[18rem] border border-solid border-foreground/70 transition-transform'
+							className='absolute aspect-square w-full max-w-[18rem] border border-solid border-foreground/70 transition-transform motion-reduce:transition-none'
 							style={{
 								borderRadius: outerRadius,
 								padding,
@@ -207,7 +197,7 @@ export default function NestedBorderRadiusPage() {
 						</div>
 					</div>
 
-					<div className='space-y-4'>
+					<div className='min-w-0 space-y-4'>
 						<div className='flex flex-wrap items-baseline gap-x-6 gap-y-2'>
 							<span className='text-sm text-muted-foreground'>
 								Внешний радиус{' '}
@@ -254,59 +244,59 @@ export default function NestedBorderRadiusPage() {
 							</p>
 						)}
 
-						<pre className='overflow-x-auto rounded-xl border bg-muted/40 p-4 font-mono text-xs'>
+						<pre className='overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl border bg-muted/40 p-4 font-mono text-xs'>
 							{css}
 						</pre>
 					</div>
 				</div>
 
-				<div className={toolFooterBar}>
-					<label className='flex flex-1 items-center gap-2 text-sm text-muted-foreground'>
+				<div className={cn(toolFooterBar, 'grid grid-cols-1 sm:grid-cols-3')}>
+					<label className='flex w-full min-w-0 flex-wrap items-center justify-between gap-x-2 text-sm text-muted-foreground'>
 						<span className='w-28 shrink-0'>
 							{mode === 'outer' ? 'Радиус внутри' : 'Радиус'}
 						</span>
 						<Slider
-							value={[radius]}
-							onValueChange={([value]) => setRadius(value)}
+							value={radius}
+							onValueChange={setRadius}
 							min={0}
 							max={100}
 							step={1}
-							className='w-full max-w-xs cursor-pointer'
-							aria-label='Радиус скругления'
+							className='order-last w-full'
+							label='Радиус скругления'
 						/>
-						<span className='w-12 shrink-0 font-mono text-sm text-foreground tabular-nums'>
+						<span className='shrink-0 font-mono text-sm text-foreground tabular-nums'>
 							{radius}px
 						</span>
 					</label>
 
-					<label className='flex flex-1 items-center gap-2 text-sm text-muted-foreground'>
+					<label className='flex w-full min-w-0 flex-wrap items-center justify-between gap-x-2 text-sm text-muted-foreground'>
 						<span className='w-28 shrink-0'>Отступ</span>
 						<Slider
-							value={[padding]}
-							onValueChange={([value]) => setPadding(value)}
+							value={padding}
+							onValueChange={setPadding}
 							min={0}
 							max={80}
 							step={1}
-							className='w-full max-w-xs cursor-pointer'
-							aria-label='Отступ между элементами'
+							className='order-last w-full'
+							label='Отступ между элементами'
 						/>
-						<span className='w-12 shrink-0 font-mono text-sm text-foreground tabular-nums'>
+						<span className='shrink-0 font-mono text-sm text-foreground tabular-nums'>
 							{padding}px
 						</span>
 					</label>
 
-					<label className='flex flex-1 items-center gap-2 text-sm text-muted-foreground'>
+					<label className='flex w-full min-w-0 flex-wrap items-center justify-between gap-x-2 text-sm text-muted-foreground'>
 						<span className='w-28 shrink-0'>Рамка</span>
 						<Slider
-							value={[border]}
-							onValueChange={([value]) => setBorder(value)}
+							value={border}
+							onValueChange={setBorder}
 							min={0}
 							max={12}
 							step={1}
-							className='w-full max-w-xs cursor-pointer'
-							aria-label='Толщина рамки'
+							className='order-last w-full'
+							label='Толщина рамки'
 						/>
-						<span className='w-12 shrink-0 font-mono text-sm text-foreground tabular-nums'>
+						<span className='shrink-0 font-mono text-sm text-foreground tabular-nums'>
 							{border}px
 						</span>
 					</label>

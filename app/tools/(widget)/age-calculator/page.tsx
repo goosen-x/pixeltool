@@ -1,5 +1,8 @@
 'use client'
 
+import { Label } from '@/components/gooseui/label'
+import { cn } from '@/lib/utils'
+
 import { useMemo, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { DatePicker } from '@/components/ui/date-picker'
@@ -28,7 +31,7 @@ function formatDate(date: Date): string {
 }
 
 const inputClass =
-	'w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+	'w-full rounded-md border bg-background px-3 py-2 text-base sm:text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 export default function AgeCalculatorPage() {
 	const widget = getWidgetById('age-calculator')!
@@ -55,54 +58,68 @@ export default function AgeCalculatorPage() {
 	return (
 		<WidgetSEOWrapper widget={widget}>
 			<Card className='overflow-hidden p-0'>
-				<div className={toolBar}>
-					<label className='flex flex-1 items-center gap-3'>
-						<span className='shrink-0 text-sm text-muted-foreground'>
+				<div className={cn(toolBar, 'grid grid-cols-1 sm:grid-cols-2')}>
+					<div className='grid min-w-0 gap-2'>
+						<Label
+							htmlFor='age-birth'
+							className='cursor-pointer text-muted-foreground'
+						>
 							Дата рождения
-						</span>
+						</Label>
 						<DatePicker
+							id='age-birth'
 							value={birthValue}
 							onChange={setBirthValue}
 							max={onValue}
 							ariaLabel='Дата рождения'
 							className={inputClass}
 						/>
-					</label>
+					</div>
 
-					<label className='flex flex-1 items-center gap-3'>
-						<span className='shrink-0 text-sm text-muted-foreground'>
+					<div className='grid min-w-0 gap-2'>
+						<Label
+							htmlFor='age-on'
+							className='cursor-pointer text-muted-foreground'
+						>
 							На дату
-						</span>
+						</Label>
 						<DatePicker
+							id='age-on'
 							value={onValue}
 							onChange={setChosenDate}
 							ariaLabel='Дата, на которую считать возраст'
 							className={inputClass}
 						/>
-					</label>
+					</div>
 				</div>
 
 				{result ? (
 					<>
-						<div className='flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 px-5 py-10 text-center sm:px-6'>
-							<span className='font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
-								{result.years}
-							</span>
-							<span className='text-lg text-muted-foreground'>
-								{pluralizeRu(result.years, ['год', 'года', 'лет'])}
-							</span>
-							<span className='font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
-								{result.months}
-							</span>
-							<span className='text-lg text-muted-foreground'>
-								{pluralizeRu(result.months, ['месяц', 'месяца', 'месяцев'])}
-							</span>
-							<span className='font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
-								{result.days}
-							</span>
-							<span className='text-lg text-muted-foreground'>
-								{pluralizeRu(result.days, ['день', 'дня', 'дней'])}
-							</span>
+						<div className='grid grid-cols-3 gap-2 px-4 py-8 text-center sm:flex sm:justify-center sm:gap-6 sm:px-6'>
+							<div className='flex flex-col items-center gap-1 sm:flex-row sm:items-baseline sm:gap-2'>
+								<span className='font-mono text-4xl font-bold tracking-tight text-foreground sm:text-6xl'>
+									{result.years}
+								</span>
+								<span className='text-sm text-muted-foreground sm:text-lg'>
+									{pluralizeRu(result.years, ['год', 'года', 'лет'])}
+								</span>
+							</div>
+							<div className='flex flex-col items-center gap-1 sm:flex-row sm:items-baseline sm:gap-2'>
+								<span className='font-mono text-4xl font-bold tracking-tight text-foreground sm:text-6xl'>
+									{result.months}
+								</span>
+								<span className='text-sm text-muted-foreground sm:text-lg'>
+									{pluralizeRu(result.months, ['месяц', 'месяца', 'месяцев'])}
+								</span>
+							</div>
+							<div className='flex flex-col items-center gap-1 sm:flex-row sm:items-baseline sm:gap-2'>
+								<span className='font-mono text-4xl font-bold tracking-tight text-foreground sm:text-6xl'>
+									{result.days}
+								</span>
+								<span className='text-sm text-muted-foreground sm:text-lg'>
+									{pluralizeRu(result.days, ['день', 'дня', 'дней'])}
+								</span>
+							</div>
 						</div>
 
 						<div className='grid grid-cols-2 gap-4 border-t px-5 py-6 text-center sm:grid-cols-4 sm:px-6'>
@@ -153,7 +170,7 @@ export default function AgeCalculatorPage() {
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
 						{birth
-							? `Родились в ${formatDate(birth)}, это ${weekdayNameRu(birth)}`
+							? `Дата рождения — ${formatDate(birth)}, ${weekdayNameRu(birth)}`
 							: 'Считается календарная разница дат, без округления по 365 дням в году'}
 					</span>
 				</div>
