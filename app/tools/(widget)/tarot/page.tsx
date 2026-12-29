@@ -1,5 +1,5 @@
 'use client'
-import { useRef, useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowRight, Shuffle } from 'lucide-react'
@@ -13,6 +13,13 @@ import { tarotReadings } from '@/lib/data/tarot-readings'
 import type { TarotCard } from '@/lib/constants/tarot-deck'
 import { useToday } from '@/lib/hooks/useToday'
 import a from '@/components/tools/esoteric/atlas.module.css'
+import {
+	captureFan,
+	dealCards,
+	dealDelay,
+	shuffleFan,
+	waitForArtwork
+} from './deck-motion'
 import s from './tarot.module.css'
 
 const modes = [
@@ -47,7 +54,7 @@ export default function TarotPage() {
 	const deck = useRef<TarotCard[]>([])
 	function shuffle() {
 		deck.current = drawCards(7)
-		setRound(n => n + 1)
+		if (fan.current) shuffleFan(fan.current)
 	}
 	const selected = cards[active]
 	const day = useToday()
@@ -57,14 +64,27 @@ export default function TarotPage() {
 	const text = selected && tarotReadings[selected.slug]
 	const title = useRef<HTMLHeadingElement>(null)
 	const fan = useRef<HTMLDivElement>(null)
+	const origin = useRef<ReturnType<typeof captureFan>>(undefined)
+	const revealed = useRef<HTMLDivElement>(null)
+	useLayoutEffect(() => {
+		if (!cards.length || !origin.current || !fan.current || !revealed.current)
+			return
+		const slots = Array.from(
+			revealed.current.querySelectorAll<HTMLElement>('[data-card]')
+		)
+		dealCards(fan.current, slots, origin.current)
+	}, [cards])
+
 	function reset(i: number) {
 		setCards([])
 		setMode(i)
 		setActive(0)
-		shuffle()
+		deck.current = drawCards(7)
+		setRound(n => n + 1)
 	}
 	function draw(index = 3) {
-		if (cards.length) return
+		if (cards.length || !fan.current) return
+		origin.current = captureFan(fan.current, index)
 		if (!deck.current.length) deck.current = drawCards(7)
 		const spread = [
 			...deck.current.slice(index),
@@ -99,8 +119,8 @@ export default function TarotPage() {
 						</Toggle>
 					))}
 				</div>
-				{!selected ? (
-					<div>
+				<div className={s.stage}>
+					<div className={s.ready} inert={!!selected}>
 						<p className={s.instruction}>{hint}</p>
 						<div
 							className={s.fan}
@@ -133,86 +153,100 @@ export default function TarotPage() {
 							</Button>
 						</div>
 					</div>
-				) : (
-					<>
-						<div className={s.revealed} data-single={single}>
-							{cards.map((card, i) => (
-								<Button
-									key={card.slug}
-									variant='ghost'
-									aria-pressed={i === active}
-									onClick={() => setActive(i)}
-									className={s.face}
-									style={{ '--delay': i * 135 + 'ms' } as CSSProperties}
-								>
-									<span>{roles[i]}</span>
-									<Image
-										unoptimized
-										priority
-										src={card.image}
-										alt=''
-										width={600}
-										height={900}
-									/>
-									<strong>{card.name}</strong>
-								</Button>
-							))}
-						</div>
-						<div className={s.result} aria-live='polite'>
-							<h3 tabIndex={-1} ref={title}>
-								{mode === 2 ? text.answer + ' · ' : ''}
-								{selected.name}
-							</h3>
-							<p className={s.kicker}>
-								{roles[active]} · {text.theme}
-							</p>
-							{single ? (
-								<>
-									<p>{text.meaning}</p>
-									<p>
-										{mode === 2 ? text.caution + ' ' : ''}
-										{text.advice}
-									</p>
-								</>
-							) : (
-								<>
-									<p>{[text.meaning, text.caution, text.advice][active]}</p>
-									<p className={s.context}>
-										{mode === 1
-											? text.question
-											: [text.advice, text.meaning, text.meaning][active]}
-									</p>
-								</>
-							)}
-							<div className={s.commands}>
-								{!single && (
+					{selected && (
+						<>
+							<div ref={revealed} className={s.revealed} data-single={single}>
+								{cards.map((card, i) => (
 									<Button
-										className={a.cta}
-										onClick={() => setActive((active + 1) % 3)}
+										key={card.slug}
+										variant='ghost'
+										aria-pressed={i === active}
+										onClick={() => setActive(i)}
+										className={s.face}
+										style={
+											{
+												'--delay': dealDelay(i) + 'ms'
+											} as CSSProperties
+										}
 									>
-										{active === 2 ? 'К первой карте' : 'Следующая карта'}
-										<ArrowRight aria-hidden />
+										<span className={s.role}>{roles[i]}</span>
+										<span className={s.scene} data-card=''>
+											<span
+												className={s.turn}
+												onAnimationStart={event =>
+													void waitForArtwork(event.currentTarget)
+												}
+											>
+												<Image
+													unoptimized
+													priority
+													src={card.image}
+													alt=''
+													width={600}
+													height={900}
+												/>
+											</span>
+										</span>
+										<strong>{card.name}</strong>
 									</Button>
-								)}
-								{mode !== dayIndex && (
-									<Button
-										variant='outline'
-										className={a.ghost}
-										onClick={() => {
-											reset(mode)
-											requestAnimationFrame(() =>
-												fan.current?.querySelector('button')?.focus()
-											)
-										}}
-									>
-										<Shuffle aria-hidden />
-										Новый расклад
-									</Button>
-								)}
+								))}
 							</div>
-						</div>
-					</>
-				)}
+							<div className={s.result} data-single={single} aria-live='polite'>
+								<h3 tabIndex={-1} ref={title}>
+									{mode === 2 ? text.answer + ' · ' : ''}
+									{selected.name}
+								</h3>
+								<p className={s.kicker}>
+									{roles[active]} · {text.theme}
+								</p>
+								{single ? (
+									<>
+										<p>{text.meaning}</p>
+										<p>
+											{mode === 2 ? text.caution + ' ' : ''}
+											{text.advice}
+										</p>
+									</>
+								) : (
+									<>
+										<p>{[text.meaning, text.caution, text.advice][active]}</p>
+										<p className={s.context}>
+											{mode === 1
+												? text.question
+												: [text.advice, text.meaning, text.meaning][active]}
+										</p>
+									</>
+								)}
+								<div className={s.commands}>
+									{!single && (
+										<Button
+											className={a.cta}
+											onClick={() => setActive((active + 1) % 3)}
+										>
+											{active === 2 ? 'К первой карте' : 'Следующая карта'}
+											<ArrowRight aria-hidden />
+										</Button>
+									)}
+									{mode !== dayIndex && (
+										<Button
+											variant='outline'
+											className={a.ghost}
+											onClick={() => {
+												reset(mode)
+												requestAnimationFrame(() =>
+													fan.current?.querySelector('button')?.focus()
+												)
+											}}
+										>
+											<Shuffle aria-hidden />
+											Новый расклад
+										</Button>
+									)}
+								</div>
+							</div>
+						</>
+					)}
+				</div>
 				<div className={s.foot}>
 					<Link href='/tools/tarot-meanings'>
 						Значения всех 78 карт <ArrowRight aria-hidden />
