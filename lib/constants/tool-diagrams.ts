@@ -1,5 +1,16 @@
 /** Размеры и описания схем общие для текста страницы и JSON-LD. */
 export const toolDiagrams = {
+	'salary-calculator': {
+		src: '/images/tools/diagrams/salary-calculator-example.png',
+		width: 1440,
+		height: 570,
+		mobile: {
+			src: '/images/tools/diagrams/salary-calculator-example-mobile.png',
+			width: 720,
+			height: 980
+		},
+		alt: 'При окладе 150 000 ₽ и вычете на первого ребёнка зарплата на руки с января по март составляет 130 682 ₽, с апреля по декабрь 130 500 ₽.'
+	},
 	'pythagoras-square': {
 		src: '/images/tools/diagrams/pythagoras-square-example.png',
 		alt: 'В квадрате Пифагора для 15.04.1990 четыре единицы. Две взяты из даты рождения и две из рабочего числа 11.',

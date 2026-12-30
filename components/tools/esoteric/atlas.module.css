@@ -6,24 +6,111 @@
 	--engraving: #8d692e;
 	--halo: #ba8a3f;
 	--primary: #1d3359;
+	--foreground: #192844;
+	--muted-foreground: #545f73;
+	--accent: #f6ecd6;
 }
 .atlas {
 	position: relative;
+	isolation: isolate;
 	--paper: #fdfaf3;
-	--foreground: #192844;
-	--muted-foreground: #545f73;
 	--input: #d6cdbb;
-	--accent: #f6ecd6;
 	--accent-foreground: var(--primary);
 	--border: #e2d7c1;
 	--ring: #9b690e;
 	--line: #27375621;
 	--picked: #faedce;
 	--picked-text: #72490d;
+	overflow: clip;
 	background:
-		radial-gradient(ellipse at 23% 30%, #f9e9c678, transparent 51%),
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='173' height='161'%3E%3Cpath stroke='%23bc8c3e' opacity='.3' stroke-linecap='round' d='M60 5h.5M7 45h.5M44 149h.1M128 125h.4M77 97h.2M114 49h.4M138 19h.1M51 32h.1M20 124h.1M124 81h.2'/%3E%3C/svg%3E"),
-		var(--paper);
+		radial-gradient(ellipse 75% 33rem at 0 12rem, #ffe9b970, transparent),
+		linear-gradient(#fffaf0, var(--paper) 48rem);
+}
+
+/* Anchor light to the artwork, even when the form moves above it. */
+.atlas :is(.art, .dialTheme, .sunDeck, .sunCorner) {
+	position: relative;
+}
+.atlas .dialTheme {
+	--sun-offset: min(50%, 18rem);
+	--sun-size: min(190cqi, 96rem);
+}
+.sunDeck {
+	--sun-top: calc(100% + 3.5rem + min(27cqi, 11rem));
+	--sun-offset: 0%;
+	--sun-size: min(185cqi, 84rem);
+}
+.sunCorner {
+	--sun-left: calc(100% + var(--gutter) + 1.5rem);
+	--sun-top: calc(-1 * var(--gutter) - 6rem);
+	--sun-offset: 0%;
+	--sun-size: min(280cqi, 105rem);
+	--sun-strength: 0.75;
+}
+.atlas :is(.art, .dialTheme, .sunDeck, .sunCorner)::before,
+.atlas :is(.art, .dialTheme, .sunDeck, .sunCorner)::after {
+	content: var(--sun-content, '');
+	position: absolute;
+	pointer-events: none;
+	z-index: -1;
+	left: var(--sun-left, 50%);
+	top: var(--sun-top, 0%);
+	/* Percentage margins follow the width of the square dial, excluding captions. */
+	margin-top: var(--sun-offset, 50%);
+	width: var(--sun-size, min(180cqi, 90rem));
+	aspect-ratio: 1;
+	translate: -50% -50%;
+}
+.atlas :is(.art, .dialTheme, .sunDeck, .sunCorner)::before {
+	background: radial-gradient(
+		closest-side,
+		#ffe4a8 2%,
+		#fff1cfa6 48%,
+		transparent 84%
+	);
+}
+.atlas :is(.art, .dialTheme, .sunDeck, .sunCorner)::after {
+	opacity: var(--sun-strength, 1);
+	background:
+		repeating-conic-gradient(
+			from 6deg,
+			#fff9 0deg,
+			transparent 3.8deg,
+			#d99d381c 6deg,
+			#fff8 8deg,
+			transparent 12deg,
+			transparent 14deg,
+			#f8cc6f44 15deg
+		),
+		repeating-conic-gradient(#c58d2d49 0 0.18deg, transparent 0.3deg 3.75deg);
+	mask-image: radial-gradient(
+		closest-side,
+		black 10%,
+		#000b 27%,
+		#0003 58%,
+		transparent 100%
+	);
+}
+@keyframes sunlight {
+	to {
+		rotate: 9deg;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.atlas :is(.art, .dialTheme, .sunDeck, .sunCorner)::after {
+		animation: sunlight 18s ease-in-out infinite alternate;
+	}
+}
+@container atlas (width < 42rem) {
+	.art {
+		--sun-size: 205cqi;
+	}
+}
+.atlas > [data-slot='star-field'] {
+	display: none;
+}
+:global(.dark) .atlas > [data-slot='star-field'] {
+	display: block;
 }
 :global(.dark) .atlas,
 :global(.dark) .dialTheme {
@@ -33,26 +120,31 @@
 	--stars: #f1d29d;
 	--halo: #f8dda9;
 	--primary: #f1d29d;
+	--foreground: #f7f4ed;
+	--muted-foreground: #b9c3d9;
+	--accent: #354361;
 }
 :global(.dark) .atlas {
 	--line: #ffffff18;
 	--picked: #ffffff0b;
 	--picked-text: var(--primary);
 	--paper: #101625;
-	--foreground: #f7f4ed;
-	--muted-foreground: #b9c3d9;
 	--border: #36405a;
 	--ring: #ffdf95;
 	--input: #505b76;
 	--background: #1d273e;
-	--accent: #354361;
 	--accent-foreground: #fff;
 	--popover: #1d273e;
 	--popover-foreground: #fff;
+	--sun-content: none;
+	overflow: visible;
 	background:
-		radial-gradient(ellipse at 22% 34%, #263454b8, transparent 52%),
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='173' height='161'%3E%3Cpath stroke='%23e6e4ff' opacity='.38' stroke-linecap='round' d='M60 5h.5M7 45h.5M44 149h.1M128 125h.4M77 97h.2M114 49h.4M138 19h.1M51 32h.1M20 124h.1M124 81h.2'/%3E%3C/svg%3E"),
+		radial-gradient(ellipse 65% 34rem at 23% 17rem, #283c68bf, transparent),
 		var(--paper);
+	--star-sky: transparent;
+	--star-core: #fff;
+	--star-color: #cfe4ff;
+	--star-accent: #ffe0ac;
 	color-scheme: dark;
 }
 .atlas {

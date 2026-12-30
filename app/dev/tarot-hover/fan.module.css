@@ -1,0 +1,321 @@
+.fan {
+	position: relative;
+	isolation: isolate;
+	width: 100%;
+	/* 10 is outside the seven positions (-3…3) and their two neighbours. */
+	--pick: var(--over, 10);
+	--settle: var(--scale, 1.12);
+	margin: 0 auto;
+	aspect-ratio: 2.05;
+	background: radial-gradient(
+		ellipse at 50% 64%,
+		color-mix(in srgb, var(--stars) 18%, transparent),
+		transparent 68%
+	);
+}
+.fan:has(.slot:nth-child(1):is(:hover, :focus-visible)) {
+	--over: -3;
+}
+.fan:has(.slot:nth-child(2):is(:hover, :focus-visible)) {
+	--over: -2;
+}
+.fan:has(.slot:nth-child(3):is(:hover, :focus-visible)) {
+	--over: -1;
+}
+.fan:has(.slot:nth-child(4):is(:hover, :focus-visible)) {
+	--over: 0;
+}
+.fan:has(.slot:nth-child(5):is(:hover, :focus-visible)) {
+	--over: 1;
+}
+.fan:has(.slot:nth-child(6):is(:hover, :focus-visible)) {
+	--over: 2;
+}
+.fan:has(.slot:nth-child(7):is(:hover, :focus-visible)) {
+	--over: 3;
+}
+
+/* The buttons remain in the resting fan. Only their printed backs move. */
+.fan .slot[data-slot='button'] {
+	position: absolute;
+	top: 10%;
+	left: calc((100% - var(--card-width, 21%)) / 2);
+	width: var(--card-width, 21%);
+	height: auto;
+	aspect-ratio: 2/3;
+	padding: 0;
+	border: 0;
+	border-radius: 6%/4%;
+	scale: none;
+	background: transparent;
+	box-shadow: none;
+	pointer-events: none;
+	cursor: pointer;
+}
+.slot::before,
+.rest {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	transform-origin: 50% var(--pivot, 226%);
+	transform: rotate(calc(var(--i) * 10deg));
+}
+.slot::before {
+	content: '';
+	pointer-events: auto;
+	z-index: 1;
+}
+.back {
+	position: absolute;
+	inset: 0;
+	perspective: 60rem;
+	border-radius: inherit;
+	pointer-events: none;
+	--delta: calc(var(--i) - var(--pick));
+	--distance: max(var(--delta), -1 * var(--delta));
+	--selected: max(0, 1 - var(--distance));
+	--moving: clamp(0, 7 - var(--distance), 1);
+	--other: calc(var(--moving) - var(--selected));
+	--side: clamp(-1, var(--delta), 1);
+	--near: clamp(0, 2 - var(--distance), 1);
+	--edge: max(0, var(--i), -1 * var(--i));
+	--room: min(1, (4 - var(--edge)) * 0.39);
+
+	--wave: max(0, 3 - var(--distance));
+	--rise: calc(-3.65% * var(--wave) * var(--wave));
+	--slide: calc(9% * var(--side) * var(--other) * var(--wave));
+	--duration: 520ms;
+	--wait: calc(60ms * min(2, var(--distance)) * var(--moving));
+	--ease: cubic-bezier(0.24, 0.76, 0.32, 1.13);
+
+	transform: translate(var(--slide, 0%), var(--rise)) rotate(var(--angle, 0deg))
+		scale(var(--zoom, 1));
+	transition: transform var(--duration) var(--ease) var(--wait);
+}
+.back::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	box-shadow:
+		0 0.85rem 1.25rem #21142c42,
+		0 0 0 0.11rem var(--halo);
+	opacity: var(--selected);
+	transition: opacity 0.32s ease;
+}
+.slot:hover .back {
+	pointer-events: auto;
+}
+.slot:focus-visible .back {
+	outline: 0.16rem solid var(--primary);
+	outline-offset: 0.2rem;
+}
+
+.flip {
+	display: block;
+	position: relative;
+	width: 100%;
+	height: 100%;
+	transform-style: preserve-3d;
+	transform: rotateY(-180deg);
+}
+.flip::before,
+.flip img {
+	position: absolute;
+	inset: 0;
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
+}
+.flip::before {
+	content: '';
+	background: var(--card-back);
+	border-radius: 6%/4%;
+	transform: rotateY(180deg);
+	box-shadow:
+		0 0.75rem 1.6rem #070e2440,
+		0 0.125rem 0.35rem #060c2144;
+}
+.fan .flip img {
+	width: 100%;
+	height: 100%;
+	border-radius: 5% / 3.33%;
+	box-shadow: 0 0.5rem 1rem #0b11262b;
+}
+.fan[data-dealt] {
+	--pick: 10;
+	--first-turn: 480ms;
+	--next-turn: 730ms;
+	--last-turn: 980ms;
+	--travel: 860ms;
+	--follow: 465ms;
+	--pause: 0ms;
+	--lift: -13%;
+}
+.fan[data-dealt] .slot::before {
+	content: none;
+}
+.fan[data-dealt] .rest {
+	transform: rotate(0deg);
+}
+.fan[data-dealt] .back {
+	transform: none;
+}
+.fan[data-dealt] .back::after {
+	opacity: 0;
+}
+.fan[data-dealt] .slot:not([data-place]) {
+	opacity: 0;
+}
+.fan[data-dealt] .slot[data-place] {
+	transform: translate(var(--to), var(--down, 0%)) scale(var(--settle));
+}
+.slot[data-place='0'] {
+	--to: -136%;
+	--turn: var(--first-turn);
+}
+.slot[data-place='1'] {
+	--to: 0%;
+	--turn: var(--next-turn);
+	--step: 0ms;
+}
+.slot[data-place='2'] {
+	--to: 136%;
+	--turn: var(--last-turn);
+	--step: 115ms;
+}
+/* Start the stagger together even if the network returns the third image first. */
+.fan:not(:has(img:not([data-ready], [data-failed])))
+	.flip:has(img[data-ready]) {
+	transform: rotateY(0deg);
+}
+
+.fan[data-single] .slot[data-place='0'] {
+	--to: 0%;
+	--down: calc((var(--settle) - var(--base-scale, 1.12)) * 50%);
+}
+@container atlas (width < 34rem) {
+	.fan {
+		aspect-ratio: 1.66;
+		--base-scale: 1.08;
+		--settle: var(--scale, 1.08);
+	}
+	.fan .slot[data-slot='button'] {
+		--card-width: 23%;
+		--pivot: 206%;
+		top: 14%;
+	}
+}
+@media (hover: none) {
+	.fan:not([data-dealt]) {
+		--pick: 10;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.back,
+	.back::after {
+		transition: none;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.fan[data-dealt] .rest {
+		transition: transform 260ms ease 270ms;
+	}
+	.fan[data-dealt] .slot[data-place='0'] .rest {
+		transition: transform 420ms cubic-bezier(0.36, 0.03, 0.24, 1) 145ms;
+	}
+	.fan[data-dealt] .back {
+		transition: transform 400ms cubic-bezier(0.32, 0.08, 0.28, 1) 130ms;
+	}
+	.fan[data-dealt] .slot:not([data-place]) {
+		animation: collect 475ms ease-in-out both;
+	}
+	.fan[data-dealt] .slot[data-place='0'] {
+		animation: draw var(--travel) cubic-bezier(0.32, 0.02, 0.2, 1) both;
+	}
+	.fan[data-dealt] .slot[data-place]:not([data-place='0']) {
+		animation:
+			collect 475ms ease-in-out both,
+			follow var(--follow) calc(500ms + var(--pause) + var(--step)) forwards;
+	}
+	.slot[data-place] .flip {
+		transition: transform 515ms cubic-bezier(0.38, 0.04, 0.22, 1) var(--turn);
+	}
+	.fan:not([data-dealt]) .rest {
+		animation: openFan 450ms cubic-bezier(0.2, 0.6, 0.32, 1) backwards;
+	}
+
+	.fan[data-shuffled]:not([data-dealt]) .rest {
+		animation: shuffle calc(824ms + var(--i) * 18ms) ease-in-out;
+	}
+	.slot:nth-child(odd) {
+		--split: 1;
+	}
+	.slot:nth-child(even) {
+		--split: -1;
+	}
+}
+@keyframes shuffle {
+	0%,
+	100% {
+		transform: rotate(calc(var(--i) * 10deg));
+	}
+	27%,
+	66% {
+		transform: rotate(0deg);
+	}
+	46% {
+		transform: translateX(calc(var(--split) * 54%))
+			rotate(calc(var(--split) * 3deg));
+	}
+}
+@keyframes openFan {
+	from {
+		transform: rotate(0deg);
+		opacity: 0;
+	}
+}
+@keyframes draw {
+	0% {
+		transform: translate(0, 0) rotate(0) scale(1);
+	}
+	24% {
+		transform: translate(0, var(--lift, -8%)) rotate(0) scale(1.025);
+	}
+	62% {
+		transform: translate(calc(var(--to) * 0.596), var(--lift, -6%))
+			rotate(var(--arc, 0deg)) scale(1.14);
+	}
+	100% {
+		transform: translate(var(--to), var(--down, 0%)) rotate(0)
+			scale(var(--settle));
+	}
+}
+@keyframes collect {
+	0% {
+		opacity: 1;
+		transform: none;
+	}
+	42% {
+		opacity: 0.95;
+		transform: translate(calc(var(--direction) * var(--part, 14%)), 32%)
+			scale(0.91);
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(42%) scale(0.74);
+	}
+}
+@keyframes follow {
+	0% {
+		opacity: 0;
+		transform: translate(calc(var(--to) * 0.78), 32%) scale(0.82);
+	}
+	78% {
+		opacity: 1;
+		transform: translate(var(--to), -3%) scale(var(--settle));
+	}
+	100% {
+		opacity: 1;
+		transform: translate(var(--to), 0%) scale(var(--settle));
+	}
+}

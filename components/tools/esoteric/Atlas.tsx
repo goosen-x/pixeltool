@@ -1,5 +1,6 @@
 'use client'
 
+import { StarField } from '@/components/gooseui/star-field'
 import { useId, useState, type ReactNode } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { DatePicker } from './ui/date-picker'
@@ -17,6 +18,7 @@ export function Atlas({
 }) {
 	return (
 		<section className={s.atlas}>
+			<StarField />
 			<h2 className={s.title}>{title}</h2>
 			{children}
 		</section>

@@ -86,7 +86,9 @@ export function ProjectsLayoutWrapper({ children, toolStats }: Props) {
 
 			<main className='flex-1 flex flex-col overflow-hidden min-w-0'>
 				<div className='flex-1 flex overflow-hidden'>
-					<div className='flex-1 overflow-y-auto projects-scroll min-w-0'>
+					{/* Абсолютные элементы вроде caption.sr-only должны прокручиваться
+					    внутри колонки, иначе они увеличивают высоту всего документа. */}
+					<div className='relative flex-1 overflow-y-auto projects-scroll min-w-0'>
 						{/* pt-20 ниже xl — место под плавающую кнопку сайдбара; на
 						    мобильном кнопки нет, поэтому там обычный отступ */}
 						<div className='container mx-auto pt-8 pb-6 lg:pt-20 lg:pb-8 xl:pt-8 px-4 sm:px-6 lg:px-8 max-w-6xl'>

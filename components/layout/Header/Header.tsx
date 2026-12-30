@@ -47,7 +47,7 @@ const Header = () => {
 			data-site-header
 			className='border-b border-border/50 bg-background/95 backdrop-blur-xl supports-[backdrop-filter]:bg-background/80 safe-bleed sticky top-0 z-50'
 		>
-			<div className='w-full px-4 sm:px-6 lg:px-8'>
+			<div className='w-full px-4 max-[21rem]:px-1.5 sm:px-6 lg:px-8'>
 				<div className='flex items-center justify-between h-20'>
 					<Breadcrumbs />
 					<Navigation />

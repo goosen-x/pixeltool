@@ -1,0 +1,142 @@
+.card[data-slot='card'] {
+	margin-block: 0.9rem 1.4rem;
+	padding: clamp(1rem, 3cqi, 1.65rem);
+	border: 0.0625rem solid color-mix(in srgb, var(--halo) 36%, var(--border));
+	border-radius: 1rem;
+	box-shadow: none;
+	color: var(--foreground);
+	background:
+		radial-gradient(
+			ellipse at top left,
+			color-mix(in srgb, var(--stars) 10%, transparent),
+			transparent 60%
+		),
+		color-mix(in srgb, var(--sky-edge) 70%, transparent);
+}
+.tabs[data-slot='tabs'] {
+	gap: 1.1rem;
+}
+.header,
+.heading,
+.error,
+.source,
+.when {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+.header {
+	justify-content: space-between;
+	flex-wrap: wrap;
+}
+.header .heading h3 {
+	margin: 0;
+	font-size: clamp(1.35rem, 3.2cqi, 1.9rem);
+}
+.seal {
+	display: grid;
+	place-items: center;
+	flex-shrink: 0;
+	border-radius: 50%;
+	color: var(--primary);
+	width: 2.45rem;
+	aspect-ratio: 1;
+	border: 0.0625rem solid var(--halo);
+	outline: 0.0625rem dotted var(--engraving);
+	outline-offset: -0.25rem;
+	background: var(--sky-center);
+}
+.periods[data-slot='tabs-list'] {
+	--nav-active-background: var(--primary);
+	--nav-active-foreground: var(--primary-foreground);
+	--nav-item-radius: 0.55rem;
+	color: var(--foreground);
+	background: var(--muted);
+	width: 17rem;
+}
+.periods [data-slot='tabs-trigger'] {
+	border-color: transparent;
+	padding-inline: 0.2rem;
+}
+.periods [data-slot='tabs-trigger'][data-state='inactive']:hover {
+	background: var(--accent);
+	color: var(--foreground);
+}
+.periods label:has(:focus-visible) {
+	outline: 0.125rem solid var(--ring);
+	outline-offset: 0.125rem;
+}
+.entries {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	gap: 1.5rem;
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}
+.entries > div + div {
+	padding-left: 1.5rem;
+	border-left: 0.0625rem solid var(--border);
+}
+.when {
+	color: var(--muted-foreground);
+	font-size: 0.87rem;
+	flex-wrap: wrap;
+	gap: 0.1rem 0.65rem;
+	margin-bottom: 0.38rem;
+}
+.entries:has(> div + div) .when {
+	flex-direction: column;
+	align-items: start;
+}
+.when strong {
+	font-size: 1rem;
+	font-weight: 560;
+	color: var(--primary);
+}
+.source {
+	margin-top: 1rem;
+	color: var(--muted-foreground);
+	gap: 0.45rem;
+	font-size: 0.79rem;
+}
+.source a {
+	color: var(--primary);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+.source svg {
+	color: var(--engraving);
+	width: 1rem;
+	height: 1rem;
+	flex: none;
+}
+.loading {
+	color: var(--muted-foreground);
+	min-height: 8rem;
+}
+.error {
+	flex-wrap: wrap;
+}
+@container atlas (width < 42rem) {
+	.periods[data-slot='tabs-list'] {
+		width: 100%;
+	}
+	.entries {
+		grid-auto-flow: row;
+		gap: 1rem;
+	}
+	.entries > div + div {
+		padding: 1rem 0 0;
+		border: none;
+		border-top: 0.0625rem solid var(--border);
+	}
+}
+@container atlas (width < 21rem) {
+	.seal {
+		display: none;
+	}
+	.periods[data-slot='tabs-list'] [data-slot='tabs-trigger'] {
+		font-size: 0.81rem;
+	}
+}

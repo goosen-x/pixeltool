@@ -32,9 +32,11 @@ export const Navigation = () => {
 							href={href}
 							aria-current={active ? 'page' : undefined}
 							className={cn(
-								'cursor-pointer rounded-lg [corner-shape:squircle] px-4 py-2 text-sm font-medium transition-colors',
+								'inline-flex cursor-pointer items-center px-4 transition-colors',
+								'min-h-[var(--nav-item-height)] rounded-[var(--nav-item-radius)] [corner-shape:var(--nav-item-shape)]',
+								'text-[length:var(--nav-item-font-size)] leading-[var(--nav-item-line-height)] font-[number:var(--nav-item-font-weight)]',
 								active
-									? 'bg-primary text-primary-foreground'
+									? 'bg-[var(--nav-active-background)] text-[color:var(--nav-active-foreground)]'
 									: 'text-muted-foreground hover:bg-muted hover:text-foreground'
 							)}
 						>

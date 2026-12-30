@@ -1,154 +1,180 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { Card } from '@/components/ui/card'
-import {
-	toolBar,
-	toolFooterBar,
-	toolToggleOption,
-	toolToggleTrack
-} from '@/lib/ui/tool-pill'
+import { useState } from 'react'
+import { Minus, Plus, Calculator } from 'lucide-react'
+import { Card, CardContent } from '@/components/gooseui/card'
+import { Button } from '@/components/gooseui/button'
+import { Input } from '@/components/gooseui/input'
+import { Label } from '@/components/gooseui/label'
+import { Tabs, TabsList, TabsTrigger } from '@/components/gooseui/tabs'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
-import {
-	LaborField,
-	money,
-	parseNumber,
-	ResultTile
-} from '@/components/tools/LaborField'
-import { calculateNdfl, grossFromNet } from '@/lib/utils/tax'
+import { money, parseNumber } from '@/components/tools/LaborField'
+import { salaryEstimate } from '@/lib/utils/salary'
+import { SalaryResult, YearBreakdown } from './SalaryResult'
 import { SalaryCalculatorSeo } from './SalaryCalculatorSeo'
-import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
+import styles from './salary.module.css'
 
-type Direction = 'fromGross' | 'fromNet'
-
-const DIRECTIONS: [Direction, string][] = [
-	['fromGross', 'Оклад → на руки'],
-	['fromNet', 'На руки → оклад']
-]
+const presets = [80000, 150000, 250000]
+function groupDigits(raw: string) {
+	const compact = raw.replace(/\s/g, '')
+	if (compact.length > 20 || !/^\d+([.,]\d*)?$/.test(compact)) return raw
+	return compact.replace(/^\d+/, digits =>
+		digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+	)
+}
 
 export default function SalaryCalculatorPage() {
 	const widget = getWidgetById('salary-calculator')!
-
-	const [direction, setDirection] = useState<Direction>('fromGross')
-	const [monthly, setMonthly] = useState('150000')
+	const [fromGross, setFromGross] = useState(true)
+	const [monthly, setMonthly] = useState('150 000')
 	const [children, setChildren] = useState('0')
+	const amount = parseNumber(monthly)
+	const count = Number(children)
+	const childrenError =
+		!/^\d*$/.test(children.trim()) || !Number.isSafeInteger(count)
+	const invalidFormat =
+		!!monthly.trim() &&
+		(amount === null ||
+			amount * 12 > Number.MAX_SAFE_INTEGER ||
+			!/^(?:\d+(?:[.,]\d{0,2})?|[.,]\d{1,2})$/.test(monthly.replace(/\s/g, '')))
+	const result =
+		amount === null || invalidFormat || childrenError
+			? null
+			: salaryEstimate(amount, count, fromGross)
 
-	const result = useMemo(() => {
-		const value = parseNumber(monthly)
-		const kids = parseNumber(children) ?? 0
-		if (value === null || value < 0) return null
-
-		// Годовой доход: шкала НДФЛ прогрессивная и считается за год,
-		// поэтому от месячной суммы переходим к годовой и обратно.
-		const yearly = value * 12
-		const income = direction === 'fromGross' ? yearly : grossFromNet(yearly)
-		if (income === null) return null
-
-		// Стандартный вычет на детей уменьшает облагаемую базу
-		const deduction = Math.min(income, kids * 1400 * 12)
-		const taxable = Math.max(0, income - deduction)
-		const computed = calculateNdfl(taxable)
-		if (!computed) return null
-
-		const net = income - computed.tax
-		return {
-			grossYear: income,
-			taxYear: computed.tax,
-			netYear: net,
-			grossMonth: income / 12,
-			taxMonth: computed.tax / 12,
-			netMonth: net / 12,
-			effective: income > 0 ? (computed.tax / income) * 100 : 0,
-			deduction
-		}
-	}, [monthly, children, direction])
-
+	const amountError =
+		invalidFormat || (!!monthly.trim() && !childrenError && !result)
+	let hint = 'Для стандартного налогового вычета'
+	if (childrenError) hint = 'Введите целое число от нуля.'
+	else if (count && result && result.gross > 0) {
+		hint = result.deduction
+			? `Вычет за год ${money(result.deduction)} ₽ · ${result.months} мес.`
+			: 'Доход за январь выше лимита для вычета.'
+	}
 	return (
 		<WidgetSEOWrapper widget={widget}>
-			<Card className='overflow-hidden p-0'>
-				<div className={toolBar}>
-					<div className={toolToggleTrack}>
-						{DIRECTIONS.map(([value, label]) => (
-							<button
-								key={value}
-								type='button'
-								onClick={() => setDirection(value)}
-								aria-pressed={direction === value}
-								className={toolToggleOption(direction === value)}
+			<Card className={styles.card}>
+				<div className={styles.layout}>
+					<CardContent className={styles.form}>
+						<Tabs
+							value={fromGross ? 'gross' : 'net'}
+							onValueChange={v => setFromGross(v === 'gross')}
+						>
+							<TabsList
+								variant='navigation'
+								aria-label='Направление расчёта'
+								className={styles.direction}
+								indicatorClassName={styles.indicator}
 							>
-								{label}
-							</button>
-						))}
-					</div>
-				</div>
-
-				<div className='grid gap-4 px-5 py-6 sm:grid-cols-2 sm:px-6'>
-					<LaborField
-						label={
-							direction === 'fromGross'
-								? 'Оклад в месяц до налога'
-								: 'Сумма на руки в месяц'
-						}
-						suffix='₽'
-						value={monthly}
-						onChange={setMonthly}
-					/>
-					<LaborField
-						label='Детей до 18 лет'
-						value={children}
-						onChange={setChildren}
-						hint='Стандартный вычет 1400 ₽ в месяц на каждого'
-					/>
-				</div>
-
-				{result ? (
-					<>
-						<div className='grid gap-3 border-t px-5 py-6 text-center sm:grid-cols-3 sm:px-6'>
-							<ResultTile
-								value={money(result.grossMonth)}
-								label='Начислено в месяц'
-							/>
-							<ResultTile
-								value={money(result.taxMonth)}
-								label={`НДФЛ, ${result.effective.toFixed(2).replace('.', ',')}%`}
-								accent='primary'
-							/>
-							<ResultTile
-								value={money(result.netMonth)}
-								label='На руки в месяц'
-								accent='green'
-							/>
-						</div>
-
-						<div className='border-t px-5 py-4 text-sm text-muted-foreground sm:px-6'>
-							<p>
-								За год: начислено {money(result.grossYear)} ₽, налог{' '}
-								{money(result.taxYear)} ₽, на руки {money(result.netYear)} ₽.
-							</p>
-							{result.deduction > 0 && (
-								<p>
-									Вычет на детей за год: {money(result.deduction)} ₽, на эту
-									сумму уменьшена облагаемая база.
+								<TabsTrigger value='gross' className={styles.option}>
+									Оклад → на руки
+								</TabsTrigger>
+								<TabsTrigger value='net' className={styles.option}>
+									На руки → оклад
+								</TabsTrigger>
+							</TabsList>
+						</Tabs>
+						<div>
+							<Label className='cursor-pointer' htmlFor='salary-amount'>
+								{fromGross
+									? 'Оклад в месяц до налога'
+									: 'Сумма на руки в месяц'}
+							</Label>
+							<div className={styles.field}>
+								<Input
+									id='salary-amount'
+									inputMode='decimal'
+									placeholder='0'
+									autoComplete='off'
+									value={monthly}
+									onChange={event => setMonthly(event.target.value)}
+									onBlur={() => setMonthly(groupDigits(monthly))}
+									aria-invalid={amountError}
+									aria-describedby={amountError ? 'salary-error' : undefined}
+								/>
+								<span aria-hidden='true'>₽</span>
+							</div>
+							{amountError && (
+								<p id='salary-error' className={styles.error} role='alert'>
+									Введите сумму от нуля, например 150 000,50.
 								</p>
 							)}
+							<div className={styles.presets}>
+								{presets.map(v => (
+									<Button
+										type='button'
+										size='sm'
+										variant='outline'
+										aria-label={`Установить ${money(v)} рублей`}
+										key={v}
+										data-current={amount === v && !amountError}
+										onClick={() => setMonthly(groupDigits(String(v)))}
+									>
+										{money(v)}
+									</Button>
+								))}
+							</div>
 						</div>
-					</>
-				) : (
-					<p className='border-t px-5 py-12 text-center text-sm text-muted-foreground sm:px-6'>
-						Введите сумму
-					</p>
-				)}
-
-				<div className={toolFooterBar}>
-					<span className='text-sm text-muted-foreground'>
-						Взносы в фонды платит работодатель сверх оклада, из вашей зарплаты
-						они не удерживаются и здесь не показаны
-					</span>
+						<div>
+							<div className={styles.children}>
+								<Label htmlFor='salary-kids' className='cursor-pointer'>
+									Детей до 18 лет
+								</Label>
+								<div className={styles.stepper}>
+									<Button
+										type='button'
+										variant='ghost'
+										size='icon'
+										aria-label='Убрать ребёнка'
+										disabled={childrenError || count <= 0}
+										onClick={() => setChildren(String(count - 1))}
+									>
+										<Minus />
+									</Button>
+									<Input
+										id='salary-kids'
+										inputMode='numeric'
+										placeholder='0'
+										value={children}
+										onChange={event => setChildren(event.target.value)}
+										aria-invalid={childrenError}
+										aria-describedby='salary-deduction'
+									/>
+									<Button
+										type='button'
+										variant='ghost'
+										size='icon'
+										aria-label='Добавить ребёнка'
+										disabled={childrenError || count >= Number.MAX_SAFE_INTEGER}
+										onClick={() => setChildren(String(count + 1))}
+									>
+										<Plus />
+									</Button>
+								</div>
+							</div>
+							<p
+								id='salary-deduction'
+								className={childrenError ? styles.error : styles.hint}
+								role={childrenError ? 'alert' : undefined}
+							>
+								{hint}
+							</p>
+						</div>
+					</CardContent>
+					{result ? (
+						<SalaryResult result={result} fromGross={fromGross} />
+					) : (
+						<div className={styles.empty}>
+							<Calculator aria-hidden='true' />
+							{!monthly.trim()
+								? 'Введите сумму для расчёта'
+								: 'Исправьте данные, чтобы увидеть расчёт'}
+						</div>
+					)}
 				</div>
+				{result && <YearBreakdown result={result} />}
 			</Card>
-
-			<ToolScreenshot slug='salary-calculator' />
 			<SalaryCalculatorSeo />
 		</WidgetSEOWrapper>
 	)

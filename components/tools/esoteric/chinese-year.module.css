@@ -1,0 +1,78 @@
+.year {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 5%;
+	align-items: center;
+	margin-top: 0.75rem;
+	padding: 1.45rem 2% 0.65rem;
+	border-top: 0.0625rem solid var(--border);
+}
+.identity {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+}
+.identity svg {
+	flex: none;
+	width: clamp(4rem, 10cqi, 5rem);
+	color: var(--primary);
+}
+.identity h3 {
+	margin: 0.15rem 0 0.4rem;
+	font-size: clamp(1.35rem, 3.25cqi, 1.85rem);
+}
+.label,
+.dates,
+.note {
+	color: var(--muted-foreground);
+	font-size: 0.82rem;
+}
+.dates {
+	text-wrap: balance;
+}
+.details {
+	font-size: 0.93rem;
+	line-height: 1.55;
+}
+.traits {
+	display: flex;
+	align-items: center;
+	gap: 0.48rem;
+	color: var(--primary);
+	font-weight: 560;
+	margin-bottom: 0.28rem;
+}
+.swatch {
+	flex: none;
+	width: 0.75rem;
+	height: 0.75rem;
+	border-radius: 50%;
+	box-shadow:
+		0 0 0 0.0625rem var(--sky-edge),
+		0 0 0 0.125rem var(--halo);
+	margin-inline: 0.125rem;
+}
+.note {
+	margin-top: 0.55rem;
+}
+@container atlas (width < 42rem) {
+	.year {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1rem;
+		padding: 1.25rem 0 0.4rem;
+	}
+	.identity {
+		gap: 0.8rem;
+	}
+}
+@container atlas (width < 20rem) {
+	.identity svg {
+		width: 3.4rem;
+	}
+	.identity h3 {
+		font-size: 1.25rem;
+	}
+	.dates {
+		font-size: 0.78rem;
+	}
+}

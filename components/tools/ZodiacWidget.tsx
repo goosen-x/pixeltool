@@ -4,6 +4,10 @@ import Link from 'next/link'
 import { CalendarDays } from 'lucide-react'
 import { Atlas } from './esoteric/Atlas'
 import { Glyph } from './esoteric/Glyph'
+import { chineseZodiac } from '@/lib/utils/chinese-zodiac'
+import { YearSeal } from './esoteric/YearSeal'
+import yearStyles from './esoteric/chinese-year.module.css'
+import { HoroscopeCard } from './esoteric/HoroscopeCard'
 import { ZodiacDial } from './esoteric/ZodiacDial'
 import { Button } from './esoteric/ui/button'
 import { Label } from './esoteric/ui/label'
@@ -115,7 +119,10 @@ function Fields({
 				</div>
 			)}
 			<p className={styles.hint} role='status'>
-				{note || 'Год и время важны на границе знаков.'}
+				{note ||
+					(b.year
+						? 'Год и время важны на границе знаков.'
+						: 'Укажите год рождения, чтобы узнать знак по китайскому календарю.')}
 			</p>
 		</div>
 	)
@@ -141,6 +148,7 @@ export function ZodiacWidget({
 	const { signs: calculated, details, note } = calculate(birth)
 	const signs = manual === null ? calculated : [all[manual]]
 	const [sign, other] = signs
+	const year = chineseZodiac(birth.year, birth.month, birth.day)
 	return (
 		<Atlas title='Зодиакальный круг'>
 			<div className={styles.hero}>
@@ -201,6 +209,37 @@ export function ZodiacWidget({
 					)}
 				</div>
 			</div>
+			<div aria-live='polite' aria-atomic='true'>
+				{year && (
+					<section className={yearStyles.year} aria-label='Китайский календарь'>
+						<div className={yearStyles.identity}>
+							<YearSeal animal={year.animal} />
+							<div>
+								<p className={yearStyles.label}>Китайский календарь</p>
+								<h3>{year.title}</h3>
+								<p className={yearStyles.dates}>{year.range}</p>
+							</div>
+						</div>
+						<div className={yearStyles.details}>
+							<p className={yearStyles.traits}>
+								<span
+									className={yearStyles.swatch}
+									style={{ backgroundColor: year.swatch }}
+								/>
+								Цвет года — {year.color} · {year.polarity}
+							</p>
+							<p>{year.meaning}</p>
+							{year.previous && (
+								<p className={yearStyles.note}>
+									На дату рождения китайский Новый год ещё не наступил, поэтому
+									знак относится к {year.lunarYear} году.
+								</p>
+							)}
+						</div>
+					</section>
+				)}
+			</div>
+			{!other && <HoroscopeCard sign={sign} />}
 			{!expectedSign && (
 				<div className={styles.list}>
 					{all.map(s => (

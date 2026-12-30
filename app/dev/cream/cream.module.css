@@ -1,0 +1,457 @@
+.preview {
+	width: min(100% - 1.5rem, 67rem);
+	margin: 1.75rem auto 4rem;
+	container-type: inline-size;
+}
+.bar {
+	position: sticky;
+	top: var(--chrome-h, 5rem);
+	z-index: 5;
+	background: var(--background);
+	padding-block: 0.5rem 0.85rem;
+}
+.selected {
+	display: none;
+}
+@container (max-width:54rem) {
+	.label {
+		display: none;
+	}
+	.selected {
+		display: block;
+		font-weight: 500;
+		text-align: center;
+		margin-top: 0.5rem;
+		font-size: 0.875rem;
+	}
+}
+.stage {
+	position: relative;
+	isolation: isolate;
+}
+.stage > section:has(> [data-slot='star-field']) {
+	--sun-content: none;
+	background: transparent;
+	color-scheme: light;
+}
+.preview .stage > section > [data-slot='star-field'] {
+	display: none;
+}
+:global(.dark) .stage > section {
+	--sky-center: #fff5df;
+	--sky-edge: #fffefb;
+	--stars: #b6812c;
+	--engraving: #8d692e;
+	--halo: #ba8a3f;
+	--primary: #1d3359;
+	--foreground: #192844;
+	--muted-foreground: #545f73;
+	--accent: #f6ecd6;
+	--paper: #fdfaf3;
+	--input: #d6cdbb;
+	--accent-foreground: var(--primary);
+	--border: #e2d7c1;
+	--ring: #9b690e;
+	--line: #27375621;
+	--picked: #faedce;
+	--picked-text: #72490d;
+	--background: #fff;
+	--primary-foreground: #fff;
+	--muted: #f2ecdf;
+	--popover: var(--background);
+	--popover-foreground: var(--foreground);
+	--destructive: #ac3010;
+}
+.scene {
+	--x: 27%;
+	--y: clamp(15rem, 29cqw, 19rem);
+	position: absolute;
+	inset: 0;
+	isolation: isolate;
+	overflow: hidden;
+	border-radius: 1.25rem;
+	pointer-events: none;
+	z-index: -1;
+}
+.scene > div,
+.scene:before,
+.scene:after {
+	position: absolute;
+	pointer-events: none;
+}
+.paper {
+	background:
+		radial-gradient(ellipse at 42% 60%, #fffdf5b5, transparent 71%),
+		linear-gradient(116deg, #f3e5c7, #fcf5e5 36%, #f8eaca);
+}
+.paper:before,
+.wash:after {
+	content: '';
+	inset: 0;
+	background:
+		repeating-linear-gradient(
+			86deg,
+			transparent 0 0.09rem,
+			#916f3816 0.1rem,
+			transparent 0.14rem 0.26rem
+		),
+		repeating-linear-gradient(
+			3deg,
+			transparent 0 0.11rem,
+			#aa753715 0.125rem,
+			transparent 0.16rem 0.23rem
+		),
+		repeating-linear-gradient(
+			164deg,
+			transparent 0 0.08rem,
+			#fff9 0.105rem,
+			transparent 0.14rem 0.33rem
+		);
+	opacity: 0.42;
+}
+.gold {
+	inset: 0;
+	mask-image: linear-gradient(
+		90deg,
+		black,
+		#000a 28%,
+		transparent 42% 69%,
+		black 89%
+	);
+}
+.gold i {
+	position: absolute;
+	width: 0.49rem;
+	height: 0.3rem;
+	clip-path: polygon(5% 29%, 47% 0, 95% 26%, 78% 58%, 97% 98%, 14% 75%);
+	background: linear-gradient(
+		34deg,
+		#ae711a,
+		#eed189 40%,
+		#ae711a 69%,
+		#ffe8a6
+	);
+}
+.gold i:nth-child(3n) {
+	width: 0.8rem;
+	height: 0.065rem;
+	background: #ab8a48;
+	clip-path: none;
+}
+.gold i:nth-child(3n + 1) {
+	width: 0.2rem;
+	height: 0.18rem;
+}
+.rays {
+	background: radial-gradient(
+		ellipse 75% 75% at var(--x) var(--y),
+		#ffe4a8 2%,
+		#fff3d4 52%,
+		#fffaf0 100%
+	);
+}
+.fan {
+	left: var(--x);
+	top: var(--y);
+	width: min(180cqw, 90rem);
+	aspect-ratio: 1;
+	transform: translate(-50%, -50%);
+	background:
+		repeating-conic-gradient(
+			from 6deg,
+			#fff9 0deg,
+			transparent 3.8deg,
+			#d99d381c 6deg,
+			#fff8 8deg,
+			transparent 12deg,
+			transparent 14deg,
+			#f8cc6f44 15deg
+		),
+		repeating-conic-gradient(#c58d2d49 0 0.18deg, transparent 0.3deg 3.75deg);
+	mask-image: radial-gradient(
+		closest-side,
+		black 10%,
+		#000b 27%,
+		#0003 58%,
+		transparent 100%
+	);
+}
+.rays:after {
+	content: '';
+	inset: 0;
+	background: radial-gradient(ellipse at 68% 42%, #fffaf0ce, transparent 53%);
+}
+.wash {
+	background: #fffaef;
+}
+.paint {
+	inset: -10%;
+	background:
+		radial-gradient(
+			ellipse 22% 55% at 10% 12%,
+			#f59b7580,
+			#fec19161 55%,
+			transparent 80%
+		),
+		radial-gradient(
+			ellipse 24% 48% at 27% 4%,
+			#f7b76f77,
+			#fac5a42b 72%,
+			transparent 76%
+		),
+		radial-gradient(
+			ellipse 26% 48% at 40% 107%,
+			#f4b99491,
+			#ffda9775 55%,
+			transparent 77%
+		),
+		radial-gradient(
+			ellipse 38% 89% at 90% 115%,
+			#88b8c5c4,
+			#94bed393 54%,
+			#b4d2ec5c 71%,
+			transparent 80%
+		),
+		radial-gradient(
+			ellipse 24% 64% at 106% 52%,
+			#9375a893,
+			#bbb4e474 67%,
+			transparent 87%
+		),
+		radial-gradient(ellipse 20% 62% at 7% 91%, #d1a5b88a, transparent 82%),
+		radial-gradient(ellipse 26% 34% at 69% 0%, #ffda898c, transparent);
+}
+.wash:after {
+	opacity: 0.2;
+}
+.paths {
+	background: radial-gradient(ellipse at 60% 48%, #fffcf5 15%, #f8efd9 96%);
+}
+.orbits {
+	inset: 0;
+	mask-image: linear-gradient(
+		to right,
+		#000 9%,
+		#0004 19%,
+		#0004 43%,
+		#0001 53%,
+		transparent 72%,
+		#000 94%
+	);
+}
+.orbits i {
+	position: absolute;
+	display: block;
+	width: 77%;
+	height: 80%;
+	border: 0.0625rem solid #b78a46a1;
+	border-radius: 50%;
+	top: -11%;
+	left: -30%;
+	transform: rotate(-18deg);
+}
+.orbits i:before,
+.orbits i:after {
+	content: '';
+	position: absolute;
+	left: 100%;
+	top: 50%;
+	width: 0.58rem;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	transform: translate(-50%, -50%);
+	background: radial-gradient(circle at 30% 20%, #ffe3a1, #c08c32 60%, #946327);
+	box-shadow:
+		0 0 0 0.15rem #fef9eb,
+		0 0 0 0.2rem #c8994f66;
+}
+.orbits i:after {
+	left: 50%;
+	top: 100%;
+	width: 0.34rem;
+}
+.orbits i:nth-child(2) {
+	width: 126%;
+	height: 78%;
+	left: -9%;
+	top: -13%;
+	transform: rotate(12deg);
+}
+.orbits i:nth-child(3) {
+	width: 58%;
+	height: 111%;
+	left: 79%;
+	top: -22%;
+	transform: rotate(40deg);
+}
+.orbits i:nth-child(3):before {
+	left: 0;
+}
+.orbits i:nth-child(4) {
+	width: 55%;
+	height: 70%;
+	left: 69%;
+	top: -33%;
+	transform: rotate(-18deg);
+}
+.orbits i:nth-child(4):before {
+	left: 0;
+}
+.tree {
+	background: linear-gradient(
+		125deg,
+		#ede2c6,
+		#fff6dc 26%,
+		#fffaf0 56%,
+		#f5eacc
+	);
+}
+.tree:after {
+	content: '';
+	inset: 0;
+	background: linear-gradient(
+		123deg,
+		#6e591b0f 8%,
+		transparent 21% 60%,
+		#9973290c 64%,
+		#6e641119 80%,
+		transparent 87%
+	);
+}
+.branch {
+	left: 75%;
+	top: 5%;
+	width: 38%;
+	height: 3rem;
+	border-radius: 50%;
+	color: #676127;
+	border-top: 0.15rem solid currentColor;
+	transform: rotate(-38deg);
+	filter: blur(0.18rem);
+	opacity: 0.23;
+	transform-origin: 50% 30%;
+}
+.branch i {
+	position: absolute;
+	bottom: 100%;
+	height: clamp(3rem, 10cqw, 6rem);
+	width: clamp(1rem, 3.1cqw, 2rem);
+	background: currentColor;
+	transform-origin: 0 100%;
+	transform: rotate(var(--r)) scale(var(--s));
+	border-radius: 100% 0 100% 0;
+}
+.branch i:nth-child(odd) {
+	transform: rotate(calc(180deg + var(--r))) scale(var(--s));
+}
+.branch:nth-child(2) {
+	left: -16%;
+	top: 69%;
+	width: 40%;
+	transform: rotate(31deg);
+	filter: blur(0.31rem);
+	opacity: 0.17;
+}
+.branch:nth-child(3) {
+	left: 79%;
+	top: 78%;
+	width: 33%;
+	transform: rotate(33deg);
+	filter: blur(0.48rem);
+	opacity: 0.18;
+}
+@keyframes sun {
+	to {
+		transform: translate(-50%, -50%) rotate(9deg);
+	}
+}
+@keyframes wind {
+	to {
+		rotate: 3deg;
+	}
+}
+@keyframes path {
+	to {
+		offset-distance: 100%;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.fan {
+		animation: sun 18s ease-in-out infinite alternate;
+	}
+	.branch {
+		animation: wind 7s ease-in-out infinite alternate;
+	}
+	.branch:nth-child(2) {
+		animation-delay: -5s;
+		animation-duration: 9s;
+	}
+	.branch:nth-child(3) {
+		animation-delay: -2s;
+	}
+	.orbits i:before,
+	.orbits i:after {
+		left: 0;
+		top: 0;
+		offset-path: ellipse(50% 50% at center);
+		offset-rotate: 0deg;
+		transform: none;
+		animation: path 61s linear infinite;
+		animation-delay: -10s;
+	}
+	.orbits i:after {
+		animation-delay: -47s;
+	}
+	.orbits i:nth-child(2):before {
+		animation-delay: -22s;
+	}
+	.orbits i:nth-child(3):before {
+		animation-delay: -30s;
+	}
+	.orbits i:nth-child(4):before {
+		animation-delay: -18s;
+	}
+}
+
+@container (max-width:47rem) {
+	.scene {
+		--x: 50%;
+		--y: clamp(12.6rem, 54cqw, 14.7rem);
+	}
+	.gold,
+	.orbits {
+		mask-image: linear-gradient(
+			to right,
+			#000,
+			#0001 14%,
+			transparent 40% 60%,
+			#0001 86%,
+			#000
+		);
+	}
+	.branch {
+		left: 72%;
+		width: 48%;
+		top: 4%;
+	}
+	.branch:nth-child(2) {
+		left: -17%;
+		top: 37%;
+	}
+	.branch:nth-child(3) {
+		left: 81%;
+		top: 66%;
+	}
+	.fan {
+		width: 205cqw;
+	}
+	.paint {
+		inset: -4% -13%;
+	}
+}
+:global(.dark) .stage > section select {
+	background-color: var(--background);
+}
+:global(.dark) .stage > section select:hover {
+	background-color: var(--accent);
+}

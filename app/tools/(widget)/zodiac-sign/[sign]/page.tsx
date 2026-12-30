@@ -128,8 +128,8 @@ export default async function ZodiacSignPage(props: Params) {
 			</div>
 
 			<ZodiacWidget
-				initialMonth={sign.startMonth}
-				initialDay={sign.startDay}
+				initialMonth={sign.endMonth}
+				initialDay={8}
 				expectedSign={sign.id}
 			/>
 

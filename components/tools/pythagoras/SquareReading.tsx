@@ -113,7 +113,7 @@ export function SquareReading({
 	}
 
 	return (
-		<div className='grid gap-8 @[580px]:grid-cols-[17rem_minmax(0,1fr)] @[720px]:grid-cols-[22rem_minmax(0,1fr)]'>
+		<div className='grid grid-cols-1 gap-8 @[36.25rem]:grid-cols-[17rem_minmax(0,1fr)] @[45rem]:grid-cols-[22rem_minmax(0,1fr)]'>
 			<div className='mx-auto w-full max-w-sm space-y-6 self-start @[580px]:sticky @[580px]:top-4'>
 				<div className='@container -mx-2 @[330px]:mx-0'>
 					<SquareBoard

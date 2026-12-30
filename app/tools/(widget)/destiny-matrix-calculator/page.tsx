@@ -1,5 +1,6 @@
 'use client'
 
+import { StarField } from '@/components/gooseui/star-field'
 import { useEffect, useMemo, useState } from 'react'
 import { useToday } from '@/lib/hooks/useToday'
 import Image from 'next/image'
@@ -289,6 +290,7 @@ export default function DestinyMatrixCalculatorPage() {
 						s.atlas + ' mt-6 scroll-mt-[calc(var(--chrome-h,5rem)+1rem)]'
 					}
 				>
+					<StarField />
 					<DestinyMatrixNarrative result={result} birthDate={birthDate} />
 				</div>
 			)}

@@ -427,11 +427,6 @@ export const toolScreenshots: Record<string, ToolScreenshotCopy> = {
 		alt: 'Калькулятор НДФЛ: доход, ступени налоговых ставок и итоговая сумма налога',
 		caption: 'Расчёт НДФЛ по прогрессивной шкале'
 	},
-	'salary-calculator': {
-		file: 'kalkulyator-zarplaty',
-		alt: 'Калькулятор зарплаты: оклад, банковская карта и перевод начисленной суммы в сумму на руки',
-		caption: 'Расчёт зарплаты до и после удержания НДФЛ'
-	},
 	'service-length-calculator': {
 		file: 'kalkulyator-stazha',
 		alt: 'Калькулятор стажа: трудовая книжка, календарные периоды и временная шкала работы',
