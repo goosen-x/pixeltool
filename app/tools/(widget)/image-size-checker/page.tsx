@@ -1,5 +1,7 @@
 'use client'
 
+import { taskCompleted } from '@/lib/analytics/floor-timing'
+
 import { Fragment, useState, useCallback, useRef } from 'react'
 import Image from 'next/image'
 import { Card } from '@/components/ui/card'
@@ -336,6 +338,7 @@ export default function ImageSizeCheckerPage() {
 		}
 
 		setImages(prev => [...prev, ...newImages])
+		if (newImages.length) taskCompleted('image')
 		readingRef.current = false
 		setIsReading(false)
 	}, [])

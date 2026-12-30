@@ -1,6 +1,11 @@
 'use client'
 
 import { useEffect } from 'react'
+import {
+	floorRendered,
+	floorSlice,
+	observeFloor
+} from '@/lib/analytics/floor-timing'
 import { dev } from '@/lib/config/env'
 import { ADS_DISABLED } from '@/lib/config/ads'
 import { loadYandexAds } from './loadYandexAds'
@@ -31,15 +36,25 @@ export function MobileBottomAd() {
 	useEffect(() => {
 		if (ADS_DISABLED || dev) return
 
+		const stop = observeFloor()
+		const statId = floorSlice()
+		let disposed = false
 		loadYandexAds()
 		window.yaContextCb = window.yaContextCb || []
 		window.yaContextCb.push(() => {
+			if (disposed) return
 			window.Ya?.Context?.AdvManager?.render({
 				blockId: BLOCK_ID,
 				type: 'floorAd',
-				platform: 'touch'
+				platform: 'touch',
+				...(statId ? { statId } : {}),
+				onRender: floorRendered
 			})
 		})
+		return () => {
+			disposed = true
+			stop?.()
+		}
 	}, [])
 
 	return null

@@ -1,5 +1,7 @@
 'use client'
 
+import { taskCompleted } from '@/lib/analytics/floor-timing'
+
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Check, Copy } from 'lucide-react'
@@ -22,6 +24,7 @@ export function CopySymbolInline({
 	const copy = async () => {
 		try {
 			await navigator.clipboard.writeText(char)
+			taskCompleted('article')
 			setCopied(true)
 			toast.success(`Скопировано: ${name} (${codepoint})`)
 			window.setTimeout(() => setCopied(false), 2000)

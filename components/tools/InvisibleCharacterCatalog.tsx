@@ -1,5 +1,7 @@
 'use client'
 
+import { taskCompleted } from '@/lib/analytics/floor-timing'
+
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Check, Copy } from 'lucide-react'
@@ -42,6 +44,7 @@ export function InvisibleCharacterCatalog() {
 	const copy = async (codepoint: string, char: string, name: string) => {
 		setSelected({ char, name: `${name} (${codepoint})` })
 		if (await copyInvisible(char)) {
+			taskCompleted('symbol')
 			setCopied(codepoint)
 			setTimeout(() => setCopied(null), 2000)
 			toast.success(`Скопировано: ${name} (${codepoint})`)

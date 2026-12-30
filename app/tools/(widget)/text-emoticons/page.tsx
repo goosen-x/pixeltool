@@ -1,5 +1,7 @@
 'use client'
 
+import { taskCompleted } from '@/lib/analytics/floor-timing'
+
 import { useState, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { Card } from '@/components/ui/card'
@@ -86,6 +88,7 @@ export default function TextEmoticonsPage() {
 	const handleCopyEmoticon = async (emoticon: string) => {
 		try {
 			await copyText(emoticon)
+			taskCompleted('emoticon')
 			setManualCopy(null)
 			setCopiedEmoticon(emoticon)
 			toast.success(`Скопировано: ${emoticon}`)
