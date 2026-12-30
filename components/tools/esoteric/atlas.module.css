@@ -57,8 +57,9 @@
 	--popover: #1d273e;
 	--popover-foreground: #fff;
 	--sky-glow: #283c68bf;
-	--star-color: #dceaff;
-	--star-accent: #ffe3bf;
+	--star-core: #fff;
+	--star-color: #cfe4ff;
+	--star-accent: #ffe0ac;
 	color-scheme: dark;
 }
 .atlas {

@@ -1,5 +1,6 @@
-/* The host establishes an isolated stacking context. Only the small lights fade. */
+/* The host establishes an isolated stacking context. The sky is static except for the small lights. */
 .field {
+  container-type: size;
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -18,6 +19,8 @@
   --dust: color-mix(in srgb, currentColor 52%, transparent);
   --dim: color-mix(in srgb, currentColor 32%, transparent);
   background:
+    radial-gradient(circle at 37% 53%, var(--dust) 0.02rem, transparent 0.094rem) 0 0 / 8.4rem 12.1rem,
+    radial-gradient(circle at 93% 54%, var(--dim) 0.011rem, transparent 0.071rem) 0 0 / 5.3rem 5.8rem,
     radial-gradient(circle at 17% 32%, var(--dust) 0.02rem, transparent 0.085rem) 0 0 / 11.3rem 10.1rem,
     radial-gradient(circle at 82% 19%, var(--dim), transparent 0.068rem) 0 0 / 6.7rem 7.3rem,
     radial-gradient(circle at 55% 83%, var(--dust), transparent 0.063rem) 0 0 / 9.7rem 5.3rem,
@@ -28,105 +31,217 @@
 
 .field > span {
   position: absolute;
-  inline-size: 1rem;
-  block-size: 1rem;
-  margin: -0.5rem;
-  background: radial-gradient(circle, currentColor 0.035rem, var(--aura) 0.102rem, transparent 0.46rem);
-  --aura: color-mix(in srgb, currentColor 21%, transparent);
-  opacity: 0.57;
-  animation: shimmer var(--period) ease-in-out var(--phase) infinite;
+  inset: 0 auto auto 0;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  margin: -1.25rem;
+  --core: var(--star-core, currentColor);
+  --haze: color-mix(in srgb, currentColor 32%, transparent);
+  --rim: color-mix(in srgb, currentColor 7%, transparent);
+  --ray: color-mix(in srgb, currentColor 68%, transparent);
+  background: radial-gradient(circle, var(--core) 0.045rem, currentColor 0.076rem, var(--haze) 0.146rem, var(--rim) 0.43rem, transparent 1.18rem);
+  opacity: 0.62;
+  transform: translate(var(--a)) scale(0.7);
 }
 
+/* Tapered diffraction streaks with a faint, shorter secondary pair. */
+.field > span::before,
+.field > span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 47% 2.45%, var(--core), var(--ray) 21%, var(--rim) 73%, transparent),
+    radial-gradient(ellipse 2.1% 39%, var(--core), var(--ray) 15%, var(--rim) 76%, transparent);
+  transform: rotate(-7deg);
+}
+.field > span::after {
+  transform: rotate(38deg) scale(0.46);
+  opacity: 0.44;
+}
 .field > span:nth-child(3n) {
   color: var(--star-accent, var(--primary));
 }
-
-.field > span:nth-child(even) {
-  background: radial-gradient(circle, currentColor 0.018rem, var(--aura) 0.079rem, transparent 0.26rem);
+.field > span:nth-child(even)::before {
+  transform: rotate(-7deg) scale(0.66, 0.87);
+  opacity: 0.7;
+}
+.field > span:nth-child(4n + 1)::before,
+.field > span:nth-child(4n + 1)::after {
+  content: none;
 }
 
-/* Different periods and negative offsets let the sky start mid-cycle. */
+/* Static coordinates keep the pattern stable during hydration. Every point
+   is used once per long cycle. A light changes place only while invisible. */
 .field > span:nth-child(1) {
-  inset-inline-start: 7%;
-  inset-block-start: min(11%, 4.84rem);
-  --period: 27s;
-  --phase: -4s;
+  --period: 74s;
+  --phase: -47.2s;
+  --a: 7cqw, min(11cqh, 4.84rem);
+  --b: 35cqw, min(96cqh, 42.24rem);
+  --c: 96cqw, min(96cqh, 42.24rem);
+  --d: 68cqw, min(5cqh, 2.2rem);
+  --e: 49cqw, min(69cqh, 30.36rem);
+  --f: 23cqw, min(35cqh, 15.4rem);
+  --g: 89cqw, min(96cqh, 42.24rem);
+  --h: 65cqw, min(59cqh, 25.96rem);
 }
 .field > span:nth-child(2) {
-  inset-inline-start: 22%;
-  inset-block-start: min(4%, 1.76rem);
-  --period: 43s;
-  --phase: -26s;
+  --period: 68s;
+  --phase: -18.1s;
+  --a: 22cqw, min(4cqh, 1.76rem);
+  --b: 70cqw, min(34cqh, 14.96rem);
+  --c: 31cqw, min(15cqh, 6.6rem);
+  --d: 87cqw, min(44cqh, 19.36rem);
+  --e: 31cqw, min(26cqh, 11.44rem);
+  --f: 57cqw, min(64cqh, 28.16rem);
+  --g: 45cqw, min(18cqh, 7.92rem);
+  --h: 80cqw, min(96cqh, 42.24rem);
 }
 .field > span:nth-child(3) {
-  inset-inline-start: 92%;
-  inset-block-start: min(14%, 6.16rem);
-  --period: 32s;
-  --phase: -14s;
+  --period: 82s;
+  --phase: -49.3s;
+  --a: 92cqw, min(14cqh, 6.16rem);
+  --b: 42cqw, min(60cqh, 26.4rem);
+  --c: 61cqw, min(22cqh, 9.68rem);
+  --d: 16cqw, min(50cqh, 22rem);
+  --e: 70cqw, min(16cqh, 7.04rem);
+  --f: 13cqw, min(4cqh, 1.76rem);
+  --g: 61cqw, min(33cqh, 14.52rem);
+  --h: 70cqw, min(94cqh, 41.36rem);
 }
 .field > span:nth-child(4) {
-  inset-inline-start: 41%;
-  inset-block-start: min(26%, 11.44rem);
-  --period: 38s;
-  --phase: -8s;
+  --period: 72s;
+  --phase: -34.2s;
+  --a: 41cqw, min(26cqh, 11.44rem);
+  --b: 80cqw, min(53cqh, 23.32rem);
+  --c: 5cqw, min(76cqh, 33.44rem);
+  --d: 41cqw, min(7cqh, 3.08rem);
+  --e: 28cqw, min(87cqh, 38.28rem);
+  --f: 11cqw, min(21cqh, 9.24rem);
+  --g: 81cqw, min(67cqh, 29.48rem);
+  --h: 35cqw, min(66cqh, 29.04rem);
 }
 .field > span:nth-child(5) {
-  inset-inline-start: 3%;
-  inset-block-start: min(47%, 20.68rem);
-  --period: 35s;
-  --phase: -20s;
+  --period: 78s;
+  --phase: -39.8s;
+  --a: 3cqw, min(47cqh, 20.68rem);
+  --b: 54cqw, min(8cqh, 3.52rem);
+  --c: 19cqw, min(84cqh, 36.96rem);
+  --d: 69cqw, min(51cqh, 22.44rem);
+  --e: 27cqw, min(67cqh, 29.48rem);
+  --f: 92cqw, min(4cqh, 1.76rem);
+  --g: 54cqw, min(94cqh, 41.36rem);
+  --h: 73cqw, min(43cqh, 18.92rem);
 }
 .field > span:nth-child(6) {
-  inset-inline-start: 81%;
-  inset-block-start: min(6%, 2.64rem);
-  --period: 29s;
-  --phase: -1s;
+  --period: 87s;
+  --phase: -85.8s;
+  --a: 81cqw, min(6cqh, 2.64rem);
+  --b: 27cqw, min(44cqh, 19.36rem);
+  --c: 73cqw, min(65cqh, 28.6rem);
+  --d: 30cqw, min(58cqh, 25.52rem);
+  --e: 97cqw, min(68cqh, 29.92rem);
+  --f: 54cqw, min(79cqh, 34.76rem);
+  --g: 63cqw, min(13cqh, 5.72rem);
+  --h: 72cqw, min(78cqh, 34.32rem);
 }
 .field > span:nth-child(7) {
-  inset-inline-start: 97%;
-  inset-block-start: min(53%, 23.32rem);
-  --period: 41s;
-  --phase: -10s;
+  --period: 70s;
+  --phase: -64.7s;
+  --a: 97cqw, min(53cqh, 23.32rem);
+  --b: 48cqw, min(87cqh, 38.28rem);
+  --c: 80cqw, min(23cqh, 10.12rem);
+  --d: 21cqw, min(18cqh, 7.92rem);
+  --e: 86cqw, min(31cqh, 13.64rem);
+  --f: 43cqw, min(96cqh, 42.24rem);
+  --g: 37cqw, min(48cqh, 21.12rem);
+  --h: 96cqw, min(43cqh, 18.92rem);
 }
 .field > span:nth-child(8) {
-  inset-inline-start: 17%;
-  inset-block-start: min(67%, 29.48rem);
-  --period: 31s;
-  --phase: -16s;
+  --period: 83s;
+  --phase: -18.2s;
+  --a: 17cqw, min(67cqh, 29.48rem);
+  --b: 58cqw, min(53cqh, 23.32rem);
+  --c: 7cqw, min(62cqh, 27.28rem);
+  --d: 87cqw, min(88cqh, 38.72rem);
+  --e: 36cqw, min(37cqh, 16.28rem);
+  --f: 80cqw, min(38cqh, 16.72rem);
+  --g: 9cqw, min(84cqh, 36.96rem);
+  --h: 65cqw, min(43cqh, 18.92rem);
 }
 .field > span:nth-child(9) {
-  inset-inline-start: 62%;
-  inset-block-start: min(72%, 31.68rem);
-  --period: 37s;
-  --phase: -33s;
+  --period: 76s;
+  --phase: -75.5s;
+  --a: 62cqw, min(72cqh, 31.68rem);
+  --b: 16cqw, min(32cqh, 14.08rem);
+  --c: 90cqw, min(64cqh, 28.16rem);
+  --d: 17cqw, min(96cqh, 42.24rem);
+  --e: 8cqw, min(39cqh, 17.16rem);
+  --f: 50cqw, min(33cqh, 14.52rem);
+  --g: 9cqw, min(53cqh, 23.32rem);
+  --h: 75cqw, min(7cqh, 3.08rem);
 }
 .field > span:nth-child(10) {
-  inset-inline-start: 77%;
-  inset-block-start: min(88%, 38.72rem);
-  --period: 26s;
-  --phase: -9s;
+  --period: 80s;
+  --phase: -69.4s;
+  --a: 77cqw, min(88cqh, 38.72rem);
+  --b: 95cqw, min(34cqh, 14.96rem);
+  --c: 45cqw, min(43cqh, 18.92rem);
+  --d: 80cqw, min(76cqh, 33.44rem);
+  --e: 14cqw, min(76cqh, 33.44rem);
+  --f: 50cqw, min(53cqh, 23.32rem);
+  --g: 15cqw, min(13cqh, 5.72rem);
+  --h: 73cqw, min(57cqh, 25.08rem);
 }
 .field > span:nth-child(11) {
-  inset-inline-start: 6%;
-  inset-block-start: min(93%, 40.92rem);
-  --period: 33s;
-  --phase: -7s;
+  --period: 67s;
+  --phase: -34.2s;
+  --a: 6cqw, min(93cqh, 40.92rem);
+  --b: 62cqw, min(92cqh, 40.48rem);
+  --c: 3cqw, min(27cqh, 11.88rem);
+  --d: 51cqw, min(24cqh, 10.56rem);
+  --e: 41cqw, min(78cqh, 34.32rem);
+  --f: 90cqw, min(55cqh, 24.2rem);
+  --g: 36cqw, min(87cqh, 38.28rem);
+  --h: 88cqw, min(23cqh, 10.12rem);
 }
 .field > span:nth-child(12) {
-  inset-inline-start: 94%;
-  inset-block-start: min(79%, 34.76rem);
-  --period: 39s;
-  --phase: -24s;
+  --period: 85s;
+  --phase: -36.7s;
+  --a: 94cqw, min(79cqh, 34.76rem);
+  --b: 33cqw, min(76cqh, 33.44rem);
+  --c: 56cqw, min(40cqh, 17.6rem);
+  --d: 68cqw, min(85cqh, 37.4rem);
+  --e: 97cqw, min(22cqh, 9.68rem);
+  --f: 22cqw, min(57cqh, 25.08rem);
+  --g: 88cqw, min(73cqh, 32.12rem);
+  --h: 85cqw, min(15cqh, 6.6rem);
 }
 
 @keyframes shimmer {
-  0%, 42%, 100% { opacity: 0.14; }
-  19% { opacity: 0.98; }
-  58% { opacity: 0.32; }
-  69% { opacity: 0.24; }
-  82% { opacity: 0.67; }
+  0%, 10%, 100% { opacity: 0; transform: translate(var(--a)) scale(0.46); }
+  4.1% { opacity: 1; transform: translate(var(--a)) scale(1); }
+  13%, 22% { opacity: 0; transform: translate(var(--b)) scale(0.48); }
+  16.7% { opacity: 0.78; transform: translate(var(--b)) scale(0.72); }
+  24%, 34.5% { opacity: 0; transform: translate(var(--c)) scale(0.44); }
+  28.4% { opacity: 0.94; transform: translate(var(--c)) scale(0.95); }
+  38%, 47.5% { opacity: 0; transform: translate(var(--d)) scale(0.54); }
+  41.6% { opacity: 0.87; transform: translate(var(--d)) scale(0.83); }
+  49%, 60% { opacity: 0; transform: translate(var(--e)) scale(0.45); }
+  53.8% { opacity: 1; transform: translate(var(--e)) scale(1.08); }
+  63%, 72.5% { opacity: 0; transform: translate(var(--f)) scale(0.51); }
+  67.2% { opacity: 0.82; transform: translate(var(--f)) scale(0.77); }
+  75%, 84% { opacity: 0; transform: translate(var(--g)) scale(0.46); }
+  78.9% { opacity: 0.97; transform: translate(var(--g)) scale(0.91); }
+  88%, 98% { opacity: 0; transform: translate(var(--h)) scale(0.52); }
+  92.4% { opacity: 0.88; transform: translate(var(--h)) scale(0.86); }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .field > span {
+    animation: shimmer var(--period) ease-in-out var(--phase) infinite;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .field > span {
     animation: none;
