@@ -1,5 +1,16 @@
 /** Размеры и описания схем общие для текста страницы и JSON-LD. */
 export const toolDiagrams = {
+	'pythagoras-square': {
+		src: '/images/tools/diagrams/pythagoras-square-example.png',
+		alt: 'В квадрате Пифагора для 15.04.1990 четыре единицы. Две взяты из даты рождения и две из рабочего числа 11.',
+		width: 1440,
+		height: 660,
+		mobile: {
+			src: '/images/tools/diagrams/pythagoras-square-example-mobile.png',
+			width: 720,
+			height: 1160
+		}
+	},
 	mandalart: {
 		src: '/images/tools/diagrams/mandalart-example.png',
 		alt: 'В Мандаларте восемь направлений вокруг цели переходят в центры восьми блоков по восемь шагов.',

@@ -243,12 +243,6 @@ export const toolScreenshots: Record<string, ToolScreenshotCopy> = {
 		caption:
 			'18 бесплатных публичных API с живым JSON-ответом без ключей и регистрации'
 	},
-	'pythagoras-square': {
-		file: 'kvadrat-pifagora',
-		alt: 'Квадрат Пифагора по дате рождения: девять клеток с цифрами, итоги по строкам, столбцам и диагоналям, рядом расшифровка',
-		caption:
-			'Квадрат Пифагора для даты 15.04.1990: слева цифры по клеткам, справа расшифровка'
-	},
 	'numerology-calculator': {
 		file: 'numerologiya-po-date-rozhdeniya',
 		alt: 'Нумерология по дате рождения: дата, свёртка суммы цифр и число жизненного пути с трактовкой',
