@@ -55,3 +55,22 @@ it('сохраняет ошибочный ввод, прячет итог до �
 		expect(screen.getByRole('status')).toBeVisible()
 	}
 })
+
+it('пересчитывает годовую таблицу при смене суммы и числа детей', () => {
+	render(<SalaryCalculatorPage />)
+	fireEvent.click(screen.getByRole('button', { name: 'Добавить ребёнка' }))
+	fireEvent.click(screen.getByText('По месяцам'))
+	const table = screen.getByRole('table', { name: 'Зарплата по месяцам' })
+	expect(within(table).getAllByRole('row')).toHaveLength(13)
+	expect(within(table).getByRole('row', { name: /Март/ })).toHaveTextContent(
+		/130\s682/
+	)
+	fireEvent.click(screen.getByRole('button', { name: 'Убрать ребёнка' }))
+	fireEvent.click(screen.getByRole('button', { name: /Установить 250/ }))
+	expect(within(table).getByRole('row', { name: /Октябрь/ })).toHaveTextContent(
+		/215\s500/
+	)
+	expect(
+		screen.getByRole('button', { name: 'Скопировать сумму' })
+	).toBeVisible()
+})
