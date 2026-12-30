@@ -287,7 +287,7 @@ export default function DestinyMatrixCalculatorPage() {
 				<div
 					id='destiny-matrix-narrative'
 					className={
-						s.atlas + ' mt-6 scroll-mt-[calc(var(--chrome-h,5rem)+1rem)]'
+						s.atlas + ' dark mt-6 scroll-mt-[calc(var(--chrome-h,5rem)+1rem)]'
 					}
 				>
 					<StarField />

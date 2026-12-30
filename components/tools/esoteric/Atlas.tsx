@@ -17,7 +17,7 @@ export function Atlas({
 	children: ReactNode
 }) {
 	return (
-		<section className={s.atlas}>
+		<section className={s.atlas + ' dark'}>
 			<StarField />
 			<h2 className={s.title}>{title}</h2>
 			{children}

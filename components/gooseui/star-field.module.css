@@ -7,7 +7,10 @@
   overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
-  color: var(--star-color, var(--foreground));
+  /* Resolve system colors locally, even on a light page. */
+  color-scheme: dark;
+  background: var(--star-sky, Canvas);
+  color: var(--star-color, CanvasText);
 }
 
 .field::before {
@@ -60,7 +63,7 @@
   opacity: 0.44;
 }
 .field > span:nth-child(3n) {
-  color: var(--star-accent, var(--primary));
+  color: var(--star-accent, color-mix(in srgb, var(--primary) 38%, CanvasText));
 }
 .field > span:nth-child(even)::before {
   transform: rotate(-7deg) scale(0.66, 0.87);
