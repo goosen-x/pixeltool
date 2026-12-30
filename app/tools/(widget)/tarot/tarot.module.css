@@ -8,6 +8,12 @@
 	flex-wrap: wrap;
 	gap: 0.5rem;
 }
+.modes {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	max-width: 42rem;
+	margin-inline: auto;
+}
 .modes button,
 .commands button {
 	cursor: pointer;
@@ -16,7 +22,8 @@
 	height: auto;
 }
 .modes button {
-	padding: 0.45rem 0.85rem;
+	padding: 0.45rem 0.35rem;
+	height: 100%;
 	background: var(--sky-edge);
 	border: 0.0625rem solid var(--border);
 }
@@ -43,6 +50,16 @@
 	position: relative;
 	isolation: isolate;
 	--card-back: #111d37 url(/images/tarot-back.svg) center/cover;
+}
+.fan {
+	--fan-margin: 0;
+	--fan-max: 100%;
+	--fan-offset: calc((var(--scale) - 1.12) * 50%);
+}
+.cover {
+	position: absolute;
+	inset: 0;
+	background: var(--card-back);
 }
 .instruction[data-hidden='true'] {
 	visibility: hidden;
@@ -251,7 +268,6 @@
 }
 @container atlas (width < 34rem) {
 	.modes {
-		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 	.modes button {
@@ -262,6 +278,9 @@
 		width: 93%;
 		--card-width: 23%;
 		--scale: 1.08;
+	}
+	.fan {
+		--fan-offset: calc((var(--scale) - 1.08) * 50%);
 	}
 	.table[data-single='true'] {
 		--scale: 1.74;

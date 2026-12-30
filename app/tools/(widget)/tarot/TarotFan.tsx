@@ -1,8 +1,8 @@
 import Image from 'next/image'
-import type { CSSProperties, Ref } from 'react'
-import { Button } from '@/components/tools/esoteric/ui/button'
+import type { Ref } from 'react'
+import { CardFan } from '@/components/gooseui/card-fan'
 import type { TarotCard } from '@/lib/constants/tarot-deck'
-import s from './fan.module.css'
+import s from './tarot.module.css'
 
 export const fanSize = 7
 
@@ -11,75 +11,50 @@ export function TarotFan({
 	cards,
 	picked,
 	onPick,
-	shuffled,
-	className = '',
-	motion
+	shuffled
 }: {
 	ref?: Ref<HTMLDivElement>
 	cards: TarotCard[]
 	picked: number | null
 	onPick: (index: number) => void
 	shuffled?: boolean
-	className?: string
-	motion?: string
 }) {
-	const dealt = picked !== null
+	const slots = Array.from({ length: fanSize }, (_, i) => {
+		const card =
+			picked === null ? undefined : cards[(i - picked + fanSize) % fanSize]
+		return {
+			label: card?.name ?? '',
+			face: card && (
+				<Image
+					unoptimized
+					loading='eager'
+					src={card.image}
+					width={600}
+					height={900}
+					alt=''
+					onLoad={event => {
+						event.currentTarget.dataset.ready = ''
+					}}
+					onError={event => {
+						event.currentTarget.dataset.failed = ''
+					}}
+				/>
+			)
+		}
+	})
 	return (
-		<div
-			ref={ref}
-			className={s.fan + ' ' + className}
-			role='group'
-			aria-label='Выберите карту из веера'
-			data-motion={motion}
-			data-dealt={dealt || undefined}
-			data-shuffled={shuffled || undefined}
-			data-single={cards.length === 1 || undefined}
-			inert={dealt}
-		>
-			{Array.from({ length: fanSize }, (_, i) => {
-				const place = picked === null ? -1 : (i - picked + fanSize) % fanSize
-				const card = cards[place]
-				return (
-					<Button
-						key={i}
-						type='button'
-						className={s.slot}
-						variant='ghost'
-						style={
-							{
-								'--i': i - 3,
-								'--direction': Math.sign(i - (picked ?? i))
-							} as CSSProperties
-						}
-						data-place={card ? place : undefined}
-						aria-label={`Вытянуть карту ${i + 1} из ${fanSize}`}
-						onClick={() => onPick(i)}
-					>
-						<span aria-hidden className={s.rest}>
-							<span className={s.back} data-back=''>
-								<span className={s.flip}>
-									{card && (
-										<Image
-											unoptimized
-											loading='eager'
-											src={card.image}
-											width={600}
-											height={900}
-											alt=''
-											onLoad={e => {
-												e.currentTarget.dataset.ready = ''
-											}}
-											onError={e => {
-												e.currentTarget.dataset.failed = ''
-											}}
-										/>
-									)}
-								</span>
-							</span>
-						</span>
-					</Button>
-				)
-			})}
+		<div ref={ref} className={s.fan}>
+			<CardFan
+				cards={slots}
+				selectedIndex={picked}
+				shuffled={shuffled}
+				count={cards.length === 1 ? 1 : 3}
+				back={<span className={s.cover} />}
+				label='Выберите карту из веера'
+				cardName={position => `Вытянуть карту ${position} из ${fanSize}`}
+				resetLabel='Выбранные карты'
+				onDraw={([index]) => onPick(index)}
+			/>
 		</div>
 	)
 }

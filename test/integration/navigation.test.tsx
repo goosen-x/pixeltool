@@ -53,7 +53,10 @@ describe('Header navigation', () => {
 		render(<Header />)
 
 		const toolsLink = screen.getByRole('link', { name: 'Инструменты' })
-		expect(toolsLink).toHaveClass('bg-primary', 'text-primary-foreground')
+		expect(toolsLink).toHaveClass(
+			'bg-[var(--nav-active-background)]',
+			'text-[color:var(--nav-active-foreground)]'
+		)
 		expect(toolsLink).toHaveAttribute('aria-current', 'page')
 	})
 

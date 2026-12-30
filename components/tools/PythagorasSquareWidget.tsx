@@ -3,14 +3,10 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { BirthDateField } from '@/components/tools/BirthDateField'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import {
-	toolBar,
-	toolFooterBar,
-	toolToggleOption,
-	toolToggleTrack
-} from '@/lib/ui/tool-pill'
+import { Button } from '@/components/tools/esoteric/ui/button'
+import { Toggle as ToggleButton } from '@/components/tools/esoteric/ui/toggle'
+import { Atlas } from '@/components/tools/esoteric/Atlas'
+import a from '@/components/tools/esoteric/atlas.module.css'
 import { cn } from '@/lib/utils'
 import {
 	buildSquare,
@@ -37,17 +33,21 @@ function Toggle<T extends string>({
 	onChange: (value: T) => void
 }) {
 	return (
-		<div role='group' aria-label={label} className={toolToggleTrack}>
+		<div
+			role='group'
+			aria-label={label}
+			className='flex flex-wrap justify-center gap-2'
+		>
 			{options.map(([key, text]) => (
-				<button
+				<ToggleButton
 					key={key}
 					type='button'
-					aria-pressed={value === key}
+					pressed={value === key}
 					onClick={() => onChange(key)}
-					className={toolToggleOption(value === key, 'focus-visible:!ring-2')}
+					variant='outline'
 				>
 					{text}
-				</button>
+				</ToggleButton>
 			))}
 		</div>
 	)
@@ -135,8 +135,8 @@ export function PythagorasSquareWidget() {
 	)
 
 	return (
-		<Card className='overflow-clip p-0'>
-			<div className={toolBar}>
+		<Atlas title='Квадрат Пифагора'>
+			<div className={a.sunCorner}>
 				<Toggle
 					label='Для кого считаем'
 					value={mode}
@@ -151,11 +151,7 @@ export function PythagorasSquareWidget() {
 				/>
 			</div>
 
-			<div
-				ref={form}
-				onKeyDown={submitOnEnter}
-				className='space-y-3 px-5 py-6 sm:px-6'
-			>
+			<div ref={form} onKeyDown={submitOnEnter} className='space-y-3 py-6'>
 				<div
 					className={cn(
 						'mx-auto grid items-start gap-4',
@@ -182,7 +178,10 @@ export function PythagorasSquareWidget() {
 						type='button'
 						size='lg'
 						onClick={submit}
-						className='h-[50px] cursor-pointer sm:mt-[30px]'
+						className={cn(
+							a.cta,
+							'min-h-[3.125rem] cursor-pointer sm:mt-[1.875rem]'
+						)}
 					>
 						Рассчитать
 					</Button>
@@ -202,7 +201,7 @@ export function PythagorasSquareWidget() {
 				role='region'
 				aria-label='Результат'
 				tabIndex={-1}
-				className='@container border-t px-5 py-8 focus:outline-none sm:px-6'
+				className='@container border-t py-8 focus:outline-none'
 			>
 				{!ready && (
 					<div className='mx-auto max-w-xs'>
@@ -229,7 +228,7 @@ export function PythagorasSquareWidget() {
 				)}
 			</div>
 
-			<div className={toolFooterBar}>
+			<div className='flex flex-wrap items-center gap-3 border-t pt-4'>
 				<span className='text-sm text-muted-foreground'>
 					Это игра с числами, а не наука: важные решения по ней не принимают.
 				</span>
@@ -243,6 +242,6 @@ export function PythagorasSquareWidget() {
 					</Link>
 				)}
 			</div>
-		</Card>
+		</Atlas>
 	)
 }

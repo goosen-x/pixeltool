@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { TarotFan } from '@/app/tools/(widget)/tarot/TarotFan'
+import { TarotFan } from './TarotFan'
 import { RotateCcw } from 'lucide-react'
 import { MAJOR_ARCANA_DECK } from '@/lib/constants/tarot-deck'
 import { ToggleGroup, ToggleGroupItem } from '@/components/gooseui/toggle-group'
