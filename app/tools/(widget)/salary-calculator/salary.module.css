@@ -19,6 +19,14 @@
 	gap: 1.25rem;
 	padding: 0.25rem;
 }
+.form .direction[data-variant='default'] {
+	--tabs-outer: 0.875rem;
+	--tabs-pad: 0.25rem;
+	width: 100%;
+	height: auto;
+	align-items: stretch;
+	color: var(--color-foreground);
+}
 .form .option {
 	min-height: 2.5rem;
 	height: auto;
@@ -28,14 +36,30 @@
 	text-align: center;
 	font-size: 0.875rem;
 }
-.form .option:has(:checked) {
+.form .indicator {
 	background: var(--color-primary);
-	color: var(--color-primary-foreground);
 	box-shadow: 0 0.0625rem 0.25rem #10234a24;
 }
-:global(.dark) .form .option:has(:checked) {
+:global(.dark) .form .indicator {
 	background: #205cca;
+}
+.form .option[data-state='active'] {
+	background: transparent;
 	color: white;
+	box-shadow: none;
+}
+@supports not (anchor-name: --gooseui-tab) {
+	.direction .indicator {
+		display: block;
+		position: absolute;
+		inset: var(--tabs-pad) auto var(--tabs-pad) var(--tabs-pad);
+		width: calc(50% - var(--tabs-pad));
+		pointer-events: none;
+		transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+	}
+	.direction:has(.option:nth-of-type(2)[data-state='active']) .indicator {
+		transform: translateX(100%);
+	}
 }
 .form .option:has(:focus-visible) {
 	outline: 0.125rem solid var(--color-primary);
@@ -195,6 +219,15 @@
 	letter-spacing: -0.04em;
 	overflow-wrap: anywhere;
 }
+.card .number {
+	font-weight: inherit;
+	vertical-align: middle;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.number :global(.gooseui-sn-col) {
+		transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+}
 .total .copy {
 	color: white;
 	background: #ffffff1a;
@@ -235,19 +268,19 @@
 	margin-top: 0.6rem;
 	flex-wrap: wrap;
 }
-.split span {
+.split > div:last-child > span {
 	display: inline-flex;
 	gap: 0.375rem;
 	align-items: center;
 }
-.split span::before {
+.split > div:last-child > span::before {
 	content: '';
 	width: 0.475rem;
 	height: 0.475rem;
 	border-radius: 50%;
 	background: #46ecd5;
 }
-.split span + span::before {
+.split > div:last-child > span + span::before {
 	background: #ffd230;
 }
 .empty {
@@ -276,10 +309,10 @@
 	gap: 0.625rem;
 }
 .yearLabel svg,
-.yearLabel span:last-child {
+.yearLabel > span:last-child {
 	color: var(--color-primary);
 }
-.yearLabel span:last-child {
+.yearLabel > span:last-child {
 	margin-left: auto;
 	font-size: 0.8rem;
 }
@@ -324,7 +357,7 @@
 	.yearLabel svg {
 		display: none;
 	}
-	.yearLabel span:last-child {
+	.yearLabel > span:last-child {
 		font-size: 0.75rem;
 	}
 	.children label {
@@ -346,7 +379,7 @@
 		display: inline;
 		margin-left: 0.5rem;
 	}
-	.yearLabel span:last-child {
+	.yearLabel > span:last-child {
 		font-size: 0.875rem;
 	}
 }

@@ -74,3 +74,20 @@ it('пересчитывает годовую таблицу при смене �
 		screen.getByRole('button', { name: 'Скопировать сумму' })
 	).toBeVisible()
 })
+
+it('при переключении сохраняет плашку и колонки цифр для плавного перехода', () => {
+	render(<SalaryCalculatorPage />)
+	fireEvent.click(screen.getByRole('button', { name: /Установить 250/ }))
+	const group = screen.getByRole('radiogroup', { name: 'Направление расчёта' })
+	const marker = group.querySelector('[data-slot="tabs-indicator"]')
+	const amount = within(screen.getByRole('status')).getAllByRole(
+		'definition'
+	)[0]
+	const digits = amount.querySelectorAll('.gooseui-sn-col')
+	expect(marker).toBeInTheDocument()
+	expect(digits).toHaveLength(6)
+	fireEvent.click(within(group).getByRole('radio', { name: 'На руки → оклад' }))
+	expect(group.querySelector('[data-slot="tabs-indicator"]')).toBe(marker)
+	expect(amount.querySelectorAll('.gooseui-sn-col')[1]).toBe(digits[1])
+	expect(amount).toHaveTextContent(/289\s412\s₽/)
+})

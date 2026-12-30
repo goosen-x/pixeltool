@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/gooseui/card'
 import { Button } from '@/components/gooseui/button'
 import { Input } from '@/components/gooseui/input'
 import { Label } from '@/components/gooseui/label'
-import { ToggleGroup, ToggleGroupItem } from '@/components/gooseui/toggle-group'
+import { Tabs, TabsList, TabsTrigger } from '@/components/gooseui/tabs'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { money, parseNumber } from '@/components/tools/LaborField'
@@ -57,20 +57,23 @@ export default function SalaryCalculatorPage() {
 			<Card className={styles.card}>
 				<div className={styles.layout}>
 					<CardContent className={styles.form}>
-						<ToggleGroup
-							type='single'
-							aria-label='Направление расчёта'
+						<Tabs
 							value={fromGross ? 'gross' : 'net'}
 							onValueChange={v => setFromGross(v === 'gross')}
-							className='grid w-full grid-cols-2 items-stretch [--tg-outer:0.875rem]'
 						>
-							<ToggleGroupItem value='gross' className={styles.option}>
-								Оклад → на руки
-							</ToggleGroupItem>
-							<ToggleGroupItem value='net' className={styles.option}>
-								На руки → оклад
-							</ToggleGroupItem>
-						</ToggleGroup>
+							<TabsList
+								aria-label='Направление расчёта'
+								className={styles.direction}
+								indicatorClassName={styles.indicator}
+							>
+								<TabsTrigger value='gross' className={styles.option}>
+									Оклад → на руки
+								</TabsTrigger>
+								<TabsTrigger value='net' className={styles.option}>
+									На руки → оклад
+								</TabsTrigger>
+							</TabsList>
+						</Tabs>
 						<div>
 							<Label className='cursor-pointer' htmlFor='salary-amount'>
 								{fromGross

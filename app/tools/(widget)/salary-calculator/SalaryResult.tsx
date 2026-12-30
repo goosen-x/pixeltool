@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CalendarDays, Wallet, Banknote } from 'lucide-react'
 import { CopyButton } from '@/components/gooseui/copy-button'
 import { DetailsAccordionItem } from '@/components/gooseui/details-accordion'
+import { SlidingNumber } from '@/components/gooseui/sliding-number'
 import { Progress } from '@/components/gooseui/progress'
 import {
 	Table,
@@ -30,8 +31,29 @@ const months = [
 	'Ноябрь',
 	'Декабрь'
 ]
-const percent = (n: number) =>
-	n.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + '%'
+function Amount({ value }: { value: number }) {
+	const text = money(value) + ' ₽'
+	// Keep very long amounts wrappable even on narrow screens.
+	if (value >= 10_000_000) return <span>{text}</span>
+	return <SlidingNumber className={styles.number} value={value} text={text} />
+}
+
+function Share({ value }: { value: number }) {
+	const text =
+		value.toLocaleString('ru-RU', {
+			minimumFractionDigits: 2,
+			maximumFractionDigits: 2
+		}) + '%'
+	return (
+		<SlidingNumber
+			className={styles.number}
+			value={value}
+			text={text}
+			decimalSeparator=','
+		/>
+	)
+}
+
 function CopyAmount({ value }: { value: string }) {
 	const [failed, setFailed] = useState(false)
 	return (
@@ -96,17 +118,21 @@ export function SalaryResult({
 						</span>
 					</dt>
 					<dd className={styles.total}>
-						<span>{value} ₽</span>
+						<Amount value={fromGross ? net : gross} />
 						<CopyAmount key={value} value={value} />
 					</dd>
 				</div>
 				<div className={styles.row}>
 					<dt>{fromGross ? 'Оклад до налога' : 'На руки'}</dt>
-					<dd>{money(fromGross ? gross : net)} ₽</dd>
+					<dd>
+						<Amount value={fromGross ? gross : net} />
+					</dd>
 				</div>
 				<div className={styles.row}>
 					<dt>НДФЛ{variablePayout && ' в среднем'}</dt>
-					<dd>{money(tax)} ₽</dd>
+					<dd>
+						<Amount value={tax} />
+					</dd>
 				</div>
 			</dl>
 			<div className={styles.split}>
@@ -117,8 +143,12 @@ export function SalaryResult({
 					indicatorClassName='bg-teal-300 motion-reduce:transition-none'
 				/>
 				<div>
-					<span>На руки {percent(netShare)}</span>
-					<span>НДФЛ {percent(rate)}</span>
+					<span>
+						На руки <Share value={netShare} />
+					</span>
+					<span>
+						НДФЛ <Share value={rate} />
+					</span>
 				</div>
 			</div>
 		</div>
@@ -133,7 +163,10 @@ export function YearBreakdown({ result }: { result: Estimate }) {
 				<span className={styles.yearLabel}>
 					<CalendarDays aria-hidden='true' size='1.25rem' />
 					<span>
-						За год на руки <strong>{money(result.netYear)} ₽</strong>
+						За год на руки{' '}
+						<strong>
+							<Amount value={result.netYear} />
+						</strong>
 					</span>
 					<span>По месяцам</span>
 				</span>
