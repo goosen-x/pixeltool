@@ -1,0 +1,222 @@
+.page {
+	width: min(100% - 2rem, 55rem);
+	margin: 1.5rem auto 4rem;
+	container-type: inline-size;
+}
+.example {
+	margin-top: 1rem;
+}
+.caption,
+.help {
+	color: var(--muted-foreground);
+	font-size: 0.94rem;
+	text-align: center;
+	text-wrap: balance;
+}
+.caption {
+	min-height: 3em;
+}
+.help {
+	font-size: 0.875rem;
+	padding-top: 0.9rem;
+	border-top: 0.0625rem solid var(--border);
+}
+.example .fan {
+	--pick: var(--over, var(--pin));
+	margin-block: clamp(1.5rem, 4.8cqi, 2.8rem) 1.3rem;
+	width: min(96%, 42rem);
+}
+.fan:has(.slot:nth-child(1):is(:hover, :focus-visible)) {
+	--over: -3;
+}
+.fan:has(.slot:nth-child(2):is(:hover, :focus-visible)) {
+	--over: -2;
+}
+.fan:has(.slot:nth-child(3):is(:hover, :focus-visible)) {
+	--over: -1;
+}
+.fan:has(.slot:nth-child(4):is(:hover, :focus-visible)) {
+	--over: 0;
+}
+.fan:has(.slot:nth-child(5):is(:hover, :focus-visible)) {
+	--over: 1;
+}
+.fan:has(.slot:nth-child(6):is(:hover, :focus-visible)) {
+	--over: 2;
+}
+.fan:has(.slot:nth-child(7):is(:hover, :focus-visible)) {
+	--over: 3;
+}
+
+/* The buttons remain in the resting fan. Only their printed backs move. */
+.example .fan .slot[data-slot='button'] {
+	position: absolute;
+	top: 10%;
+	left: 39.5%;
+	width: 21%;
+	height: auto;
+	aspect-ratio: 2/3;
+	padding: 0;
+	border: 0;
+	border-radius: 6%/4%;
+	scale: none;
+	background: transparent;
+	box-shadow: none;
+	pointer-events: none;
+	cursor: pointer;
+}
+.slot::before,
+.rest {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	transform-origin: 50% var(--pivot, 226%);
+	transform: rotate(calc(var(--i) * 10deg));
+}
+.slot::before {
+	content: '';
+	pointer-events: auto;
+	z-index: 1;
+}
+.back {
+	position: absolute;
+	inset: 0;
+	background: var(--card-back);
+	border-radius: inherit;
+	box-shadow:
+		0 0.625rem 1.6rem #0b162d32,
+		0 0.125rem 0.35rem #060c2144;
+	pointer-events: none;
+	--delta: calc(var(--i) - var(--pick));
+	--distance: max(var(--delta), -1 * var(--delta));
+	--selected: max(0, 1 - var(--distance));
+	--moving: clamp(0, 7 - var(--distance), 1);
+	--other: calc(var(--moving) - var(--selected));
+	--side: clamp(-1, var(--delta), 1);
+	--near: clamp(0, 2 - var(--distance), 1);
+	--edge: max(0, var(--i), -1 * var(--i));
+	--room: min(1, (4 - var(--edge)) * 0.39);
+	--rise: calc(-30% * var(--selected));
+	transform: translate(var(--slide, 0%), var(--rise)) rotate(var(--angle, 0deg))
+		scale(var(--zoom, 1));
+	transition: transform var(--duration, 420ms)
+		var(--ease, cubic-bezier(0.22, 0.72, 0.24, 1)) var(--wait, 0ms);
+}
+.back::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	box-shadow:
+		0 0.85rem 1.25rem #21142c42,
+		0 0 0 0.11rem var(--halo);
+	opacity: var(--selected);
+	transition: opacity 0.32s ease;
+}
+.slot:is(:hover, [aria-pressed='true']) .back {
+	pointer-events: auto;
+}
+.slot:focus-visible .back {
+	outline: 0.16rem solid var(--primary);
+	outline-offset: 0.2rem;
+}
+
+/* Keep the stacking order fixed through both halves of every transition. */
+.fan[data-motion='2'] .back {
+	--slide: calc(
+		59% * var(--side) * var(--other) * var(--room) *
+			max(0.28, 1.24 - 0.24 * var(--distance))
+	);
+	--rise: calc(-17% * var(--selected) + 4% * var(--other));
+	--angle: calc(5deg * var(--side) * var(--other) * var(--near));
+	--wait: calc(70ms * var(--selected));
+	--duration: 460ms;
+}
+.fan[data-motion='3'] .back {
+	--wave: max(0, 3 - var(--distance));
+	--rise: calc(-3.65% * var(--wave) * var(--wave));
+	--slide: calc(9% * var(--side) * var(--other) * var(--wave));
+	--duration: 520ms;
+	--wait: calc(60ms * min(2, var(--distance)) * var(--moving));
+	--ease: cubic-bezier(0.24, 0.76, 0.32, 1.13);
+}
+.fan[data-motion='4'] .back {
+	transform-origin: 80% 95%;
+	--angle: calc(-16deg * var(--selected) + 5deg * var(--near) * var(--other));
+	--slide: calc(21% * var(--side) * var(--other) * var(--room));
+	--rise: calc(-19% * var(--selected));
+	--duration: 550ms;
+	--ease: cubic-bezier(0.32, 0.08, 0.17, 1);
+}
+.fan[data-motion='5'] .back {
+	--slide: calc(
+		72% * var(--side) * var(--other) * var(--room) *
+			max(0.15, 1.28 - 0.28 * var(--distance))
+	);
+	--angle: calc(-10deg * var(--i) * var(--selected));
+	--zoom: calc(1 + 0.15 * var(--selected) - 0.12 * var(--other));
+	--rise: calc(-22% * var(--selected) + 11% * var(--other));
+	--duration: 510ms;
+	--ease: cubic-bezier(0.24, 0.7, 0.2, 1);
+}
+@container atlas (width < 34rem) {
+	.example .fan {
+		width: 93%;
+	}
+	.example .fan .slot[data-slot='button'] {
+		width: 23%;
+		left: 38.5%;
+		--pivot: 206%;
+		top: 14%;
+	}
+	.caption {
+		min-height: 4.5em;
+	}
+}
+@container (width < 46rem) {
+	.label {
+		display: none;
+	}
+}
+@media (hover: none) {
+	.mouse {
+		display: none;
+	}
+	.example .fan {
+		--pick: var(--pin);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.back,
+	.back::after {
+		transition: none;
+	}
+}
+.sources {
+	margin-block: 2rem;
+	font-size: 0.925rem;
+}
+.sources ol {
+	list-style: decimal;
+	padding-left: 1.4rem;
+}
+.sources li {
+	margin-top: 0.65rem;
+}
+.sources a {
+	cursor: pointer;
+	color: var(--primary);
+	text-underline-offset: 0.18rem;
+}
+.sources a:hover {
+	text-decoration: underline;
+}
+.sources li::marker,
+.sources span {
+	color: var(--muted-foreground);
+}
+@media (max-width: 21rem) {
+	body:has(.page) [data-site-header] > div:first-child {
+		padding-inline: 0.375rem;
+	}
+}
