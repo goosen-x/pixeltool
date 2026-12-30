@@ -107,7 +107,11 @@ export default function TarotPage() {
 	return (
 		<WidgetSEOWrapper widget={getWidgetById('tarot')!}>
 			<Atlas title='Расклад Таро'>
-				<div className={s.modes} role='group' aria-label='Вид расклада'>
+				<div
+					className={s.modes + ' ' + a.sunDeck}
+					role='group'
+					aria-label='Вид расклада'
+				>
 					{modes.map(({ name }, i) => (
 						<Toggle
 							key={name}

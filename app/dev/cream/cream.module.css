@@ -30,6 +30,7 @@
 	isolation: isolate;
 }
 .stage > section:has(> [data-slot='star-field']) {
+	--sun-content: none;
 	background: transparent;
 	color-scheme: light;
 }

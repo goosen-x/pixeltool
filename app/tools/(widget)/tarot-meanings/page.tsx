@@ -46,7 +46,7 @@ export default function MeaningsPage() {
 	return (
 		<WidgetSEOWrapper widget={getWidgetById('tarot-meanings')!}>
 			<Atlas title='Значения карт Таро'>
-				<div className={s.search}>
+				<div className={s.search + ' ' + a.sunCorner}>
 					<div>
 						<Label htmlFor='card-search' className={a.caption}>
 							Название карты

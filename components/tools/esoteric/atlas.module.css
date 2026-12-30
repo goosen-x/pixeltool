@@ -21,14 +21,90 @@
 	--line: #27375621;
 	--picked: #faedce;
 	--picked-text: #72490d;
-	--sky-glow: #f9e9c685;
+	overflow: clip;
 	background:
-		radial-gradient(
-			ellipse 65% 34rem at 23% 17rem,
-			var(--sky-glow),
-			transparent
+		radial-gradient(ellipse 75% 33rem at 0 12rem, #ffe9b970, transparent),
+		linear-gradient(#fffaf0, var(--paper) 48rem);
+}
+
+/* Anchor light to the artwork, even when the form moves above it. */
+.atlas :is(.art, .dialTheme, .sunDeck, .sunCorner) {
+	position: relative;
+}
+.atlas .dialTheme {
+	--sun-offset: min(50%, 18rem);
+	--sun-size: min(190cqi, 96rem);
+}
+.sunDeck {
+	--sun-top: calc(100% + 3.5rem + min(27cqi, 11rem));
+	--sun-offset: 0%;
+	--sun-size: min(185cqi, 84rem);
+}
+.sunCorner {
+	--sun-left: calc(100% + var(--gutter) + 1.5rem);
+	--sun-top: calc(-1 * var(--gutter) - 6rem);
+	--sun-offset: 0%;
+	--sun-size: min(280cqi, 105rem);
+	--sun-strength: 0.75;
+}
+.atlas :is(.art, .dialTheme, .sunDeck, .sunCorner)::before,
+.atlas :is(.art, .dialTheme, .sunDeck, .sunCorner)::after {
+	content: var(--sun-content, '');
+	position: absolute;
+	pointer-events: none;
+	z-index: -1;
+	left: var(--sun-left, 50%);
+	top: var(--sun-top, 0%);
+	/* Percentage margins follow the width of the square dial, excluding captions. */
+	margin-top: var(--sun-offset, 50%);
+	width: var(--sun-size, min(180cqi, 90rem));
+	aspect-ratio: 1;
+	translate: -50% -50%;
+}
+.atlas :is(.art, .dialTheme, .sunDeck, .sunCorner)::before {
+	background: radial-gradient(
+		closest-side,
+		#ffe4a8 2%,
+		#fff1cfa6 48%,
+		transparent 84%
+	);
+}
+.atlas :is(.art, .dialTheme, .sunDeck, .sunCorner)::after {
+	opacity: var(--sun-strength, 1);
+	background:
+		repeating-conic-gradient(
+			from 6deg,
+			#fff9 0deg,
+			transparent 3.8deg,
+			#d99d381c 6deg,
+			#fff8 8deg,
+			transparent 12deg,
+			transparent 14deg,
+			#f8cc6f44 15deg
 		),
-		var(--paper);
+		repeating-conic-gradient(#c58d2d49 0 0.18deg, transparent 0.3deg 3.75deg);
+	mask-image: radial-gradient(
+		closest-side,
+		black 10%,
+		#000b 27%,
+		#0003 58%,
+		transparent 100%
+	);
+}
+@keyframes sunlight {
+	to {
+		rotate: 9deg;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.atlas :is(.art, .dialTheme, .sunDeck, .sunCorner)::after {
+		animation: sunlight 18s ease-in-out infinite alternate;
+	}
+}
+@container atlas (width < 42rem) {
+	.art {
+		--sun-size: 205cqi;
+	}
 }
 .atlas > [data-slot='star-field'] {
 	display: none;
@@ -60,7 +136,11 @@
 	--accent-foreground: #fff;
 	--popover: #1d273e;
 	--popover-foreground: #fff;
-	--sky-glow: #283c68bf;
+	--sun-content: none;
+	overflow: visible;
+	background:
+		radial-gradient(ellipse 65% 34rem at 23% 17rem, #283c68bf, transparent),
+		var(--paper);
 	--star-sky: transparent;
 	--star-core: #fff;
 	--star-color: #cfe4ff;
