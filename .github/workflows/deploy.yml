@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  IMAGE: ghcr.io/goosen-x/pixeltool
+  IMAGE: ghcr.io/${{ github.repository }}
   DEPLOY_ENV: ${{ (github.ref == 'refs/heads/dev' || github.base_ref == 'dev') && 'preview' || 'production' }}
   SITE_URL: ${{ (github.ref == 'refs/heads/dev' || github.base_ref == 'dev') && 'https://preview.pixeltool.pro' || 'https://pixeltool.pro' }}
   TAG: ${{ github.ref == 'refs/heads/dev' && format('preview-{0}', github.sha) || github.sha }}
@@ -105,7 +105,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # Неизменившиеся слои (картинки из public) берутся из прошлого образа сайта: их не отправляют и не скачивают
-      # заново. Образ ищем по отпечатку в последней сборке main, которую запустил владелец. По метке нельзя:
+      # заново. Образ ищем по отпечатку в последней сборке main, которую запустил goosen-x. По метке нельзя:
       # её может переписать любая ветка, и чужой слой попал бы на сайт
       - name: Прошлый образ сайта
         id: last
@@ -113,7 +113,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUNS: repos/${{ github.repository }}/actions/workflows/deploy.yml/runs?branch=main&event=push&status=success&per_page=1
         run: |
-          run=$(gh api "$RUNS&actor=$GITHUB_REPOSITORY_OWNER" --jq '.workflow_runs[0].id // empty') || true
+          run=$(gh api "$RUNS&actor=goosen-x" --jq '.workflow_runs[0].id // empty') || true
           name=$([ -z "$run" ] || gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" \
             --jq '[.artifacts[].name | select(test("^image-[0-9a-f]{64}$"))][0] // empty') || true
           [ -z "$name" ] || echo "image=type=registry,ref=$IMAGE@sha256:${name#image-}" | tee -a "$GITHUB_OUTPUT"

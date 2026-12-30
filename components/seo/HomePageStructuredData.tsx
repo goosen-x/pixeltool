@@ -21,7 +21,7 @@ export function HomePageStructuredData() {
 		author: {
 			'@type': 'Person',
 			name: 'Dmitry Borisenko',
-			url: 'https://github.com/goosen-x/pixeltool'
+			url: 'https://github.com/gooselabs-x/pixeltool'
 		},
 		publisher: {
 			'@type': 'Organization',
