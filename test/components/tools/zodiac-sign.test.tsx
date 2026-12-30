@@ -55,3 +55,22 @@ describe('zodiac-sign: ввод даты и пограничные резуль�
 		expect(screen.getByRole('heading', { name: 'Рыбы' })).toBeInTheDocument()
 	})
 })
+
+it('считает восточный год по дате рождения независимо от поворота диска', () => {
+	render(<ZodiacWidget initialMonth={2} initialDay={15} />)
+	expect(
+		screen.queryByRole('region', { name: 'Китайский календарь' })
+	).toBeNull()
+	choose('Год рождения', '2018')
+	expect(screen.getByText('Огненный Петух')).toBeInTheDocument()
+	expect(screen.getByText(/относится к 2017 году/)).toBeInTheDocument()
+	choose('День рождения', '16')
+	expect(screen.getByText('Земляная Собака')).toBeInTheDocument()
+	expect(screen.queryByText(/относится к 2017 году/)).toBeNull()
+	fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' })
+	expect(screen.getByText('Земляная Собака')).toBeInTheDocument()
+	choose('Год рождения', '0')
+	expect(
+		screen.queryByRole('region', { name: 'Китайский календарь' })
+	).toBeNull()
+})
