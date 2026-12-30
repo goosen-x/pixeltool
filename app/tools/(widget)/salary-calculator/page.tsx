@@ -62,6 +62,7 @@ export default function SalaryCalculatorPage() {
 							onValueChange={v => setFromGross(v === 'gross')}
 						>
 							<TabsList
+								variant='navigation'
 								aria-label='Направление расчёта'
 								className={styles.direction}
 								indicatorClassName={styles.indicator}

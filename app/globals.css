@@ -516,7 +516,21 @@ code.inline-code {
 }
 
 @layer base {
+	:root,
+	.dark {
+		--nav-active-background: hsl(var(--primary-fill));
+		--nav-active-foreground: hsl(var(--primary-foreground));
+	}
+
 	:root {
+		/* Shared by the header links and GooseUI navigation tabs. */
+		--nav-item-height: 2.25rem;
+		--nav-item-radius: var(--radius);
+		--nav-item-shape: squircle;
+		--nav-item-font-size: 0.875rem;
+		--nav-item-font-weight: 500;
+		--nav-item-line-height: 1.25rem;
+
 		/* New Modern Color Palette - Light Mode */
 		--background: 0 0% 100%;
 		--foreground: 222 84% 5%;

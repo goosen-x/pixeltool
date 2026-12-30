@@ -19,36 +19,19 @@
 	gap: 1.25rem;
 	padding: 0.25rem;
 }
-.form .direction[data-variant='default'] {
-	--tabs-outer: 0.875rem;
-	--tabs-pad: 0.25rem;
+.form .direction {
 	width: 100%;
-	height: auto;
-	align-items: stretch;
 	color: var(--color-foreground);
 }
 .form .option {
-	min-height: 2.5rem;
-	height: auto;
-	padding: 0.45rem 0.125rem;
+	padding-inline: 0.125rem;
 	white-space: normal;
-	line-height: 1.25;
 	text-align: center;
-	font-size: 0.875rem;
-}
-.form .indicator {
-	background: var(--color-primary);
-	box-shadow: 0 0.0625rem 0.25rem #10234a24;
-}
-:global(.dark) .form .indicator {
-	background: #205cca;
-}
-.form .option[data-state='active'] {
-	background: transparent;
-	color: white;
-	box-shadow: none;
 }
 @supports not (anchor-name: --gooseui-tab) {
+	.form .direction .option[data-state='active'] {
+		background: transparent;
+	}
 	.direction .indicator {
 		display: block;
 		position: absolute;
@@ -344,12 +327,12 @@
 	font-weight: 600;
 }
 @container (width < 20rem) {
-	.form .option,
 	.presets button[data-slot='button'] {
 		font-size: 0.75rem;
 	}
 	.form .option {
-		min-height: 2.25rem;
+		padding-inline: 0;
+		letter-spacing: -0.02em;
 	}
 	.stepper input {
 		width: 2rem;

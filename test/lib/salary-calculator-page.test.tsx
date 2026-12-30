@@ -79,6 +79,7 @@ it('при переключении сохраняет плашку и коло�
 	render(<SalaryCalculatorPage />)
 	fireEvent.click(screen.getByRole('button', { name: /Установить 250/ }))
 	const group = screen.getByRole('radiogroup', { name: 'Направление расчёта' })
+	expect(group).toHaveAttribute('data-variant', 'navigation')
 	const marker = group.querySelector('[data-slot="tabs-indicator"]')
 	const amount = within(screen.getByRole('status')).getAllByRole(
 		'definition'
