@@ -3,19 +3,14 @@
 import { useMemo, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import {
-	toolBar,
-	toolFooterBar,
-	toolToggleOption,
-	toolToggleTrack
-} from '@/lib/ui/tool-pill'
+	CalculatorField,
+	CalculatorOptions
+} from '@/components/tools/CalculatorFields'
+import { IncomeResult } from '@/components/tools/IncomeResult'
+import { toolFooterBar } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
-import {
-	LaborField,
-	money,
-	parseNumber,
-	ResultTile
-} from '@/components/tools/LaborField'
+import { money, parseNumber } from '@/components/tools/LaborField'
 import { calculateNdfl, grossFromNet } from '@/lib/utils/tax'
 import { SalaryCalculatorSeo } from './SalaryCalculatorSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
@@ -64,79 +59,78 @@ export default function SalaryCalculatorPage() {
 		}
 	}, [monthly, children, direction])
 
+	const fromGross = direction === 'fromGross'
+	const amountError =
+		monthly.trim() &&
+		(!result ||
+			!/^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(monthly.replace(/\s/g, '')))
+			? 'Введите сумму от нуля, например 150 000.'
+			: null
+	const childrenError =
+		children.trim() &&
+		(!/^\d+$/.test(children.trim()) || parseNumber(children) === null)
+			? 'Введите целое число от нуля.'
+			: null
+
 	return (
 		<WidgetSEOWrapper widget={widget}>
 			<Card className='overflow-hidden p-0'>
-				<div className={toolBar}>
-					<div className={toolToggleTrack}>
-						{DIRECTIONS.map(([value, label]) => (
-							<button
-								key={value}
-								type='button'
-								onClick={() => setDirection(value)}
-								aria-pressed={direction === value}
-								className={toolToggleOption(direction === value)}
-							>
-								{label}
-							</button>
-						))}
+				<div className='space-y-4 p-4 sm:p-6'>
+					<CalculatorOptions
+						label='Направление расчёта'
+						options={DIRECTIONS}
+						value={direction}
+						onChange={setDirection}
+					/>
+					<div className='grid gap-4 sm:grid-cols-2'>
+						<CalculatorField
+							label={
+								fromGross
+									? 'Оклад в месяц до налога, ₽'
+									: 'Сумма на руки в месяц, ₽'
+							}
+							value={monthly}
+							onChange={setMonthly}
+							error={amountError}
+						/>
+						<CalculatorField
+							label='Детей до 18 лет'
+							value={children}
+							onChange={setChildren}
+							inputMode='numeric'
+							hint='Стандартный вычет 1 400 ₽ в месяц на каждого'
+							error={childrenError}
+						/>
 					</div>
 				</div>
-
-				<div className='grid gap-4 px-5 py-6 sm:grid-cols-2 sm:px-6'>
-					<LaborField
-						label={
-							direction === 'fromGross'
-								? 'Оклад в месяц до налога'
-								: 'Сумма на руки в месяц'
-						}
-						suffix='₽'
-						value={monthly}
-						onChange={setMonthly}
-					/>
-					<LaborField
-						label='Детей до 18 лет'
-						value={children}
-						onChange={setChildren}
-						hint='Стандартный вычет 1400 ₽ в месяц на каждого'
-					/>
-				</div>
-
-				{result ? (
+				{result && !amountError && !childrenError ? (
 					<>
-						<div className='grid gap-3 border-t px-5 py-6 text-center sm:grid-cols-3 sm:px-6'>
-							<ResultTile
-								value={money(result.grossMonth)}
-								label='Начислено в месяц'
-							/>
-							<ResultTile
-								value={money(result.taxMonth)}
-								label={`НДФЛ, ${result.effective.toFixed(2).replace('.', ',')}%`}
-								accent='primary'
-							/>
-							<ResultTile
-								value={money(result.netMonth)}
-								label='На руки в месяц'
-								accent='green'
-							/>
-						</div>
-
-						<div className='border-t px-5 py-4 text-sm text-muted-foreground sm:px-6'>
+						<IncomeResult
+							title={fromGross ? 'На руки в месяц' : 'Оклад до налога в месяц'}
+							fromGross={fromGross}
+							gross={money(result.grossMonth)}
+							tax={money(result.taxMonth)}
+							net={money(result.netMonth)}
+							rate={result.effective}
+						/>
+						<div className='border-t px-5 py-4 text-sm text-muted-foreground [overflow-wrap:anywhere] sm:px-6'>
 							<p>
-								За год: начислено {money(result.grossYear)} ₽, налог{' '}
-								{money(result.taxYear)} ₽, на руки {money(result.netYear)} ₽.
+								За год: начислено {money(result.grossYear)} ₽, налог{' '}
+								{money(result.taxYear)} ₽, на руки {money(result.netYear)} ₽.
 							</p>
 							{result.deduction > 0 && (
 								<p>
-									Вычет на детей за год: {money(result.deduction)} ₽, на эту
+									Вычет на детей за год: {money(result.deduction)} ₽, на эту
 									сумму уменьшена облагаемая база.
 								</p>
 							)}
 						</div>
 					</>
 				) : (
-					<p className='border-t px-5 py-12 text-center text-sm text-muted-foreground sm:px-6'>
-						Введите сумму
+					<p className='border-t px-5 py-12 text-center text-sm text-muted-foreground [overflow-wrap:anywhere] sm:px-6'>
+						{amountError || childrenError
+							? 'Исправьте данные, чтобы увидеть расчёт'
+							: 'Введите сумму'}
 					</p>
 				)}
 

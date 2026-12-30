@@ -28,31 +28,28 @@ function result() {
 
 it('даёт выбрать шкалу независимо от резидентства и обновляет доступный результат', () => {
 	render(<NdflCalculatorPage />)
-	const rates = within(screen.getByRole('group', { name: 'Ставка НДФЛ' }))
-	expect(rates.getByRole('button', { name: 'Шкала 13–22%' })).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	)
+	const rates = within(screen.getByRole('radiogroup', { name: 'Ставка НДФЛ' }))
+	expect(rates.getByRole('radio', { name: 'Шкала 13–22%' })).toBeChecked()
 	expect(result()).toHaveTextContent(/13\s000/)
 	expect(result()).toHaveTextContent(/87\s000/)
 
-	fireEvent.click(rates.getByRole('button', { name: 'Ставка 30%' }))
+	fireEvent.click(rates.getByRole('radio', { name: 'Ставка 30%' }))
 	expect(result()).toHaveTextContent(/30\s000/)
 	expect(result()).toHaveTextContent(/70\s000/)
 	expect(
 		screen.getByText(/Для дистанционной работы на российскую компанию/)
 	).toHaveTextContent('выбирайте «Шкала 13–22%»')
 
-	fireEvent.click(rates.getByRole('button', { name: 'Шкала 13–22%' }))
+	fireEvent.click(rates.getByRole('radio', { name: 'Шкала 13–22%' }))
 	expect(result()).toHaveTextContent(/13\s000/)
 	expect(result()).toHaveTextContent(/87\s000/)
 })
 
 it('считает от суммы на руки и объясняет средний месячный результат', () => {
 	render(<NdflCalculatorPage />)
-	fireEvent.click(screen.getByRole('button', { name: 'От суммы на руки' }))
+	fireEvent.click(screen.getByRole('radio', { name: 'От суммы на руки' }))
 	fireEvent.change(
-		screen.getByRole('textbox', { name: 'Сумма на руки', exact: true }),
+		screen.getByRole('textbox', { name: /Сумма на руки в среднем за месяц/ }),
 		{
 			target: { value: '87 000' }
 		}
@@ -63,7 +60,7 @@ it('считает от суммы на руки и объясняет сред�
 
 it('убирает прежний результат при пустом и неверном вводе, принимает ноль', () => {
 	render(<NdflCalculatorPage />)
-	const input = screen.getByRole('textbox', { name: 'Начисленный доход' })
+	const input = screen.getByRole('textbox', { name: /Доход до вычета налога/ })
 	fireEvent.change(input, { target: { value: '' } })
 	expect(screen.queryByRole('status')).not.toBeInTheDocument()
 	expect(
@@ -76,4 +73,20 @@ it('убирает прежний результат при пустом и не
 	fireEvent.change(input, { target: { value: '0' } })
 	expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 	expect(result()).toHaveTextContent('0,00%')
+})
+
+it('уточняет направление и период в заголовке, раскрывает 12 месяцев', () => {
+	render(<NdflCalculatorPage />)
+	expect(within(result()).getByRole('heading')).toHaveTextContent(
+		'От начисленного → на руки в среднем за месяц'
+	)
+	fireEvent.click(screen.getByRole('radio', { name: 'За год' }))
+	fireEvent.click(screen.getByRole('radio', { name: 'От суммы на руки' }))
+	expect(within(result()).getByRole('heading')).toHaveTextContent(
+		'От суммы на руки → начислено за год'
+	)
+	fireEvent.click(screen.getByText('НДФЛ и сумма на руки по месяцам'))
+	expect(
+		within(screen.getByRole('table')).getAllByRole('rowheader')
+	).toHaveLength(12)
 })
