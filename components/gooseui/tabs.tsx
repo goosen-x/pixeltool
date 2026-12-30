@@ -41,7 +41,6 @@ const css = `
 [data-slot="tabs-list"][data-variant="default"] {
   --tabs-outer: var(--radius, .625rem);
   --tabs-pad: .1875rem;
-  gap: var(--tabs-pad);
   padding: var(--tabs-pad);
   border-radius: var(--tabs-outer);
 }
@@ -149,7 +148,10 @@ function TabsList({
 				'relative inline-flex w-fit text-foreground/70',
 				vertical ? 'flex-col items-stretch' : 'items-center justify-center',
 				variant === 'default' &&
-					cn('bg-muted', !vertical && 'h-[var(--control-height,2.25rem)]'),
+					cn(
+						'gap-[var(--tabs-pad)] bg-muted',
+						!vertical && 'h-[var(--control-height,2.25rem)]'
+					),
 				variant === 'underline' &&
 					(vertical
 						? 'gap-0.5 self-start border-l'
