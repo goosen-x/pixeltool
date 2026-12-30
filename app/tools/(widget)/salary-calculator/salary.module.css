@@ -53,12 +53,12 @@
 		display: block;
 		position: absolute;
 		inset: var(--tabs-pad) auto var(--tabs-pad) var(--tabs-pad);
-		width: calc(50% - var(--tabs-pad));
+		width: calc((100% - 3 * var(--tabs-pad)) / 2);
 		pointer-events: none;
 		transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
 	}
 	.direction:has(.option:nth-of-type(2)[data-state='active']) .indicator {
-		transform: translateX(100%);
+		transform: translateX(calc(100% + var(--tabs-pad)));
 	}
 }
 .form .option:has(:focus-visible) {

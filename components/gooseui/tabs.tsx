@@ -41,6 +41,7 @@ const css = `
 [data-slot="tabs-list"][data-variant="default"] {
   --tabs-outer: var(--radius, .625rem);
   --tabs-pad: .1875rem;
+  gap: var(--tabs-pad);
   padding: var(--tabs-pad);
   border-radius: var(--tabs-outer);
 }
