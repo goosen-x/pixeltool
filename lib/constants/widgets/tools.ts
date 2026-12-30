@@ -1827,7 +1827,7 @@ export const toolWidgets: Widget[] = [
 		metaTitle: 'Определить цвет по фото онлайн: HEX и RGB',
 		metaDescription:
 			'Загрузите фото и нажмите на нужную точку: получите название цвета по-русски и код в HEX, RGB и HSL. Файлы не уходят на сервер.',
-		updatedAt: '2026-12-25'
+		updatedAt: '2026-12-31',
 	},
 	{
 		id: 'fraction-calculator',

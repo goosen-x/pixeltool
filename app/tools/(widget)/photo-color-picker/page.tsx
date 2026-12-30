@@ -15,7 +15,7 @@ import {
 	rgbToHex,
 	rgbToHsl,
 	formatHsl,
-	type RGB
+	type RGBA
 } from '@/lib/utils/color-converter'
 import { colorName } from '@/lib/utils/color-name'
 import { PhotoColorPickerSeo } from './PhotoColorPickerSeo'
@@ -257,11 +257,11 @@ export default function PhotoColorPickerPage() {
 		clientX: number
 		clientY: number
 	} | null>(null)
-	const [picked, setPicked] = useState<RGB | null>(null)
-	const [history, setHistory] = useState<RGB[]>([])
+	const [picked, setPicked] = useState<RGBA | null>(null)
+	const [history, setHistory] = useState<RGBA[]>([])
 	const [copiedFormat, setCopiedFormat] = useState<string | null>(null)
 
-	const readPixel = (x: number, y: number): RGB | null => {
+	const readPixel = (x: number, y: number): RGBA | null => {
 		const canvas = canvasRef.current
 		const source = sourceRef.current
 		if (!canvas || !source || isLoading) return null
@@ -277,12 +277,7 @@ export default function PhotoColorPickerPage() {
 			setPixelMessage('Это прозрачный участок. Выберите видимую точку на фото.')
 			return null
 		}
-		setPixelMessage(
-			data[3] < 255
-				? `Непрозрачность ${Math.round((data[3] / 255) * 100)}%. Код цвета указан без учёта фона.`
-				: null
-		)
-		return { r: data[0], g: data[1], b: data[2] }
+		return { r: data[0], g: data[1], b: data[2], a: data[3] / 255 }
 	}
 
 	const drawMagnifier = (
@@ -301,8 +296,8 @@ export default function PhotoColorPickerPage() {
 		ctx.clearRect(0, 0, MAGNIFIER_SIZE, MAGNIFIER_SIZE)
 		ctx.drawImage(
 			source,
-			point.x - half,
-			point.y - half,
+			point.x + 0.5 - half,
+			point.y + 0.5 - half,
 			half * 2,
 			half * 2,
 			0,
@@ -364,14 +359,23 @@ export default function PhotoColorPickerPage() {
 		ctx?.clearRect(0, 0, MAGNIFIER_SIZE, MAGNIFIER_SIZE)
 	}, [hoverPos, touchLoupe])
 
+	const selectColor = (color: RGBA) => {
+		setPicked(color)
+		setPixelMessage(
+			color.a < 1
+				? `Непрозрачность ${Math.round(color.a * 100)}%. Код цвета указан без учёта фона.`
+				: null
+		)
+		setCopiedFormat(null)
+		setCopyError(null)
+	}
+
 	const handlePick = (clientX: number, clientY: number) => {
 		const point = eventToCanvasPoint(clientX, clientY)
 		if (!point) return
 		const rgb = readPixel(point.x, point.y)
 		if (!rgb) return
-		setPicked(rgb)
-		setCopiedFormat(null)
-		setCopyError(null)
+		selectColor(rgb)
 		setHistory(prev => [rgb, ...prev].slice(0, HISTORY_LIMIT))
 	}
 
@@ -793,7 +797,7 @@ export default function PhotoColorPickerPage() {
 									<p className='px-3 text-center text-xs text-muted-foreground'>
 										{hoverPos
 											? 'Нажмите, чтобы зафиксировать цвет'
-											: 'Цвет появится здесь после клика по фото'}
+											: 'Нажмите на фото, чтобы узнать цвет'}
 									</p>
 								)}
 							</div>
@@ -801,7 +805,11 @@ export default function PhotoColorPickerPage() {
 							{/* Все форматы — простым списком друг под другом, без карточек:
 							    строка целиком кликабельна и копирует значение. */}
 							{picked && (
-								<div className='col-span-2 divide-y'>
+								<div className='order-first col-span-2 divide-y md:order-none'>
+									<p className='pb-2 text-xs text-muted-foreground'>
+										Нажмите на строку, чтобы скопировать. Название цвета
+										приблизительное.
+									</p>
 									{FORMATS.map(format => (
 										<button
 											key={format.title}
@@ -849,10 +857,10 @@ export default function PhotoColorPickerPage() {
 								<button
 									key={`${colorHex}-${index}`}
 									type='button'
-									onClick={() => setPicked(color)}
+									onClick={() => selectColor(color)}
 									title={`${colorName(color)}, ${colorHex.toUpperCase()}`}
 									aria-label={`${colorName(color)}, ${colorHex.toUpperCase()}`}
-									className='h-6 w-6 cursor-pointer rounded-full border transition-transform hover:scale-110'
+									className='h-10 w-10 cursor-pointer rounded-full border transition-transform hover:scale-110'
 									style={{ backgroundColor: colorHex }}
 								/>
 							)

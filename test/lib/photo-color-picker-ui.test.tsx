@@ -38,6 +38,8 @@ beforeEach(() => {
 	})
 	vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
 		drawImage,
+		clearRect: vi.fn(),
+		strokeRect: vi.fn(),
 		getImageData: () => ({ data: [59, 130, 246, alpha] })
 	} as unknown as CanvasRenderingContext2D)
 	vi.spyOn(
@@ -110,6 +112,50 @@ describe('выбор цвета', () => {
 		fireEvent.click(canvas, { clientX: 200, clientY: 100 })
 		expect(screen.getByRole('status')).toHaveTextContent('Непрозрачность 50%')
 	})
+	it('центрирует лупу на середине выбранного пикселя', async () => {
+		const canvas = await upload()
+		fireEvent.mouseMove(canvas, { clientX: 200, clientY: 100 })
+		expect(drawImage).toHaveBeenCalledWith(
+			bitmap,
+			1594.625,
+			794.625,
+			13.75,
+			13.75,
+			0,
+			0,
+			110,
+			110
+		)
+	})
+	it('восстанавливает непрозрачность цвета из истории', async () => {
+		const canvas = await upload()
+		alpha = 128
+		fireEvent.click(canvas, { clientX: 200, clientY: 100 })
+		alpha = 255
+		fireEvent.click(canvas, { clientX: 100, clientY: 50 })
+		expect(screen.queryByRole('status')).toBeNull()
+		// В истории два одинаковых RGB с разной непрозрачностью.
+		const history = screen.getAllByRole('button', { name: /, #3B82F6$/ })
+		fireEvent.click(history[1])
+		expect(screen.getByRole('status')).toHaveTextContent('Непрозрачность 50%')
+		fireEvent.click(history[0])
+		expect(screen.queryByRole('status')).toBeNull()
+	})
+	it('убирает подсказку о прозрачной точке при возврате к истории', async () => {
+		const canvas = await upload()
+		fireEvent.click(canvas, { clientX: 200, clientY: 100 })
+		alpha = 0
+		fireEvent.click(canvas, { clientX: 100, clientY: 50 })
+		expect(screen.getByRole('status')).toHaveTextContent(
+			'Это прозрачный участок'
+		)
+		fireEvent.click(screen.getByRole('button', { name: /, #3B82F6$/ }))
+		expect(screen.queryByRole('status')).toBeNull()
+		expect(
+			screen.getByRole('button', { name: /Скопировать HEX/ })
+		).toBeInTheDocument()
+	})
+
 	it('показывает отказ буфера обмена', async () => {
 		const canvas = await upload()
 		fireEvent.click(canvas, { clientX: 200, clientY: 100 })
