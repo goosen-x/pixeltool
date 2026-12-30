@@ -152,7 +152,7 @@ export const toolScreenshots: Record<string, ToolScreenshotCopy> = {
 		file: 'specifichnost-css',
 		alt: 'Калькулятор специфичности CSS: разбор селектора на классы, теги и id с итоговым весом',
 		caption:
-			'Калькулятор веса селектора: видно, какое правило победит в каскаде и почему'
+			'Калькулятор показывает вес селекторов и вклад каждой части. Приоритет !important и слоёв проверяйте отдельно.'
 	},
 	'date-difference-calculator': {
 		file: 'skolko-dney-mezhdu-datami',

@@ -8,6 +8,12 @@ import {
 
 // Эталон сверен с @bramus/specificity (реализация Selectors Level 4)
 const cases: Array<[string, string]> = [
+	// MDN: CSS specificity; W3C Selectors 4, § 13.3.1.
+	['input:focus', '0-1-1'],
+	[':root #myApp input:required', '1-2-1'],
+	[':where(#defaultTheme) a', '0-0-1'],
+	[':is(p, #fakeId)', '1-0-0'],
+	[':nth-child(-n+3 of li.important)', '0-2-1'],
 	['body', '0-0-1'],
 	[String.raw`.\31 23`, '0-1-0'],
 	[String.raw`#\000031 23:hover`, '1-1-0'],
@@ -45,6 +51,29 @@ describe('calculateSpecificity', () => {
 })
 
 describe('extractSelectors', () => {
+	it('сохраняет переносы строк внутри функций и атрибутов', () => {
+		const selector = ':is(\n  #main,\n  .card\n) > a'
+		expect(extractSelectors(`${selector}\n.btn`)).toEqual([selector, '.btn'])
+		expect(
+			calculateSpecificity(extractSelectors(selector)[0]).specificityString
+		).toBe('1-0-1')
+	})
+
+	it('не принимает фигурные скобки в атрибутах за начало CSS-правила', () => {
+		expect(extractSelectors('[data-icon="{"]\n#main')).toEqual([
+			'[data-icon="{"]',
+			'#main'
+		])
+	})
+
+	it('сохраняет экранированные кавычки и скобки в CSS-правилах', () => {
+		const selector = String.raw`a[data-icon="\"{"]:hover`
+		expect(
+			extractSelectors(`${selector} { color: red; }\n.btn { color: blue; }`)
+		).toEqual([selector, '.btn'])
+		expect(calculateSpecificity(selector).specificityString).toBe('0-2-1')
+	})
+
 	it('делит список через запятую на отдельные селекторы', () => {
 		expect(extractSelectors('h1, h2 > a')).toEqual(['h1', 'h2 > a'])
 	})
@@ -80,6 +109,9 @@ describe('getSelectorError', () => {
 		'.',
 		'#',
 		'.btn >',
+		':',
+		'::',
+		'.btn:',
 		'&:hover',
 		'color: red;'
 	])('сообщает об ошибке в %s', selector => {

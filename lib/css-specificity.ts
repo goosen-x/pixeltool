@@ -127,6 +127,12 @@ export function getSelectorError(selector: string): string | null {
 			if ((ch === '.' || ch === '#') && readIdent(selector, i + 1) === i + 1) {
 				return 'После точки или # должно быть имя класса или id.'
 			}
+			if (ch === ':') {
+				const start = i + (selector[i + 1] === ':' ? 2 : 1)
+				if (readIdent(selector, start) === start)
+					return 'После двоеточия нужно имя псевдокласса или псевдоэлемента.'
+				if (selector[i + 1] === ':') i++
+			}
 		}
 	}
 	if (quote) return 'Закройте кавычки в селекторе.'
@@ -320,6 +326,8 @@ const NESTING_AT_RULES =
 export function extractSelectors(source: string): string[] {
 	let text = ''
 	let quote = ''
+	let depth = 0
+	let hasRules = false
 	for (let i = 0; i < source.length; i++) {
 		const ch = source[i]
 		if (ch === '\\') {
@@ -331,6 +339,9 @@ export function extractSelectors(source: string): string[] {
 		if (quote) {
 			if (ch === quote) quote = ''
 		} else if (ch === '"' || ch === "'") quote = ch
+		else if (ch === '[' || ch === '(') depth++
+		else if (ch === ']' || ch === ')') depth = Math.max(0, depth - 1)
+		else if (ch === '{' && depth === 0) hasRules = true
 		else if (ch === '/' && source[i + 1] === '*') {
 			const end = source.indexOf('*/', i + 2)
 			if (end === -1) break
@@ -347,8 +358,8 @@ export function extractSelectors(source: string): string[] {
 		}
 	}
 
-	if (!text.includes('{')) {
-		for (const line of text.split('\n')) {
+	if (!hasRules) {
+		for (const line of splitTopLevel(text, '\n')) {
 			const trimmed = line.trim().replace(/^\/\/.*$/, '')
 			if (trimmed) addList(trimmed)
 		}
@@ -359,6 +370,18 @@ export function extractSelectors(source: string): string[] {
 	let i = 0
 	while (i < text.length) {
 		const ch = text[i]
+		if (ch === '\\') {
+			const end = readEscape(text, i)
+			prelude += text.slice(i, end)
+			i = end
+			continue
+		}
+		if (ch === '[' || ch === '(') {
+			const end = findClosing(text, i, ch, ch === '[' ? ']' : ')') + 1
+			prelude += text.slice(i, end)
+			i = end
+			continue
+		}
 		if (ch === '{') {
 			const head = prelude.trim()
 			prelude = ''
@@ -380,8 +403,11 @@ export function extractSelectors(source: string): string[] {
 			continue
 		}
 		if (ch === '"' || ch === "'") {
-			const close = text.indexOf(ch, i + 1)
-			const end = close === -1 ? text.length : close + 1
+			let end = i + 1
+			while (end < text.length) {
+				if (text[end] === '\\') end = readEscape(text, end)
+				else if (text[end++] === ch) break
+			}
 			prelude += text.slice(i, end)
 			i = end
 			continue
@@ -391,7 +417,7 @@ export function extractSelectors(source: string): string[] {
 	}
 	// Хвост без фигурных скобок: селекторы, вставленные после правил
 	if (prelude.trim()) {
-		for (const line of prelude.split('\n')) {
+		for (const line of splitTopLevel(prelude, '\n')) {
 			if (line.trim() && !line.trim().startsWith('@')) addList(line)
 		}
 	}

@@ -115,7 +115,7 @@ export const cssWidgets: Widget[] = [
 		useCase: 'Разбор конфликтов стилей: расчёт и сравнение веса CSS-селекторов',
 		recommendedTools: ['css-minifier', 'grid-generator', 'flexbox-generator'],
 		difficulty: 'advanced',
-		updatedAt: '2026-12-17',
+		updatedAt: '2026-12-31',
 		tags: ['css', 'специфичность', 'селекторы', 'каскад', 'specificity'],
 		metaDescription:
 			'Посчитайте специфичность CSS-селектора и поймите, почему один стиль перебивает другой. Разбор каскада, !important и типичных конфликтов.'

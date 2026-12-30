@@ -206,6 +206,13 @@ div.container > p::first-line
 						<p className='mt-1 mb-4 text-xs text-muted-foreground'>
 							A-B-C: id · классы, атрибуты, псевдоклассы · теги, псевдоэлементы
 						</p>
+						{results.length > 1 && (
+							<p className='mb-4 text-xs text-muted-foreground'>
+								{hasWinner
+									? 'Сравнивайте вес для одного элемента и свойства, при одинаковых !important и слое каскада.'
+									: 'Вес одинаковый. При прочих равных применяется правило, записанное в CSS позже.'}
+							</p>
+						)}
 						{errors.length > 0 && (
 							<div
 								role='alert'
