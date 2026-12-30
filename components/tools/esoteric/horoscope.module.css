@@ -50,6 +50,7 @@
 	--nav-active-background: var(--primary);
 	--nav-active-foreground: var(--primary-foreground);
 	--nav-item-radius: 0.55rem;
+	isolation: isolate;
 	color: var(--foreground);
 	background: var(--muted);
 	width: 17rem;
@@ -57,6 +58,16 @@
 .periods [data-slot='tabs-trigger'] {
 	border-color: transparent;
 	padding-inline: 0.2rem;
+	transition-property: box-shadow;
+}
+/* Контраст меняется ровно под движущейся плашкой, включая промежуточную вкладку. */
+@media (forced-colors: none) {
+	@supports (anchor-name: --gooseui-tab) {
+		.periodLabel {
+			color: white;
+			mix-blend-mode: difference;
+		}
+	}
 }
 .periods [data-slot='tabs-trigger'][data-state='inactive']:hover {
 	background: var(--accent);

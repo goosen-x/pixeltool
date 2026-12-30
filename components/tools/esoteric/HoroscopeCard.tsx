@@ -68,7 +68,7 @@ export function HoroscopeCard({ sign }: { sign: ZodiacSign }) {
 					>
 						{periods.map(([id, label]) => (
 							<TabsTrigger key={id} value={id}>
-								{label}
+								<span className={s.periodLabel}>{label}</span>
 							</TabsTrigger>
 						))}
 					</TabsList>
