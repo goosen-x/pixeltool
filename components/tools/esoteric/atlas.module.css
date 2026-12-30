@@ -1,3 +1,4 @@
+.atlas,
 .dialTheme {
 	--sky-center: #fff5df;
 	--sky-edge: #fffefb;
@@ -9,7 +10,33 @@
 	--muted-foreground: #545f73;
 	--accent: #f6ecd6;
 }
-.atlas:global(.dark),
+.atlas {
+	position: relative;
+	isolation: isolate;
+	--paper: #fdfaf3;
+	--input: #d6cdbb;
+	--accent-foreground: var(--primary);
+	--border: #e2d7c1;
+	--ring: #9b690e;
+	--line: #27375621;
+	--picked: #faedce;
+	--picked-text: #72490d;
+	--sky-glow: #f9e9c685;
+	background:
+		radial-gradient(
+			ellipse 65% 34rem at 23% 17rem,
+			var(--sky-glow),
+			transparent
+		),
+		var(--paper);
+}
+.atlas > [data-slot='star-field'] {
+	display: none;
+}
+:global(.dark) .atlas > [data-slot='star-field'] {
+	display: block;
+}
+:global(.dark) .atlas,
 :global(.dark) .dialTheme {
 	--sky-center: #2e3961;
 	--sky-edge: #101729;
@@ -21,9 +48,7 @@
 	--muted-foreground: #b9c3d9;
 	--accent: #354361;
 }
-.atlas:global(.dark) {
-	position: relative;
-	isolation: isolate;
+:global(.dark) .atlas {
 	--line: #ffffff18;
 	--picked: #ffffff0b;
 	--picked-text: var(--primary);
@@ -35,17 +60,20 @@
 	--accent-foreground: #fff;
 	--popover: #1d273e;
 	--popover-foreground: #fff;
-	--star-sky:
-		radial-gradient(ellipse 65% 34rem at 23% 17rem, #283c68bf, transparent),
-		var(--paper);
-	background-color: var(--paper);
+	--sky-glow: #283c68bf;
+	--star-sky: transparent;
 	--star-core: #fff;
 	--star-color: #cfe4ff;
 	--star-accent: #ffe0ac;
-	--primary-foreground: #101729;
-	--muted: #26334c;
-	--destructive: #ffb199;
 	color-scheme: dark;
+}
+.atlas {
+	--background: #fff;
+	--primary-foreground: #fff;
+	--muted: #f2ecdf;
+	--popover: var(--background);
+	--popover-foreground: var(--foreground);
+	--destructive: #ac3010;
 	--color-foreground: var(--foreground);
 	--color-background: var(--background);
 	--color-primary: var(--primary);
@@ -68,6 +96,11 @@
 	border-radius: 1.25rem;
 	border: 0.0625rem solid var(--border);
 	box-shadow: none;
+}
+:global(.dark) .atlas {
+	--primary-foreground: #101729;
+	--muted: #26334c;
+	--destructive: #ffb199;
 }
 .atlas * {
 	border-color: var(--border);
