@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { WidgetWrapper, WidgetHeader } from '@/components/widgets'
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs'
 import { WidgetStructuredData } from '@/components/seo/WidgetStructuredData'
+import { getSignById } from '@/lib/utils/zodiac'
 import { getWidgetByPath } from '@/lib/constants/widgets'
 import { buildToolBreadcrumbs } from '@/lib/seo/tool-breadcrumbs'
 import { useAnalytics } from '@/lib/hooks/useAnalytics'
@@ -28,9 +29,11 @@ export function ProjectsLayoutWrapper({ children, toolStats }: Props) {
 	const pathname = usePathname()
 	const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
-	// Extract widget path from URL: /en/projects/widget-name -> widget-name
+	// У страницы знака собственные заголовок и JSON-LD, а рекламная колонка общая.
+	const signSlug = pathname.match(/^\/tools\/zodiac-sign\/([^/]+)\/?$/)?.[1]
+	const isSignPage = signSlug && getSignById(signSlug)
 	const widgetPath = pathname.split('/').pop()
-	const widget = widgetPath ? getWidgetByPath(widgetPath) : null
+	const widget = !isSignPage && widgetPath ? getWidgetByPath(widgetPath) : null
 	const widgetId = widget?.id
 
 	// Track analytics for the current widget
@@ -133,7 +136,7 @@ export function ProjectsLayoutWrapper({ children, toolStats }: Props) {
 					</div>
 					{/* Правый сайдбар с рекламой - скрыт только на мобильных, от lg показан всегда */}
 					<div className='hidden lg:block overflow-y-auto flex-shrink-0'>
-						{widgetId && <ProjectsRightSidebar />}
+						{(widgetId || isSignPage) && <ProjectsRightSidebar />}
 					</div>
 				</div>
 			</main>

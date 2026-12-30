@@ -74,3 +74,27 @@ it('считает восточный год по дате рождения не
 		screen.queryByRole('region', { name: 'Китайский календарь' })
 	).toBeNull()
 })
+
+it('ведёт от выбранного сектора к описанию, а на странице знака к разделу', () => {
+	const { unmount } = render(<ZodiacWidget />)
+	const slider = screen.getByRole('slider')
+	fireEvent.keyDown(slider, { key: 'End' })
+	fireEvent.keyDown(slider, { key: 'ArrowLeft' })
+	const more = () =>
+		screen.getByRole('link', { name: 'Характеристика и совместимость' })
+	expect(more()).toHaveAttribute('href', '/tools/zodiac-sign/vodoley')
+	choose('Месяц рождения', '5')
+	expect(more()).toHaveAttribute('href', '/tools/zodiac-sign/telets')
+	unmount()
+	render(<ZodiacWidget initialMonth={2} expectedSign='vodoley' />)
+	expect(more()).toHaveAttribute('href', '#sign-guide')
+	choose('День рождения', '19')
+	expect(screen.getByRole('link', { name: 'Водолей' })).toHaveAttribute(
+		'href',
+		'#sign-guide'
+	)
+	expect(screen.getByRole('link', { name: 'Рыбы' })).toHaveAttribute(
+		'href',
+		'/tools/zodiac-sign/ryby'
+	)
+})

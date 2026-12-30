@@ -1,5 +1,84 @@
 /** Размеры и описания схем общие для текста страницы и JSON-LD. */
 export const toolDiagrams = {
+	'zodiac-sign': {
+		src: '/images/tools/diagrams/zodiac-vodoley.png',
+		width: 1080,
+		height: 586,
+		alt: '20 января 2023 года по московскому времени в 06:00 знак зодиака ещё Козерог, а в 18:00 уже Водолей. Переход около 11:19.'
+	},
+	'zodiac-oven': {
+		src: '/images/tools/diagrams/zodiac-oven.png',
+		width: 1080,
+		height: 586,
+		alt: '20 марта 2025 года по московскому времени в 06:00 знак зодиака ещё Рыбы, а в 18:00 уже Овен. Переход около 11:50.'
+	},
+	'zodiac-telets': {
+		src: '/images/tools/diagrams/zodiac-telets.png',
+		width: 1080,
+		height: 586,
+		alt: '20 апреля 2023 года по московскому времени в 06:00 знак зодиака ещё Овен, а в 18:00 уже Телец. Переход около 11:10.'
+	},
+	'zodiac-bliznetsy': {
+		src: '/images/tools/diagrams/zodiac-bliznetsy.png',
+		width: 1080,
+		height: 586,
+		alt: '21 мая 2023 года по московскому времени в 06:00 знак зодиака ещё Телец, а в 18:00 уже Близнецы. Переход около 10:11.'
+	},
+	'zodiac-rak': {
+		src: '/images/tools/diagrams/zodiac-rak.png',
+		width: 1080,
+		height: 586,
+		alt: '21 июня 2026 года по московскому времени в 06:00 знак зодиака ещё Близнецы, а в 18:00 уже Рак. Переход около 11:20.'
+	},
+	'zodiac-lev': {
+		src: '/images/tools/diagrams/zodiac-lev.png',
+		width: 1080,
+		height: 586,
+		alt: '22 июля 2024 года по московскому времени в 06:00 знак зодиака ещё Рак, а в 18:00 уже Лев. Переход около 10:42.'
+	},
+	'zodiac-deva': {
+		src: '/images/tools/diagrams/zodiac-deva.png',
+		width: 1080,
+		height: 586,
+		alt: '23 августа 2023 года по московскому времени в 06:00 знак зодиака ещё Лев, а в 18:00 уже Дева. Переход около 12:05.'
+	},
+	'zodiac-vesy': {
+		src: '/images/tools/diagrams/zodiac-vesy.png',
+		width: 1080,
+		height: 586,
+		alt: '23 сентября 2023 года по московскому времени в 06:00 знак зодиака ещё Дева, а в 18:00 уже Весы. Переход около 09:51.'
+	},
+	'zodiac-skorpion': {
+		src: '/images/tools/diagrams/zodiac-skorpion.png',
+		width: 1080,
+		height: 586,
+		alt: '23 октября 2026 года по московскому времени в 06:00 знак зодиака ещё Весы, а в 18:00 уже Скорпион. Переход около 12:40.'
+	},
+	'zodiac-strelets': {
+		src: '/images/tools/diagrams/zodiac-strelets.png',
+		width: 1080,
+		height: 586,
+		alt: '22 ноября 2026 года по московскому времени в 06:00 знак зодиака ещё Скорпион, а в 18:00 уже Стрелец. Переход около 10:23.'
+	},
+	'zodiac-kozerog': {
+		src: '/images/tools/diagrams/zodiac-kozerog.png',
+		width: 1080,
+		height: 586,
+		alt: '21 декабря 2024 года по московскому времени в 06:00 знак зодиака ещё Стрелец, а в 18:00 уже Козерог. Переход около 12:14.'
+	},
+	'zodiac-vodoley': {
+		src: '/images/tools/diagrams/zodiac-vodoley.png',
+		width: 1080,
+		height: 586,
+		alt: '20 января 2023 года по московскому времени в 06:00 знак зодиака ещё Козерог, а в 18:00 уже Водолей. Переход около 11:19.'
+	},
+	'zodiac-ryby': {
+		src: '/images/tools/diagrams/zodiac-ryby.png',
+		width: 1080,
+		height: 586,
+		alt: '19 февраля 2024 года по московскому времени в 06:00 знак зодиака ещё Водолей, а в 18:00 уже Рыбы. Переход около 07:11.'
+	},
+
 	'salary-calculator': {
 		src: '/images/tools/diagrams/salary-calculator-example.png',
 		width: 1440,

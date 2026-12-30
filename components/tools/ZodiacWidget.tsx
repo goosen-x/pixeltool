@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
-import { CalendarDays } from 'lucide-react'
+import { ArrowRight, CalendarDays, ChevronRight } from 'lucide-react'
 import { Atlas } from './esoteric/Atlas'
 import { Glyph } from './esoteric/Glyph'
 import { chineseZodiac } from '@/lib/utils/chinese-zodiac'
@@ -180,6 +180,22 @@ export function ZodiacWidget({
 								</p>
 							</>
 						)}
+						<div className={styles.signLinks}>
+							{signs.map(item => (
+								<Link
+									key={item.id}
+									className={styles.signLink}
+									href={
+										item.id === expectedSign
+											? '#sign-guide'
+											: '/tools/zodiac-sign/' + item.id
+									}
+								>
+									{other ? item.name : 'Характеристика и совместимость'}
+									<ArrowRight size={16} aria-hidden />
+								</Link>
+							))}
+						</div>
 					</div>
 					<Fields
 						birth={birth}
@@ -254,6 +270,7 @@ export function ZodiacWidget({
 							<strong>{s.name}</strong>
 							<span className={styles.full}>{formatRange(s)}</span>
 							<span className={styles.compact}>{range(s)}</span>
+							<ChevronRight size={16} aria-hidden />
 						</Link>
 					))}
 				</div>
