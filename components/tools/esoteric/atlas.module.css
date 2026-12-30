@@ -6,14 +6,14 @@
 	--engraving: #8d692e;
 	--halo: #ba8a3f;
 	--primary: #1d3359;
+	--foreground: #192844;
+	--muted-foreground: #545f73;
+	--accent: #f6ecd6;
 }
 .atlas {
 	position: relative;
 	--paper: #fdfaf3;
-	--foreground: #192844;
-	--muted-foreground: #545f73;
 	--input: #d6cdbb;
-	--accent: #f6ecd6;
 	--accent-foreground: var(--primary);
 	--border: #e2d7c1;
 	--ring: #9b690e;
@@ -33,19 +33,19 @@
 	--stars: #f1d29d;
 	--halo: #f8dda9;
 	--primary: #f1d29d;
+	--foreground: #f7f4ed;
+	--muted-foreground: #b9c3d9;
+	--accent: #354361;
 }
 :global(.dark) .atlas {
 	--line: #ffffff18;
 	--picked: #ffffff0b;
 	--picked-text: var(--primary);
 	--paper: #101625;
-	--foreground: #f7f4ed;
-	--muted-foreground: #b9c3d9;
 	--border: #36405a;
 	--ring: #ffdf95;
 	--input: #505b76;
 	--background: #1d273e;
-	--accent: #354361;
 	--accent-foreground: #fff;
 	--popover: #1d273e;
 	--popover-foreground: #fff;
