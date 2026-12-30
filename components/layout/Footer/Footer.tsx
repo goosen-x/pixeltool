@@ -45,7 +45,7 @@ export const Footer = () => {
 	const socialLinks = [
 		{
 			icon: Github,
-			href: 'https://github.com/goosen-x/pixeltool',
+			href: 'https://github.com/gooselabs-x/pixeltool',
 			label: 'GitHub',
 			showExternal: true
 		},
@@ -73,7 +73,8 @@ export const Footer = () => {
 						</Link>
 						<p className='text-sm text-muted-foreground mb-6 leading-relaxed max-w-sm'>
 							Всё нужное под рукой: QR-коды, случайные числа, конвертер единиц
-							измерения и многое другое. Всё работает прямо в браузере, быстро и бесплатно.
+							измерения и многое другое. Всё работает прямо в браузере, быстро и
+							бесплатно.
 						</p>
 
 						{/* Social Links */}
