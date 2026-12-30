@@ -1,5 +1,14 @@
 'use client'
-import { useState, useEffect, type CSSProperties } from 'react'
+import {
+	useState,
+	useEffect,
+	useRef,
+	useCallback,
+	type CSSProperties
+} from 'react'
+import Image from 'next/image'
+import { RotateCcw } from 'lucide-react'
+import { MAJOR_ARCANA_DECK } from '@/lib/constants/tarot-deck'
 import { ToggleGroup, ToggleGroupItem } from '@/components/gooseui/toggle-group'
 import { Button } from '@/components/gooseui/button'
 import { Atlas } from '@/components/tools/esoteric/Atlas'
@@ -7,23 +16,27 @@ import atlas from '@/components/tools/esoteric/atlas.module.css'
 import tarot from '@/app/tools/(widget)/tarot/tarot.module.css'
 import s from './hover.module.css'
 
+// A repeatable hand makes it possible to compare the same draw across all five motions.
+const hand = [17, 1, 18, 19, 21, 6, 3].map(
+	n => MAJOR_ARCANA_DECK.find(card => card.majorNumber === n)!
+)
 const variants = [
 	[
 		'По радиусу',
-		'Карта скользит вверх вдоль своей оси. Остальные остаются на месте.'
+		'Карта выдвигается из веера и переворачивается на пути к первому месту.'
 	],
 	[
 		'Раздвижка',
-		'Соседние карты расходятся в стороны и освобождают место для выбранной.'
+		'Соседи расходятся. Три карты занимают свои места и раскрываются вместе.'
 	],
 	[
 		'Волна',
-		'Соседние карты поднимаются по очереди. Чем дальше от выбранной, тем ниже.'
+		'Движение идёт волной по вееру, затем карты открываются одна за другой.'
 	],
-	['Поворот', 'Карта выходит по дуге с лёгким поворотом за нижний угол.'],
+	['Поворот', 'Карта выходит по дуге и переворачивается через длинное ребро.'],
 	[
 		'Крупный план',
-		'Выбранная карта выпрямляется и растёт, остальные опускаются и собираются плотнее.'
+		'Первая карта раскрывается крупно в центре, затем к ней присоединяются две другие.'
 	]
 ]
 function valid(value?: string) {
@@ -32,9 +45,27 @@ function valid(value?: string) {
 
 export function HoverPicker({ initial }: { initial?: string }) {
 	const [id, setId] = useState(valid(initial))
-	const [pin, setPin] = useState<number | null>(null)
+	const [picked, setPicked] = useState<number | null>(null)
+	const fan = useRef<HTMLDivElement>(null)
+	const resetButton = useRef<HTMLButtonElement>(null)
+	const dealt = picked !== null
+	const reset = useCallback(() => {
+		setPicked(null)
+		if (document.activeElement === resetButton.current) {
+			const index = picked ?? 0
+			requestAnimationFrame(() =>
+				fan.current
+					?.querySelectorAll('button')
+					[index]?.focus({ preventScroll: true })
+			)
+		}
+	}, [picked])
+	useEffect(() => {
+		if (dealt) resetButton.current?.focus({ preventScroll: true })
+	}, [dealt])
 	const [name, description] = variants[Number(id) - 1]
 	function choose(value: string) {
+		setPicked(null)
 		setId(value)
 		const url = new URL(location.href)
 		url.searchParams.set('v', value)
@@ -59,18 +90,11 @@ export function HoverPicker({ initial }: { initial?: string }) {
 			)
 				return
 			if (/^[1-5]$/.test(e.key)) choose(e.key)
-			if (e.key === 'Escape') {
-				setPin(null)
-				if (
-					e.target instanceof HTMLElement &&
-					e.target.classList.contains(s.slot)
-				)
-					e.target.blur()
-			}
+			if (e.key === 'Escape') reset()
 		}
 		window.addEventListener('keydown', key)
 		return () => window.removeEventListener('keydown', key)
-	}, [])
+	}, [reset])
 	return (
 		<>
 			<ToggleGroup
@@ -101,43 +125,87 @@ export function HoverPicker({ initial }: { initial?: string }) {
 					</p>
 					<div className={tarot.stage}>
 						<div
+							ref={fan}
 							className={tarot.fan + ' ' + s.fan}
 							role='group'
-							aria-label='Карты для сравнения'
+							aria-label='Выберите карту для расклада'
 							data-motion={id}
-							style={{ '--pin': pin ?? 10 } as CSSProperties}
+							data-dealt={dealt || undefined}
+							inert={dealt}
+							style={
+								{ '--pin': picked === null ? 10 : picked - 3 } as CSSProperties
+							}
 						>
-							{Array.from({ length: 7 }, (_, i) => (
-								<Button
-									key={i}
-									type='button'
-									className={s.slot}
-									variant='ghost'
-									style={{ '--i': i - 3 } as CSSProperties}
-									aria-label={'Закрепить карту ' + (i + 1)}
-									aria-pressed={pin === i - 3}
-									onClick={() => setPin(pin === i - 3 ? null : i - 3)}
-								>
-									<span aria-hidden className={s.rest}>
-										<span className={s.back} />
-									</span>
-								</Button>
-							))}
+							{hand.map((card, i) => {
+								const order =
+									picked === null
+										? -1
+										: (i - picked + hand.length) % hand.length
+								const place = order >= 0 && order < 3 ? order : undefined
+								return (
+									<Button
+										key={card.slug}
+										type='button'
+										className={s.slot}
+										variant='ghost'
+										style={
+											{
+												'--i': i - 3,
+												'--direction': Math.sign(i - (picked ?? i))
+											} as CSSProperties
+										}
+										data-place={place}
+										aria-label={'Вытянуть карту ' + (i + 1) + ' из 7'}
+										onClick={() => setPicked(i)}
+									>
+										<span aria-hidden className={s.rest}>
+											<span className={s.back}>
+												<span className={tarot.turn + ' ' + s.flip}>
+													<Image
+														unoptimized
+														loading='eager'
+														src={card.image}
+														width={600}
+														height={900}
+														alt=''
+													/>
+												</span>
+											</span>
+										</span>
+									</Button>
+								)
+							})}
 						</div>
-					</div>
-					<p className={s.help}>
-						{pin === null ? (
-							<>
-								<span className={s.mouse}>Проведите курсором по вееру. </span>
-								Нажмите на карту, чтобы закрепить её и сравнить варианты.
-							</>
-						) : (
-							<>
-								Карта № {pin + 4} закреплена. Нажмите на неё ещё раз, чтобы
-								снять выбор.
-							</>
+						{picked !== null && (
+							<ol
+								className={s.names}
+								aria-label='Расклад из трёх карт'
+								aria-live='polite'
+							>
+								{[0, 1, 2].map(n => (
+									<li key={n}>{hand[(picked + n) % hand.length].name}</li>
+								))}
+							</ol>
 						)}
-					</p>
+					</div>
+					<div className={s.help}>
+						{dealt ? (
+							<Button
+								ref={resetButton}
+								type='button'
+								className={atlas.cta}
+								onClick={reset}
+							>
+								<RotateCcw aria-hidden />
+								Ещё раз
+							</Button>
+						) : (
+							<p>
+								<span className={s.mouse}>Проведите курсором по вееру. </span>
+								Нажмите на карту, чтобы увидеть расклад.
+							</p>
+						)}
+					</div>
 				</Atlas>
 			</div>
 		</>
