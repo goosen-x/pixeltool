@@ -139,7 +139,6 @@ export default async function ZodiacSignPage(props: Params) {
 
 			<SignGuide page={page} sign={sign} />
 			<div className='mx-auto mt-12 max-w-3xl space-y-8'>
-				<FaqAccordion items={page.faqs} title='Частые вопросы' withSchema />
 				<div>
 					<h2 className='text-lg font-semibold'>Соседние знаки</h2>
 					<div className='mt-3 flex flex-wrap gap-2'>
@@ -161,6 +160,8 @@ export default async function ZodiacSignPage(props: Params) {
 						<ZodiacTable activeSign={sign.id} />
 					</div>
 				</div>
+
+				<FaqAccordion items={page.faqs} title='Частые вопросы' withSchema />
 			</div>
 		</>
 	)

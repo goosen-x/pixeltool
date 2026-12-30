@@ -389,6 +389,20 @@
 	padding-top: 0.6rem;
 	border-top: 0.0625rem solid var(--border);
 }
+/* Подсказка и возврат к дате делят одну ячейку высотой с больший элемент. */
+.dialAction {
+	display: grid;
+	place-items: center;
+	margin-top: 0.55rem;
+}
+.dialAction > * {
+	grid-area: 1 / 1;
+	max-width: 100%;
+	margin: 0;
+}
+.dialAction > [aria-hidden='true'] {
+	visibility: hidden;
+}
 .signLinks {
 	display: flex;
 	flex-wrap: wrap;

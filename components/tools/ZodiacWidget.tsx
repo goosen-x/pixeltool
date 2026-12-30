@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, CalendarDays, ChevronRight } from 'lucide-react'
 import { Atlas } from './esoteric/Atlas'
@@ -144,6 +144,7 @@ export function ZodiacWidget({
 		day: initialDay,
 		year: 0
 	})
+	const dialRef = useRef<HTMLDivElement>(null)
 	const [manual, setManual] = useState<number | null>(null)
 	const { signs: calculated, details, note } = calculate(birth)
 	const signs = manual === null ? calculated : [all[manual]]
@@ -154,6 +155,7 @@ export function ZodiacWidget({
 			<div className={styles.hero}>
 				<div className={styles.art}>
 					<ZodiacDial
+						ref={dialRef}
 						index={all.indexOf(sign)}
 						second={other && all.indexOf(other)}
 						onChange={n =>
@@ -162,7 +164,24 @@ export function ZodiacWidget({
 							)
 						}
 					/>
-					<p className={styles.hint}>Поверните диск или выберите знак</p>
+					<div className={styles.dialAction}>
+						<p className={styles.hint} aria-hidden={manual !== null}>
+							Поверните диск или выберите знак
+						</p>
+						<Button
+							type='button'
+							className={styles.ghost}
+							variant='outline'
+							disabled={manual === null}
+							aria-hidden={manual === null}
+							onClick={() => {
+								dialRef.current?.focus({ preventScroll: true })
+								setManual(null)
+							}}
+						>
+							По дате рождения — {calculated.map(s => s.name).join(' или ')}
+						</Button>
+					</div>
 				</div>
 				<div className={styles.panel}>
 					<div className={styles.answer} aria-live='polite'>
@@ -206,22 +225,10 @@ export function ZodiacWidget({
 							setBirth(old => updated(old, change))
 						}}
 					/>
-					{manual !== null ? (
-						<Button
-							type='button'
-							className={styles.ghost + ' mt-3'}
-							variant='outline'
-							onClick={() => setManual(null)}
-						>
-							По дате рождения — {calculated.map(s => s.name).join(' или ')}
-						</Button>
-					) : (
-						expectedSign &&
-						!signs.some(s => s.id === expectedSign) && (
-							<p className={styles.hint}>
-								Дата выходит за границы знака на этой странице.
-							</p>
-						)
+					{expectedSign && !calculated.some(s => s.id === expectedSign) && (
+						<p className={styles.hint}>
+							Дата выходит за границы знака на этой странице.
+						</p>
 					)}
 				</div>
 			</div>

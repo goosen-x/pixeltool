@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import ZodiacSignPage from '@/app/tools/(widget)/zodiac-sign/[sign]/page'
 import { SignGuide } from '@/app/tools/(widget)/zodiac-sign/[sign]/SignGuide'
 import { ZODIAC_PAGES } from '@/lib/constants/zodiac-pages'
 import { ZODIAC_SIGNS, getSignById } from '@/lib/utils/zodiac'
@@ -14,6 +15,22 @@ describe('Страницы знаков зодиака', () => {
 			ZODIAC_SIGNS.map(s => s.id).sort()
 		)
 	})
+	it.each(ZODIAC_PAGES)('$id: FAQ завершает страницу', async page => {
+		const content = await ZodiacSignPage({
+			params: Promise.resolve({ sign: page.id })
+		})
+		const container = document.createElement('div')
+		container.innerHTML = renderToStaticMarkup(content)
+		const sections = Array.from(
+			container.querySelectorAll('h2'),
+			h => h.textContent
+		)
+		expect(sections.at(-1)).toBe('Частые вопросы')
+		expect(
+			container.textContent.trim().endsWith(page.faqs.at(-1)!.answer)
+		).toBe(true)
+	})
+
 	it.each(ZODIAC_PAGES)(
 		'$id: полное описание, FAQ и проверяемый пример',
 		page => {

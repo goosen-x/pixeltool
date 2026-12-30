@@ -18,6 +18,7 @@ describe('Зодиакальный диск', () => {
 		fireEvent.click(
 			screen.getByRole('button', { name: 'По дате рождения — Овен' })
 		)
+		expect(dial).toHaveFocus()
 		expect(dial).toHaveAttribute('aria-valuetext', 'Овен')
 	})
 	it('колесо мыши и дата управляют одним диском', () => {
