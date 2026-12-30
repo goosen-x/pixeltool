@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { toolImageSchema } from '@/lib/seo/tool-image'
+import { SignGuide } from './SignGuide'
 import { getApplicationCategory } from '@/lib/seo/widget-schemas'
 import { getWidgetByPath } from '@/lib/constants/widgets'
 import { notFound } from 'next/navigation'
@@ -92,6 +94,7 @@ export default async function ZodiacSignPage(props: Params) {
 		'@type': 'WebApplication',
 		'@id': url,
 		name: page.h1,
+		...toolImageSchema('zodiac-' + sign.id, BASE_URL),
 		description: page.metaDescription,
 		url,
 		// 'UtilityApplication' в словаре schema.org не существует и
@@ -120,10 +123,11 @@ export default async function ZodiacSignPage(props: Params) {
 			/>
 			<div className='mb-4'>
 				<h1 className='text-balance font-heading text-2xl font-bold sm:text-3xl md:text-4xl'>
-					{sign.symbol} {page.h1}
+					{page.h1}
 				</h1>
 				<p className='mt-2 text-base text-muted-foreground sm:text-lg'>
-					{formatRange(sign)}
+					{formatRange(sign)}. Проверьте дату рождения, особенно если она
+					приходится на границу двух знаков.
 				</p>
 			</div>
 
@@ -133,13 +137,8 @@ export default async function ZodiacSignPage(props: Params) {
 				expectedSign={sign.id}
 			/>
 
-			<div className='mx-auto mt-16 max-w-3xl space-y-8'>
-				<div className='space-y-4 text-muted-foreground'>
-					{page.intro.split('\n\n').map((paragraph, position) => (
-						<p key={position}>{paragraph}</p>
-					))}
-				</div>
-
+			<SignGuide page={page} sign={sign} />
+			<div className='mx-auto mt-12 max-w-3xl space-y-8'>
 				<div>
 					<h2 className='text-lg font-semibold'>Соседние знаки</h2>
 					<div className='mt-3 flex flex-wrap gap-2'>

@@ -389,7 +389,46 @@
 	padding-top: 0.6rem;
 	border-top: 0.0625rem solid var(--border);
 }
+/* Подсказка и возврат к дате делят одну ячейку высотой с больший элемент. */
+.dialAction {
+	display: grid;
+	place-items: center;
+	margin-top: 0.55rem;
+}
+.dialAction > * {
+	grid-area: 1 / 1;
+	max-width: 100%;
+	margin: 0;
+}
+.dialAction > [aria-hidden='true'] {
+	visibility: hidden;
+}
+.signLinks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+	margin-top: 0.65rem;
+}
+.signLink {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	color: var(--primary);
+	cursor: pointer;
+	font-size: 0.95rem;
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 0.22em;
+	text-decoration-color: var(--engraving);
+}
+.signLink svg {
+	flex: none;
+}
+.signLink:hover {
+	text-decoration-color: currentColor;
+}
 .row {
+	cursor: pointer;
 	display: flex;
 	align-items: center;
 	gap: 0.62rem;
@@ -588,6 +627,9 @@
 	}
 }
 @container atlas (width<42rem) {
+	.signLinks {
+		justify-content: center;
+	}
 	.hero {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 1.2rem;

@@ -553,11 +553,6 @@ export const toolScreenshots: Record<string, ToolScreenshotCopy> = {
 		alt: 'Совместимость знаков зодиака: два созвездия соединены линией в астрологической диаграмме',
 		caption: 'Проверка совместимости двух знаков зодиака'
 	},
-	'zodiac-sign': {
-		file: 'znak-zodiaka-po-date-rozhdeniya',
-		alt: 'Знак зодиака по дате рождения: календарь и колесо из двенадцати созвездий',
-		caption: 'Определение знака зодиака по дате рождения'
-	},
 	'area-calculator': {
 		file: 'kalkulyator-ploshchadi',
 		alt: 'Калькулятор площади: схемы комнаты, круга, треугольника и трапеции с линиями измерения',

@@ -132,7 +132,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	ZODIAC_PAGES.forEach(page => {
 		sitemapEntries.push({
 			url: `${BASE_URL}/tools/zodiac-sign/${page.id}`,
-			lastModified: CONTENT_LAST_UPDATED,
+			lastModified: '2026-12-30',
 			changeFrequency: 'monthly',
 			priority: 0.8
 		})

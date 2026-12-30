@@ -129,6 +129,7 @@ export function useSectorTap(
 }
 
 type DialProps = {
+	ref?: React.Ref<HTMLDivElement>
 	index: number
 	onChange: (index: number) => void
 	label?: string
@@ -136,6 +137,7 @@ type DialProps = {
 	second?: number
 }
 export function ZodiacDial({
+	ref,
 	index,
 	onChange,
 	label = 'Знак зодиака',
@@ -147,6 +149,7 @@ export function ZodiacDial({
 	const radius = 128
 	return (
 		<RotaryDial
+			ref={ref}
 			className={styles.dial}
 			style={{ width: '100%', height: 'auto', aspectRatio: '1' }}
 			items={items}
