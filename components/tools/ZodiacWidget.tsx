@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { CalendarDays } from 'lucide-react'
 import { Atlas } from './esoteric/Atlas'
 import { Glyph } from './esoteric/Glyph'
+import { HoroscopeCard } from './esoteric/HoroscopeCard'
 import { ZodiacDial } from './esoteric/ZodiacDial'
 import { Button } from './esoteric/ui/button'
 import { Label } from './esoteric/ui/label'
@@ -201,6 +202,7 @@ export function ZodiacWidget({
 					)}
 				</div>
 			</div>
+			{!other && <HoroscopeCard sign={sign} />}
 			{!expectedSign && (
 				<div className={styles.list}>
 					{all.map(s => (
