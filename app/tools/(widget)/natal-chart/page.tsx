@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Clock, MapPin } from 'lucide-react'
 import { NatalChartSeo } from './NatalChartSeo'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
@@ -63,7 +63,7 @@ function BirthCity({
 				onInputValueChange={setQuery}
 				placeholder='Начните вводить город'
 				emptyMessage='Города нет в списке. Введите координаты вручную.'
-				resultsMessage={n => 'Показано городов — ' + n}
+				resultsMessage={n => 'Показано городов: ' + n}
 				options={matches.map(i => {
 					const [label, code, lat, lon] = cities[i]
 					return {
@@ -144,7 +144,7 @@ function Reading({
 					>
 						{chart.points.map((p, i) => (
 							<SelectOption key={p.body} value={String(i)}>
-								{p.name} · {position(p.degree)}
+								{p.name} · {position(p.degree)} · {p.house} дом
 							</SelectOption>
 						))}
 					</Select>
@@ -211,6 +211,12 @@ export default function NatalChartPage() {
 	const [error, setError] = useState('')
 	const [active, setActive] = useState(0)
 	const [result, setResult] = useState<Result | null>(null)
+	const resultHeading = useRef<HTMLHeadingElement>(null)
+	const errorMessage = useRef<HTMLParagraphElement>(null)
+	useEffect(() => {
+		if (result) resultHeading.current?.focus()
+		else if (error) errorMessage.current?.focus()
+	}, [result, error])
 	function reset() {
 		setError('')
 		setResult(null)
@@ -235,7 +241,7 @@ export default function NatalChartPage() {
 		const tz = coords ? zone.trim().replace('−', '-') : cities[+place][4]
 		if (!(Math.abs(latitude) < 90 && Math.abs(longitude) <= 180))
 			return setError(
-				'Широта должна быть между −90° и 90°, долгота — от −180° до 180°.'
+				'Широта должна быть между −90° и 90°, долгота от −180° до 180°.'
 			)
 		if (coords && !/^[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00)$/.test(tz))
 			return setError(
@@ -275,6 +281,8 @@ export default function NatalChartPage() {
 						}}
 					>
 						<BirthInput
+							minDate='1800-01-01'
+							maxDate='2100-12-31'
 							value={date}
 							onChange={v => {
 								reset()
@@ -288,6 +296,7 @@ export default function NatalChartPage() {
 							</Label>
 							<Input
 								id='birth-time'
+								aria-describedby='natal-time-hint'
 								inputMode='numeric'
 								autoComplete='off'
 								placeholder='чч:мм'
@@ -298,29 +307,40 @@ export default function NatalChartPage() {
 									setTime(e.target.value.replace(/^(\d\d)(\d)/, '$1:$2'))
 								}}
 							/>
+							<p id='natal-time-hint' className={s.hint}>
+								Время по часам в месте рождения, например 14:30. Если время
+								неизвестно, асцендент и дома определить нельзя.
+							</p>
 						</div>
 						<div>
 							{manual ? (
-								<div className={ui.coords}>
-									{(
-										[
-											['Широта', lat, setLat, '55,752'],
-											['Долгота', lon, setLon, '37,618'],
-											['UTC ±', zone, setZone, '+04:00']
-										] as const
-									).map(([label, value, set, placeholder]) => (
-										<Label key={label}>
-											{label}
-											<Input
-												placeholder={placeholder}
-												value={value}
-												onChange={e => {
-													reset()
-													set(e.target.value)
-												}}
-											/>
-										</Label>
-									))}
+								<div>
+									<div className={ui.coords}>
+										{(
+											[
+												['Широта', lat, setLat, '55,752'],
+												['Долгота', lon, setLon, '37,618'],
+												['UTC ±', zone, setZone, '+04:00']
+											] as const
+										).map(([label, value, set, placeholder]) => (
+											<Label key={label}>
+												{label}
+												<Input
+													placeholder={placeholder}
+													value={value}
+													onChange={e => {
+														reset()
+														set(e.target.value)
+													}}
+												/>
+											</Label>
+										))}
+									</div>
+									<p className={s.hint}>
+										Координаты в десятичных градусах. Южная широта и западная
+										долгота со знаком минус. UTC укажите на дату рождения с
+										учётом летнего времени, например +04:00.
+									</p>
 								</div>
 							) : (
 								<BirthCity
@@ -349,7 +369,12 @@ export default function NatalChartPage() {
 							</Button>
 						</div>
 						{error && (
-							<p role='alert' className={s.dateError}>
+							<p
+								ref={errorMessage}
+								tabIndex={-1}
+								role='alert'
+								className={s.dateError}
+							>
 								{error}
 							</p>
 						)}
@@ -370,6 +395,9 @@ export default function NatalChartPage() {
 				</div>
 				{result && (
 					<div className={s.section}>
+						<h3 ref={resultHeading} tabIndex={-1}>
+							Расшифровка карты
+						</h3>
 						<p className={ui.sample} role='status'>
 							{result.example ? 'Пример · ' : ''}
 							{manual ? lat + '°, ' + lon + '°' : cities[+city][0]} ·{' '}

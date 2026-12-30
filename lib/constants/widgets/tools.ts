@@ -1621,7 +1621,7 @@ export const toolWidgets: Widget[] = [
 		metaDescription:
 			'Постройте натальную карту онлайн по дате, времени и городу рождения. Асцендент, Солнце, Луна, дома и аспекты с пояснениями. Бесплатно, без регистрации.',
 		useCase: 'Рассчитать асцендент и положения планет на момент рождения',
-		updatedAt: '2026-12-29',
+		updatedAt: '2026-12-31',
 		recommendedTools: [
 			'zodiac-sign',
 			'zodiac-compatibility',
