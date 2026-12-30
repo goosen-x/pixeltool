@@ -1,5 +1,7 @@
 'use client'
 
+import { taskCompleted } from '@/lib/analytics/floor-timing'
+
 import { useEffect, useId, useRef, useState, type ComponentType } from 'react'
 import { toast } from 'sonner'
 import {
@@ -221,6 +223,7 @@ export function InvisiblePlatformGrid() {
 		// Символ невидим, поэтому в тосте называем его и площадку: пустое
 		// уведомление выглядело бы поломкой (см. коммит 9f0ee46 выше по списку).
 		if (await copyInvisible(char)) {
+			taskCompleted('symbol')
 			setCopiedId(copyKey)
 			setTimeout(
 				() => setCopiedId(current => (current === copyKey ? null : current)),

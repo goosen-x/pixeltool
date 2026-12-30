@@ -7,6 +7,8 @@ import {
 } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Page from '../page'
+import { taskCompleted } from '@/lib/analytics/floor-timing'
+vi.mock('@/lib/analytics/floor-timing', () => ({ taskCompleted: vi.fn() }))
 
 vi.mock('@/components/seo/WidgetSEOWrapper', () => ({
 	WidgetSEOWrapper: ({ children }: { children: React.ReactNode }) => (
@@ -22,6 +24,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 afterEach(() => {
 	cleanup()
 	vi.restoreAllMocks()
+	vi.clearAllMocks()
 	vi.unstubAllGlobals()
 	localStorage.clear()
 })
@@ -56,6 +59,7 @@ describe('text-emoticons: интерфейс', () => {
 		)
 		await waitFor(() => expect(writeText).toHaveBeenCalledWith(':-)'))
 		fireEvent.click(await screen.findByRole('button', { name: 'Недавние' }))
+		expect(taskCompleted).toHaveBeenCalledExactlyOnceWith('emoticon')
 		expect(
 			screen.getAllByRole('button', { name: /^Скопировать:/ })
 		).toHaveLength(1)
@@ -76,6 +80,7 @@ describe('text-emoticons: интерфейс', () => {
 		)
 		const field = await screen.findByLabelText(/Браузер запретил копирование/)
 		expect(field).toHaveValue(':-)')
+		expect(taskCompleted).not.toHaveBeenCalled()
 		fireEvent.focus(field)
 		expect((field as HTMLInputElement).selectionEnd).toBe(3)
 	})

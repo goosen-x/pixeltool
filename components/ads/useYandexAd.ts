@@ -20,6 +20,8 @@ declare global {
 						renderTo?: string
 						type?: string
 						platform?: string
+						statId?: number
+						onRender?: () => void
 					}) => void
 				}
 			}
@@ -35,21 +37,18 @@ declare global {
  * блок не заполнен, вызывающий компонент не должен занимать место на странице:
  * с адблоком или без объявлений пустая рамка висела бы всегда.
  *
- * Запрос встаёт в очередь при монтировании слота, без ожидания вьюпорта.
- * IntersectionObserver здесь не подходит: контейнер до заполнения имеет нулевую
- * высоту, а с нулевой площадью пересечение в части браузеров не засчитывается
- * вовсе, и наблюдатель никогда бы не сработал.
+ * Скрытая CSS-колонка тоже монтируется. Ждём ширины контейнера, а не
+ * высоты: пустой слот имеет нулевую высоту до первого объявления.
  */
 export function useYandexAd(blockId: string, containerId: string): boolean {
 	const [filled, setFilled] = useState(false)
-
 	useEffect(() => {
-		// В dev рекламы нет: чужой домен, РСЯ отвечает ошибкой.
 		if (ADS_DISABLED || dev) return
-
 		const container = document.getElementById(containerId)
 		if (!container) return
-
+		let disposed = false
+		let queued = false
+		let timer: ReturnType<typeof setTimeout> | undefined
 		const observer = new MutationObserver(() => {
 			if (container.childElementCount > 0) {
 				setFilled(true)
@@ -57,27 +56,42 @@ export function useYandexAd(blockId: string, containerId: string): boolean {
 				clearTimeout(timer)
 			}
 		})
-		observer.observe(container, { childList: true, subtree: true })
-
-		// Срок ожидания считаем от самого запроса, а не от монтирования: скрипт
-		// рекламы приходит уже после загрузки страницы (loadYandexAds)
-		let timer: ReturnType<typeof setTimeout> | undefined
-
-		loadYandexAds()
-		window.yaContextCb = window.yaContextCb || []
-		window.yaContextCb.push(() => {
-			timer = setTimeout(() => observer.disconnect(), AD_RENDER_TIMEOUT_MS)
-			window.Ya?.Context?.AdvManager?.render({
-				blockId,
-				renderTo: containerId
+		const size = new ResizeObserver(request)
+		function request() {
+			if (
+				disposed ||
+				queued ||
+				!container?.isConnected ||
+				!container.clientWidth
+			)
+				return
+			queued = true
+			loadYandexAds()
+			window.yaContextCb = window.yaContextCb || []
+			window.yaContextCb.push(() => {
+				// Пока шёл скрипт, пользователь мог перейти на другую страницу или повернуть экран.
+				if (disposed || !container.isConnected) return
+				if (!container.clientWidth) {
+					queued = false
+					return
+				}
+				size.disconnect()
+				observer.observe(container, { childList: true, subtree: true })
+				timer = setTimeout(() => observer.disconnect(), AD_RENDER_TIMEOUT_MS)
+				window.Ya?.Context?.AdvManager?.render({
+					blockId,
+					renderTo: containerId
+				})
 			})
-		})
-
+		}
+		size.observe(container)
+		request()
 		return () => {
+			disposed = true
+			size.disconnect()
 			observer.disconnect()
 			clearTimeout(timer)
 		}
 	}, [blockId, containerId])
-
 	return filled
 }

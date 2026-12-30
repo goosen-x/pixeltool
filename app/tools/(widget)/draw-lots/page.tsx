@@ -1,5 +1,7 @@
 'use client'
 
+import { taskCompleted } from '@/lib/analytics/floor-timing'
+
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { Check, Copy, Gift, RotateCcw, Trash2 } from 'lucide-react'
@@ -128,6 +130,7 @@ export default function DrawLotsPage() {
 		setLots(shuffledLots)
 		setIsDrawing(true)
 		trackToolAction('draw')
+		taskCompleted('draw')
 	}, [inputText, trackToolAction])
 
 	const revealLot = useCallback((lotId: string) => {
