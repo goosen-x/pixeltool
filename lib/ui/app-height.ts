@@ -18,6 +18,13 @@ export const APP_HEIGHT_VAR = '--app-vh'
 export function measureAppHeight(): void {
 	if (typeof document === 'undefined') return
 
-	const height = window.visualViewport?.height ?? window.innerHeight
+	// При увеличении жестом меняется видимая часть страницы, но не её
+	// раскладка. Если поджать колонку до visualViewport.height, при
+	// перемещении увеличенной страницы внизу останется пустая полоса.
+	const viewport = window.visualViewport
+	const height =
+		viewport && (viewport.scale ?? 1) === 1
+			? viewport.height
+			: window.innerHeight
 	document.documentElement.style.setProperty(APP_HEIGHT_VAR, `${height}px`)
 }

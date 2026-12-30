@@ -8,6 +8,7 @@ author:
   name: Дмитрий Борисенко
   picture: '/images/avatar.jpeg'
 related:
+  - mandalart-plan-dostizheniya-tseli
   - statisticheskaya-znachimost-ab-testa
   - tehnika-pomodoro
 ---

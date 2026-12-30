@@ -1,3 +1,4 @@
+import { Glyph } from './esoteric/Glyph'
 import Link from 'next/link'
 import {
 	ELEMENT_NAMES,
@@ -56,13 +57,13 @@ export function ZodiacTable({ activeSign }: ZodiacTableProps) {
 						>
 							<th
 								scope='row'
-								className='py-2 pr-4 font-normal whitespace-nowrap'
+								className='py-2 pr-4 font-normal text-left whitespace-nowrap'
 							>
 								<Link
 									href={`/tools/zodiac-sign/${sign.id}`}
-									className='cursor-pointer hover:underline'
+									className='inline-flex items-center gap-2 cursor-pointer hover:underline'
 								>
-									<span aria-hidden='true'>{sign.symbol}</span> {sign.name}
+									<Glyph s={sign} /> {sign.name}
 								</Link>
 							</th>
 							<td className='py-2 pr-4 whitespace-nowrap'>

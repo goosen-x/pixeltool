@@ -13,7 +13,8 @@ import {
 	Sparkles,
 	Venus
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Button } from '@/components/tools/esoteric/ui/button'
+import styles from '@/components/tools/esoteric/atlas.module.css'
 import {
 	getArcana,
 	type FullDestinyMatrixResult,
@@ -190,7 +191,7 @@ export function DestinyMatrixNarrative({
 				</h2>
 				<Button
 					onClick={() => downloadDestinyMatrixPdf(result, birthDate, texts)}
-					className='cursor-pointer'
+					className={styles.cta}
 				>
 					<Download className='mr-2 h-4 w-4' />
 					Скачать PDF

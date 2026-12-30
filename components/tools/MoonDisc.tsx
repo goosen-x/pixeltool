@@ -1,3 +1,4 @@
+import { useId } from 'react'
 /**
  * Диск Луны с текущей освещённостью.
  *
@@ -20,6 +21,8 @@ export function MoonDisc({
 	size = 120,
 	className
 }: MoonDiscProps) {
+	const id = useId()
+	const detailed = size > 64
 	const r = 50
 	// Полуось терминатора: в четверти он вырождается в прямую, в новолуние и
 	// полнолуние совпадает с краем диска
@@ -30,26 +33,57 @@ export function MoonDisc({
 
 	return (
 		<svg
-			viewBox='0 0 100 100'
+			viewBox={detailed ? '-1 -1 102 102' : '-5 -5 110 110'}
 			width={size}
 			height={size}
 			role='img'
 			aria-label={`Луна освещена на ${Math.round(illumination * 100)}%`}
 			className={className}
 		>
-			<circle cx='50' cy='50' r={r} className='fill-muted' />
+			{detailed && (
+				<defs>
+					<radialGradient id={id} cx='.28' cy='.25' r='.85'>
+						<stop stopColor='#fff6d3' />
+						<stop offset='.66' stopColor='#f9d391' />
+						<stop offset='1' stopColor='#c89556' />
+					</radialGradient>
+					<filter id={id + 'surface'}>
+						<feTurbulence
+							type='fractalNoise'
+							baseFrequency='.055'
+							seed='12'
+							numOctaves='5'
+						/>
+						<feColorMatrix type='saturate' values='0' />
+						<feComposite in2='SourceGraphic' operator='in' />
+					</filter>
+				</defs>
+			)}
+			<circle cx='50' cy='50' r={r} fill='#202c48' />
 			{illumination > 0.001 && (
 				<path
 					d={`M 50 0 A ${r} ${r} 0 0 ${sweepOuter} 50 100 A ${rx} ${r} 0 0 ${sweepInner} 50 0 Z`}
-					className='fill-amber-200 dark:fill-amber-100'
+					fill={detailed ? `url(#${id})` : '#f5cf8f'}
+				/>
+			)}
+			{detailed && (
+				<circle
+					cx='50'
+					cy='50'
+					r='50'
+					fill='white'
+					filter={`url(#${id}surface)`}
+					opacity='.5'
+					style={{ mixBlendMode: 'multiply' }}
 				/>
 			)}
 			<circle
 				cx='50'
 				cy='50'
 				r={r}
-				className='fill-none stroke-border'
-				strokeWidth='1'
+				fill='none'
+				stroke='var(--stars, #b68a48)'
+				strokeWidth={detailed ? 1 : 2}
 			/>
 		</svg>
 	)

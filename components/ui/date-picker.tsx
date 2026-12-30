@@ -32,6 +32,7 @@ function dateToIso(date: Date): string {
 }
 
 export interface DatePickerProps {
+	id?: string
 	value: string
 	onChange: (value: string) => void
 	min?: string
@@ -48,6 +49,7 @@ export interface DatePickerProps {
  * браузера.
  */
 export function DatePicker({
+	id,
 	value,
 	onChange,
 	min,
@@ -80,6 +82,7 @@ export function DatePicker({
 	return (
 		<div className='relative'>
 			<input
+				id={id}
 				type='text'
 				inputMode='numeric'
 				value={text}

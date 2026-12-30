@@ -74,6 +74,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
+      - name: Проверка пояснений новых инструментов
+        env:
+          GUIDE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$GUIDE_BASE" =~ ^[0-9a-f]{40}$ && ! "$GUIDE_BASE" =~ ^0+$ ]]; then
+            git fetch --no-tags --filter=blob:none --depth=1 origin "$GUIDE_BASE"
+          fi
+          pnpm exec tsx scripts/check-tool-guides.ts --ci
+
       # Сайт собирается здесь, а не внутри Docker: там пакеты ставились с нуля и
       # копировались между слоями на каждом деплое
       - name: Сборка сайта

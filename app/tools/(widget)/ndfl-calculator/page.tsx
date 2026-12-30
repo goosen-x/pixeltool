@@ -31,8 +31,8 @@ const PERIODS: [Period, string][] = [
 ]
 
 const RESIDENCIES: [Residency, string][] = [
-	['resident', 'Резидент РФ'],
-	['nonresident', `Нерезидент, ${NONRESIDENT_RATE}%`]
+	['resident', 'Шкала 13–22%'],
+	['nonresident', `Ставка ${NONRESIDENT_RATE}%`]
 ]
 
 const MONTHS = [
@@ -70,16 +70,18 @@ function money(value: number): string {
 }
 
 function Toggle<T extends string>({
+	label,
 	options,
 	value,
 	onChange
 }: {
+	label: string
 	options: [T, string][]
 	value: T
 	onChange: (value: T) => void
 }) {
 	return (
-		<div className={toolToggleTrack}>
+		<div role='group' aria-label={label} className={toolToggleTrack}>
 			{options.map(([option, label]) => (
 				<button
 					key={option}
@@ -130,23 +132,30 @@ export default function NdflCalculatorPage() {
 			<Card className='overflow-hidden p-0'>
 				<div className={toolBar}>
 					<Toggle
+						label='Направление расчёта'
 						options={DIRECTIONS}
 						value={direction}
 						onChange={setDirection}
 					/>
-					<Toggle options={PERIODS} value={period} onChange={setPeriod} />
+					<Toggle
+						label='Период дохода'
+						options={PERIODS}
+						value={period}
+						onChange={setPeriod}
+					/>
 				</div>
 
 				<div className='flex flex-wrap items-center gap-3 border-b px-5 py-3 sm:px-6'>
 					<Toggle
+						label='Ставка НДФЛ'
 						options={RESIDENCIES}
 						value={residency}
 						onChange={setResidency}
 					/>
 					<span className='text-sm text-muted-foreground'>
 						{residency === 'resident'
-							? `Шкала на ${RATES_VALID_FROM}: от 13% до 22%. Пороги годовые.`
-							: 'Нерезидент: 30% со всего дохода. Зарплату по патенту, ВКС и гражданам ЕАЭС облагают по обычной шкале'}
+							? `Пороги годовые. Ставки на ${RATES_VALID_FROM}.`
+							: 'Для доходов нерезидентов без права на обычную шкалу. Для дистанционной работы на российскую компанию и зарплаты граждан ЕАЭС, работников по патенту и ВКС выбирайте «Шкала 13–22%».'}
 					</span>
 				</div>
 				<div className='px-5 py-6 sm:px-6'>
@@ -198,38 +207,42 @@ export default function NdflCalculatorPage() {
 
 				{result ? (
 					<>
-						<div className='grid gap-3 border-t px-5 py-6 text-center sm:grid-cols-3 sm:px-6'>
-							<div className='rounded-xl border p-4'>
+						<div
+							role='status'
+							aria-label='Результат расчёта'
+							className='grid gap-3 border-t px-5 py-5 sm:grid-cols-3 sm:px-6 sm:py-6 sm:text-center'
+						>
+							<div className='order-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 sm:order-1 sm:block sm:p-4'>
 								<span className='block font-mono text-xl font-bold break-words tabular-nums sm:text-2xl'>
 									{money(result.income / result.divisor)}
 									<span className='ml-1 text-base text-muted-foreground'>
 										₽
 									</span>
 								</span>
-								<span className='mt-1 block text-sm text-muted-foreground'>
+								<span className='max-w-40 text-right text-sm text-muted-foreground sm:mt-1 sm:block sm:max-w-none sm:text-center'>
 									Начислено {perPeriod}
 								</span>
 							</div>
-							<div className='rounded-xl border p-4'>
+							<div className='order-1 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 sm:order-2 sm:block sm:p-4'>
 								<span className='block font-mono text-xl font-bold break-words text-primary tabular-nums sm:text-2xl'>
 									{money(result.tax / result.divisor)}
 									<span className='ml-1 text-base text-muted-foreground'>
 										₽
 									</span>
 								</span>
-								<span className='mt-1 block text-sm text-muted-foreground'>
+								<span className='max-w-40 text-right text-sm text-muted-foreground sm:mt-1 sm:block sm:max-w-none sm:text-center'>
 									НДФЛ {perPeriod}, средняя ставка{' '}
 									{result.effectiveRatePercent.toFixed(2).replace('.', ',')}%
 								</span>
 							</div>
-							<div className='rounded-xl border p-4'>
+							<div className='order-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 sm:order-3 sm:block sm:p-4'>
 								<span className='block font-mono text-xl font-bold break-words text-green-600 tabular-nums sm:text-2xl dark:text-green-400'>
 									{money(result.net / result.divisor)}
 									<span className='ml-1 text-base text-muted-foreground'>
 										₽
 									</span>
 								</span>
-								<span className='mt-1 block text-sm text-muted-foreground'>
+								<span className='max-w-40 text-right text-sm text-muted-foreground sm:mt-1 sm:block sm:max-w-none sm:text-center'>
 									На руки {perPeriod}
 								</span>
 							</div>

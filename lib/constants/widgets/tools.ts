@@ -1,5 +1,8 @@
 import { Widget } from './index'
 import {
+	Grid3X3,
+	GalleryVerticalEnd,
+	BookOpen,
 	BadgeCheck,
 	Grid3x3,
 	PawPrint,
@@ -42,6 +45,8 @@ import {
 	Tv,
 	ImagePlus,
 	HeartHandshake,
+	Orbit,
+	Heart,
 	ArrowLeftRight,
 	Moon,
 	CalendarClock,
@@ -479,6 +484,40 @@ export const toolWidgets: Widget[] = [
 			'Узнайте разрешение экрана, версию браузера, операционную систему и User-Agent. Всё онлайн, без установки программ.'
 	},
 	{
+		id: 'mandalart',
+		path: 'mandalart',
+		category: 'utilities',
+		translationKey: 'mandalart',
+		icon: Grid3X3,
+		iconName: 'Grid3X3',
+		gradient: 'from-blue-500 to-indigo-600',
+		title: 'Планировщик целей «Мандаларт»',
+		description:
+			'Запишите цель, выберите восемь направлений и добавьте шаги для каждого. Отмечайте сделанное на карте 9×9 или распечатайте её на стену.',
+		metaTitle: 'Планировщик целей Мандаларт онлайн | Метод 64 квадратов',
+		metaDescription:
+			'Составьте план достижения цели по методу 64 квадратов. Заполните таблицу 9×9, скачайте шаблон PDF или распечатайте плакат на девяти листах А4.',
+		useCase: 'Разбить большую цель на шаги и распечатать план',
+		addedAt: '2026-12-29',
+		updatedAt: '2026-12-29',
+		difficulty: 'beginner',
+		recommendedTools: [
+			'days-until',
+			'date-difference-calculator',
+			'timer-countdown'
+		],
+		tags: [
+			'mandalart',
+			'goals',
+			'planning',
+			'planner',
+			'printable',
+			'харада',
+			'метод 64 квадрата',
+			'карта целей'
+		]
+	},
+	{
 		id: 'timer-countdown',
 		popularity: 1100,
 		icon: Clock,
@@ -852,7 +891,7 @@ export const toolWidgets: Widget[] = [
 		recommendedTools: [
 			'numerology-calculator',
 			'destiny-matrix-calculator',
-			'age-calculator',
+			'natal-chart',
 			'zodiac-compatibility'
 		],
 		difficulty: 'beginner',
@@ -1028,7 +1067,7 @@ export const toolWidgets: Widget[] = [
 		difficulty: 'beginner',
 		tags: ['ндфл', 'налог', 'зарплата', 'прогрессивная шкала', 'на руки'],
 		metaTitle: 'Калькулятор НДФЛ 2026: налог с зарплаты и сумма на руки',
-		updatedAt: '2026-12-16',
+		updatedAt: '2026-12-30',
 		metaDescription:
 			'Калькулятор НДФЛ: налог с зарплаты в месяц или за год по шкале 13, 15, 18, 20 и 22%, сумма на руки, обратный расчёт и ставка 30% для нерезидентов.'
 	},
@@ -1316,7 +1355,11 @@ export const toolWidgets: Widget[] = [
 			'Совместимость двух знаков с объяснением: аспект, стихии, качества. Плюс таблица 12×12 со всеми парами сразу.',
 		useCase:
 			'Узнать, как сочетаются два знака, и прочитать, откуда взялась оценка из пяти звёзд',
-		recommendedTools: ['zodiac-sign', 'moon-calendar', 'numerology-calculator'],
+		recommendedTools: [
+			'zodiac-sign',
+			'compatibility-matrix',
+			'numerology-calculator'
+		],
 		difficulty: 'beginner',
 		tags: ['совместимость', 'зодиак', 'знаки', 'гороскоп', 'астрология'],
 		metaTitle: 'Совместимость знаков зодиака — таблица и разбор пары',
@@ -1498,6 +1541,132 @@ export const toolWidgets: Widget[] = [
 			'Калькулятор биткоина онлайн: переведите BTC, ETH или USDT в рубли, доллары и евро по текущему курсу CoinGecko и обратно, в реальном времени.'
 	},
 	{
+		id: 'tarot',
+		path: 'tarot',
+		category: 'esoteric',
+		icon: GalleryVerticalEnd,
+		gradient: 'from-indigo-600 to-purple-800',
+		translationKey: 'tarot',
+		title: 'Таро онлайн',
+		description:
+			'Выберите карту дня или сделайте расклад на три карты, на отношения или «Да или нет». У каждой карты есть иллюстрация и пояснение.',
+		metaTitle:
+			'Таро онлайн — расклад на отношения, три карты, да или нет',
+		metaDescription:
+			'Выберите карту из колоды Таро онлайн. Четыре бесплатных расклада с расшифровкой на русском языке, без регистрации.',
+		useCase: 'Сделать расклад Таро с расшифровкой',
+		addedAt: '2026-12-29',
+		updatedAt: '2026-12-29',
+		recommendedTools: ['tarot-meanings', 'natal-chart', 'compatibility-matrix'],
+		difficulty: 'beginner',
+		tags: [
+			'таро',
+			'карта дня',
+			'гадание',
+			'расклад таро на отношения',
+			'да нет',
+			'три карты',
+			'tarot'
+		]
+	},
+	{
+		id: 'tarot-meanings',
+		path: 'tarot-meanings',
+		category: 'esoteric',
+		icon: BookOpen,
+		gradient: 'from-amber-600 to-orange-800',
+		translationKey: 'tarotMeanings',
+		title: 'Значение карт Таро',
+		description:
+			'Все 78 карт Таро с иллюстрациями и расшифровкой. Найдите карту по названию или выберите старшие арканы и нужную масть.',
+		metaTitle: 'Значение карт Таро — все 78 карт с картинками и толкованием',
+		metaDescription:
+			'Справочник старших и младших арканов Таро. Поиск по названию, фильтр по масти, значение и совет каждой карты в прямом положении.',
+		useCase: 'Найти значение выпавшей карты Таро',
+		addedAt: '2026-12-29',
+		updatedAt: '2026-12-29',
+		recommendedTools: [
+			'tarot',
+			'destiny-matrix-calculator',
+			'numerology-calculator'
+		],
+		difficulty: 'beginner',
+		tags: [
+			'таро',
+			'толкование',
+			'значения',
+			'арканы',
+			'мечи',
+			'пентакли',
+			'жезлы',
+			'кубки',
+			'tarot'
+		]
+	},
+	{
+		id: 'natal-chart',
+		path: 'natal-chart',
+		category: 'esoteric',
+		icon: Orbit,
+		gradient: 'from-indigo-500 to-violet-700',
+		translationKey: 'natalChart',
+		title: 'Натальная карта',
+		description:
+			'Укажите дату, местное время и место рождения, чтобы узнать асцендент, положение планет в знаках и домах и основные аспекты.',
+		metaTitle: 'Натальная карта с расшифровкой по дате рождения',
+		metaDescription:
+			'Постройте натальную карту онлайн по дате, времени и городу рождения. Асцендент, Солнце, Луна, дома и аспекты с пояснениями. Бесплатно, без регистрации.',
+		useCase: 'Рассчитать асцендент и положения планет на момент рождения',
+		updatedAt: '2026-12-29',
+		recommendedTools: [
+			'zodiac-sign',
+			'zodiac-compatibility',
+			'moon-calendar',
+			'tarot'
+		],
+		difficulty: 'beginner',
+		tags: [
+			'астрология',
+			'асцендент',
+			'гороскоп',
+			'планеты',
+			'натал',
+			'дома',
+			'natal-chart'
+		]
+	},
+	{
+		id: 'compatibility-matrix',
+		path: 'compatibility-matrix',
+		category: 'esoteric',
+		icon: Heart,
+		gradient: 'from-rose-500 to-purple-700',
+		translationKey: 'compatibilityMatrix',
+		title: 'Матрица совместимости',
+		description:
+			'Введите две даты рождения, чтобы построить матрицу пары, разобрать центральный аркан, линии любви и денег.',
+		metaTitle: 'Матрица совместимости по двум датам рождения',
+		metaDescription:
+			'Рассчитайте матрицу совместимости пары с расшифровкой 22 арканов онлайн. Разберите центр союза, линии отношений и финансов по двум датам рождения.',
+		useCase: 'Сопоставить две матрицы судьбы и увидеть общие арканы пары',
+		updatedAt: '2026-12-29',
+		recommendedTools: [
+			'destiny-matrix-calculator',
+			'zodiac-compatibility',
+			'numerology-calculator'
+		],
+		difficulty: 'beginner',
+		tags: [
+			'совместимость',
+			'пара',
+			'матрица судьбы',
+			'арканы',
+			'таро',
+			'отношения',
+			'compatibility-matrix'
+		]
+	},
+	{
 		id: 'destiny-matrix-calculator',
 		// Эзотерика, не строгая математика: методика (нумерология + арканы Таро) не
 		// имеет единого стандарта, разные авторы по-разному сводят числа больше 22.
@@ -1513,7 +1682,11 @@ export const toolWidgets: Widget[] = [
 		description: 'Матрица судьбы по дате рождения с расшифровкой каждой точки',
 		useCase:
 			'Построить полную матрицу судьбы по дате рождения (родовые линии, кармический хвост, таланты, любовь, деньги, текущий возрастной период) для нумерологического разбора личности',
-		recommendedTools: ['pythagoras-square', 'numerology-calculator'],
+		recommendedTools: [
+			'compatibility-matrix',
+			'pythagoras-square',
+			'numerology-calculator'
+		],
 		difficulty: 'beginner',
 		tags: [
 			'destiny-matrix',

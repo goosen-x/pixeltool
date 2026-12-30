@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" fill="none" stroke="#efcf90">
+<defs>
+ <radialGradient id="sky"><stop stop-color="#283f67"/><stop offset="1" stop-color="#111d37"/></radialGradient>
+ <path id="star" d="M0 -8 Q1 -1 6 0 Q1 1 0 8 Q-1 1 -6 0 Q-1 -1 0 -8Z" fill="#f6db9c" stroke="none"/>
+ <g id="plate">
+  <path d="M14 88V14H77M14 32Q32 32 32 14M14 76Q31 32 79 14M14 109Q28 54 100 36Q53 58 49 96"/>
+  <circle cx="23" cy="23" r="3"/>
+  <path d="M22 143 A78 78 0 0 1 100 72" stroke-dasharray="1 4" stroke-width="3"/>
+  <use href="#star" transform="translate(41 50)"/>
+  <use href="#star" transform="translate(67 59) scale(.55)"/>
+  <use href="#star" transform="translate(28 91) scale(.65)"/>
+ </g>
+ <g id="spoke"><path d="M100 82L96 106H104Z" fill="#e8be72"/><path d="M100 87V105" stroke="#283f67"/><circle cx="100" cy="79" r="1"/></g>
+ <g id="rays"><use href="#spoke"/><use href="#spoke" transform="rotate(15 100 150)"/><use href="#spoke" transform="rotate(30 100 150)"/><use href="#spoke" transform="rotate(45 100 150)"/><use href="#spoke" transform="rotate(60 100 150)"/><use href="#spoke" transform="rotate(75 100 150)"/></g>
+</defs>
+<rect width="198" height="298" x="1" y="1" rx="11" fill="url(#sky)" stroke-width="2"/>
+<rect width="184" height="284" x="8" y="8" rx="6"/>
+<use href="#plate"/><use href="#plate" transform="translate(200) scale(-1 1)"/><use href="#plate" transform="translate(0 300) scale(1 -1)"/><use href="#plate" transform="translate(200 300) scale(-1)"/>
+<use href="#star" transform="translate(100 24) scale(1.3)"/><use href="#star" transform="translate(100 276) scale(1.3)"/>
+<path d="M100 41L112 61 100 72 88 61Z M100 259L112 239 100 228 88 239Z"/>
+<circle cx="100" cy="150" r="72"/><circle cx="100" cy="150" r="42"/><circle cx="100" cy="150" r="37" stroke-dasharray="2 3"/>
+<use href="#rays"/><use href="#rays" transform="rotate(90 100 150)"/><use href="#rays" transform="rotate(180 100 150)"/><use href="#rays" transform="rotate(270 100 150)"/>
+<path d="M100 120 A30 30 0 1 0 129 157 A24 24 0 0 1 100 120" fill="#e6b969"/>
+<use href="#star" transform="translate(111 141) scale(1.35)"/>
+</svg>

@@ -11,6 +11,7 @@ author:
   name: Дмитрий Борисенко
   picture: '/images/avatar.jpeg'
 related:
+  - mandalart-plan-dostizheniya-tseli
   - kak-provesti-rozygrysh-sluchaynym-chislom
   - kak-vybrat-kogda-vse-ravno
 ---

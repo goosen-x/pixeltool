@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/gooseui/textarea'
+import { Switch } from '@/components/gooseui/switch'
 import { cn } from '@/lib/utils'
 import { toolBar, toolFooterBar, toolPill } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
@@ -57,6 +57,7 @@ function drawWheel(canvas: HTMLCanvasElement, items: string[]) {
 	ctx.scale(dpr, dpr)
 	ctx.clearRect(0, 0, WHEEL_SIZE, WHEEL_SIZE)
 
+	if (!items.length) return
 	const center = WHEEL_SIZE / 2
 	const radius = center - 4
 	const segmentAngle = (2 * Math.PI) / items.length
@@ -129,7 +130,7 @@ export default function FortuneWheelPage() {
 
 	useEffect(() => {
 		const canvas = canvasRef.current
-		if (!canvas || items.length === 0) return
+		if (!canvas) return
 		drawWheel(canvas, items)
 		// items — производное от inputText, пересчитывается на каждый рендер;
 		// сравнивать имеет смысл только содержимое, JSON.stringify дешевле,
@@ -198,7 +199,7 @@ export default function FortuneWheelPage() {
 						disabled={inputText === DEFAULT_ITEMS}
 						className={cn(
 							toolPill(false, 'ml-auto inline-flex items-center gap-1.5'),
-							inputText === DEFAULT_ITEMS && 'invisible'
+							inputText === DEFAULT_ITEMS && 'hidden sm:invisible'
 						)}
 					>
 						<RotateCcw className='h-3.5 w-3.5' />
@@ -206,15 +207,15 @@ export default function FortuneWheelPage() {
 					</button>
 				</div>
 
-				<div className='grid gap-6 px-5 py-6 sm:grid-cols-[1fr_auto] sm:px-6'>
-					<div className='flex flex-col gap-3'>
+				<div className='grid grid-cols-1 gap-6 px-5 py-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] sm:px-6'>
+					<div className='flex min-w-0 flex-col gap-3'>
 						<Textarea
 							value={inputText}
 							onChange={event => setInputText(event.target.value)}
 							placeholder={'Вариант 1\nВариант 2\nВариант 3'}
 							spellCheck={false}
 							aria-label='Варианты для колеса'
-							className='max-h-80 min-h-[10rem] resize-none font-mono text-sm'
+							className='h-40 min-w-0 resize-none font-mono sm:text-sm'
 						/>
 
 						<div className='flex flex-wrap gap-1.5'>
@@ -237,34 +238,29 @@ export default function FortuneWheelPage() {
 						<label className='mt-1 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground'>
 							<Switch
 								checked={removeWinner}
-								onCheckedChange={checked => setRemoveWinner(checked)}
+								onChange={event => setRemoveWinner(event.target.checked)}
 							/>
 							Убирать победителя из колеса после раунда
 						</label>
 					</div>
 
-					<div className='flex flex-col items-center gap-4'>
-						<div
-							className='relative'
-							style={{ width: WHEEL_SIZE, height: WHEEL_SIZE }}
-						>
+					<div className='flex min-w-0 flex-col items-center gap-4'>
+						<div className='relative aspect-square w-full max-w-80'>
 							{/* Указатель — неподвижный треугольник сверху, крутится только
 							    сама тарелка с секторами под ним. */}
 							<div
-								className='absolute top-[-6px] left-1/2 z-10 h-0 w-0 -translate-x-1/2 border-x-[10px] border-t-[16px] border-x-transparent border-t-foreground'
+								className='absolute -top-1.5 left-1/2 z-10 h-0 w-0 -translate-x-1/2 border-x-[0.625rem] border-t-[1rem] border-x-transparent border-t-foreground'
 								aria-hidden
 							/>
 							<canvas
 								ref={canvasRef}
 								style={{
-									width: WHEEL_SIZE,
-									height: WHEEL_SIZE,
 									transform: `rotate(${rotation}deg)`,
 									transition: spinning
 										? `transform ${SPIN_DURATION_MS}ms cubic-bezier(0.17, 0.67, 0.1, 0.99)`
 										: 'none'
 								}}
-								className='rounded-full border shadow-sm'
+								className='block size-full rounded-full border shadow-sm motion-reduce:transition-none!'
 							/>
 						</div>
 
@@ -277,7 +273,7 @@ export default function FortuneWheelPage() {
 						</Button>
 
 						{winner && !spinning && (
-							<p className='text-center'>
+							<p className='max-w-full text-center [overflow-wrap:anywhere]'>
 								<span className='block text-sm text-muted-foreground'>
 									Выпало
 								</span>
@@ -293,7 +289,7 @@ export default function FortuneWheelPage() {
 						{history.map((entry, index) => (
 							<span
 								key={`${entry}-${index}`}
-								className='rounded-full border bg-background px-2.5 py-0.5 text-xs'
+								className='max-w-full rounded-full border bg-background px-2.5 [overflow-wrap:anywhere] py-0.5 text-xs'
 							>
 								{entry}
 							</span>

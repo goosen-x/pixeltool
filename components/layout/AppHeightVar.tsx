@@ -16,17 +16,15 @@ export function AppHeightVar() {
 		if (viewport) {
 			viewport.addEventListener('resize', measureAppHeight)
 			viewport.addEventListener('scroll', measureAppHeight)
-		} else {
-			window.addEventListener('resize', measureAppHeight)
 		}
+		window.addEventListener('resize', measureAppHeight)
 
 		return () => {
 			if (viewport) {
 				viewport.removeEventListener('resize', measureAppHeight)
 				viewport.removeEventListener('scroll', measureAppHeight)
-			} else {
-				window.removeEventListener('resize', measureAppHeight)
 			}
+			window.removeEventListener('resize', measureAppHeight)
 		}
 	}, [])
 

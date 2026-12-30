@@ -1,3 +1,8 @@
+import {
+	ToolGuide,
+	ToolDiagram,
+	ExampleTable
+} from '@/components/tools/ToolGuide'
 import Link from 'next/link'
 
 const linkClass = 'text-primary underline-offset-4 hover:underline'
@@ -15,11 +20,9 @@ const THINGS = [
 
 export function RulerSeo() {
 	return (
-		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
+		<ToolGuide>
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Как измерить предмет линейкой на экране
-				</h2>
+				<h2>Как измерить предмет линейкой на экране</h2>
 				<ol className='mt-3 list-decimal space-y-2 pl-5 text-muted-foreground'>
 					<li>
 						Настройте размер по банковской карте. На одном и том же экране это
@@ -34,70 +37,50 @@ export function RulerSeo() {
 						линейкой появятся его ширина и высота.
 					</li>
 				</ol>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Если предмет не помещается, нажмите «На весь экран». Телефон при этом
 					поверните боком: так поместится вещь длиной около 12 см.
 				</p>
 			</section>
 
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Почему линейку нужно настроить
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
+				<h2>Почему линейку нужно настроить</h2>
+				<p>
 					Браузер знает, сколько на экране точек, но не знает, какого они
 					размера. На ноутбуке и на большом мониторе одна и та же картинка
 					отличается по размеру в полтора раза. Поэтому линейка онлайн без
 					настройки может ошибаться на сантиметр и больше.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Все банковские карты в мире одинаковые: 85,6 на 54 мм. Когда рамка на
 					экране совпадёт с картой, линейка покажет сантиметры в реальном
 					размере. Большинство айфонов и айпадов мы узнаём сами, там карта нужна
 					только для проверки.
 				</p>
+				<ToolDiagram slug='ruler'>
+					Длинная сторона карты занимает 8 см и ещё 5,6 мм. Для калибровки
+					приложите настоящую карту к линейке вверху страницы. Размер рисунка
+					зависит от экрана.
+				</ToolDiagram>
 			</section>
 
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Чем измерить, если линейки нет под рукой
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
+				<h2>Чем измерить, если линейки нет под рукой</h2>
+				<p>
 					Размеры этих вещей всегда одни и те же. Приложите такую вещь к тому,
 					что нужно измерить.
 				</p>
-				<div className='mt-4 overflow-x-auto'>
-					<table className='w-full text-left text-sm'>
-						<thead>
-							<tr className='border-b text-muted-foreground'>
-								<th className='py-2 pr-4 font-medium'>Предмет</th>
-								<th className='py-2 font-medium'>Размер</th>
-							</tr>
-						</thead>
-						<tbody>
-							{THINGS.map(([thing, size]) => (
-								<tr key={thing} className='border-b last:border-0'>
-									<td className='py-2 pr-4 text-foreground'>{thing}</td>
-									<td className='py-2 text-muted-foreground tabular-nums'>
-										{size}
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
+				<ExampleTable headers={['Предмет', 'Размер']} rows={THINGS} />
 			</section>
 
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Сантиметры, миллиметры и дюймы
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
+				<h2>Сантиметры, миллиметры и дюймы</h2>
+				<p>
 					Маленькое деление на линейке равно одному миллиметру, десять таких
 					делений дают сантиметр. В одном дюйме 2,54 см, и на дюймовой линейке
 					он поделён на шестнадцать частей, как на рулетках.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Перевести одно в другое поможет{' '}
 					<Link href='/tools/unit-converter' className={linkClass}>
 						конвертер единиц
@@ -108,7 +91,12 @@ export function RulerSeo() {
 					</Link>
 					.
 				</p>
+				<p>
+					После смены монитора или масштаба настройте линейку заново. Параметры
+					экрана можно посмотреть в{' '}
+					<Link href='/tools/system-info'>сведениях об устройстве</Link>.
+				</p>
 			</section>
-		</div>
+		</ToolGuide>
 	)
 }

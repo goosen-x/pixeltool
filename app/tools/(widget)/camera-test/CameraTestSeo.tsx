@@ -1,3 +1,8 @@
+import {
+	ToolGuide,
+	ToolDiagram,
+	ExampleTable
+} from '@/components/tools/ToolGuide'
 import Link from 'next/link'
 
 const linkClass = 'text-primary underline-offset-4 hover:underline'
@@ -27,83 +32,72 @@ const PROBLEMS = [
 
 export function CameraTestSeo() {
 	return (
-		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
+		<ToolGuide>
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Как проверить камеру
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
+				<h2>Как проверить камеру</h2>
+				<p>
 					Нажмите «Включить камеру» и разрешите доступ. Если вы видите себя,
 					камера работает, а программу для проверки скачивать не нужно. Под
 					картинкой написаны её размер и число кадров в секунду.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Тест подходит для веб-камеры, камеры ноутбука и телефона. Если камер
 					несколько, над картинкой появится список: на телефоне так переключают
 					переднюю и заднюю.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Нажмите «Проверить и микрофон», чтобы перед звонком убедиться сразу во
 					всём.
 				</p>
+				<ol>
+					<li>Сядьте так, как будете сидеть на встрече.</li>
+					<li>Проверьте, остались ли в кадре макушка и плечи.</li>
+					<li>
+						Сравните изображение с предпросмотром в приложении для звонка.
+					</li>
+				</ol>
 			</section>
 
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Камера не работает: что делать
-				</h2>
+				<h2>Камера не работает: что делать</h2>
 
-				<div className='mt-4 overflow-x-auto'>
-					<table className='w-full min-w-[30rem] text-left text-sm'>
-						<thead>
-							<tr className='border-b text-muted-foreground'>
-								<th className='py-2 pr-4 font-medium'>Что происходит</th>
-								<th className='py-2 font-medium'>Что сделать</th>
-							</tr>
-						</thead>
-						<tbody>
-							{PROBLEMS.map(([sign, fix]) => (
-								<tr key={sign} className='border-b align-top last:border-0'>
-									<td className='w-1/3 py-2 pr-4 text-foreground'>{sign}</td>
-									<td className='py-2 text-muted-foreground'>{fix}</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
+				<ExampleTable
+					headers={['Что происходит', 'Что сделать']}
+					rows={PROBLEMS}
+				/>
 			</section>
 
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Почему картинка хуже, чем обещали
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
+				<h2>Почему картинка хуже, чем обещали</h2>
+				<p>
 					Производитель часто пишет размер фотографии, а видео камера снимает
 					мельче. К тому же мы просим у камеры 1920 × 1080, для звонка этого
 					хватает. Если она умеет крупнее, под картинкой это будет написано.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Меньше 24 кадров в секунду обычно бывает в темноте: камера дольше
 					ловит свет, и движения становятся рваными. Прибавьте света и
 					посмотрите на число ещё раз.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					В звонке качество всегда ниже, чем здесь: программа сжимает видео,
 					чтобы оно успевало дойти через интернет.
 				</p>
+				<ToolDiagram slug='camera-test'>
+					Если приложение обрезает кадр 4∶3 до 16∶9 по центру, сверху и снизу
+					пропадает часть изображения. Оставьте немного места над головой.
+				</ToolDiagram>
 			</section>
 
 			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Почему в камере всё наоборот
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
+				<h2>Почему в камере всё наоборот</h2>
+				<p>
 					Мы показываем вас как в зеркале, так привычнее поправлять волосы.
 					Собеседник видит вас без отражения, и надпись на футболке для него
 					читается правильно. Нажмите «Показать без зеркала», чтобы посмотреть
 					его глазами.
 				</p>
-				<p className='mt-3 text-muted-foreground'>
+				<p>
 					Записать голос и послушать себя можно на странице{' '}
 					<Link href='/tools/microphone-test' className={linkClass}>
 						проверка микрофона
@@ -115,7 +109,12 @@ export function CameraTestSeo() {
 					</Link>
 					.
 				</p>
+				<p>
+					Если лицо в тени, попробуйте открыть{' '}
+					<Link href='/tools/white-screen'>белый фон</Link> на втором экране и
+					направить его к себе.
+				</p>
 			</section>
-		</div>
+		</ToolGuide>
 	)
 }

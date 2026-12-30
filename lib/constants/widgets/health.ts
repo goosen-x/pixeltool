@@ -33,7 +33,7 @@ export const healthWidgets: Widget[] = [
 		difficulty: 'beginner',
 		tags: ['bmi', 'imt', 'health', 'weight', 'height', 'body-mass-index'],
 		metaTitle: 'Калькулятор ИМТ - индекс массы тела онлайн',
-		updatedAt: '2026-08-17',
+		updatedAt: '2026-12-30',
 		metaDescription:
 			'Калькулятор ИМТ онлайн: посчитайте индекс массы тела по росту и весу, узнайте категорию по стандарту ВОЗ: недостаток, норма, избыток или ожирение.'
 	},

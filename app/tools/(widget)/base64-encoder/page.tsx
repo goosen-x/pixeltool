@@ -133,7 +133,9 @@ export default function Base64EncoderPage() {
 				/^application\/(?:json|xml|javascript|[^;]+\+(?:json|xml))$/.test(
 					result.mime
 				)
-			const text = isText ? bytesToText(result.bytes) : null
+			const text = isText
+				? bytesToText(result.bytes, { preserveBOM: true })
+				: null
 			if (text !== null) {
 				setPlainText(text)
 				setFile(null)
@@ -220,12 +222,30 @@ export default function Base64EncoderPage() {
 		return () => clearTimeout(timer)
 	}, [plainText, base64Text, error])
 
+	const changeFormat = (key: 'urlSafe' | 'lineBreaks') => {
+		const next = { ...options, [key]: !options[key] }
+		setUrlSafe(next.urlSafe)
+		setLineBreaks(next.lineBreaks)
+		// Форматируем исходные байты, даже если пользователь начал с Base64.
+		// Повторное кодирование plainText потеряло бы двоичные данные и MIME-тип.
+		if (lastEdited === 'base64') {
+			const decoded = decodeBase64(base64Text)
+			if (decoded.ok) setBase64Text(bytesToBase64(decoded.bytes, next))
+		}
+	}
+
 	const copy = async (field: Field) => {
 		const text = field === 'plain' ? plainText : base64Text
 		if (!text) return
-		await navigator.clipboard.writeText(text)
-		setCopied(field)
-		setTimeout(() => setCopied(null), 1600)
+		try {
+			await navigator.clipboard.writeText(text)
+			setCopied(field)
+			setTimeout(() => setCopied(null), 1600)
+		} catch {
+			toast.error(
+				'Не удалось скопировать. Выделите текст в поле и скопируйте вручную.'
+			)
+		}
 	}
 
 	const download = (field: Field) => {
@@ -343,14 +363,14 @@ export default function Base64EncoderPage() {
 								: []),
 							{
 								active: urlSafe,
-								toggle: () => setUrlSafe(v => !v),
+								toggle: () => changeFormat('urlSafe'),
 								label: 'URL-безопасный',
 								title:
 									'Заменяет + и / на - и _, убирает = на конце. Раскодировать такую строку можно и без переключателя'
 							},
 							{
 								active: lineBreaks,
-								toggle: () => setLineBreaks(v => !v),
+								toggle: () => changeFormat('lineBreaks'),
 								label: 'Перенос строк',
 								title: 'Разбивает результат по 76 символов'
 							}
@@ -359,8 +379,11 @@ export default function Base64EncoderPage() {
 							// алфавит и строку без переносов
 							.filter(
 								option =>
-									!(file && !file.decoded && dataUrl) ||
-									option.label === 'data:URL'
+									!(
+										(file && !file.decoded && dataUrl) ||
+										(lastEdited === 'base64' &&
+											/^data:/i.test(base64Text.trim()))
+									) || option.label === 'data:URL'
 							)
 							.map(option => (
 								<button
@@ -524,7 +547,7 @@ export default function Base64EncoderPage() {
 										spellCheck={false}
 										placeholder={pane.hint}
 										className={cn(
-											'min-h-[10rem] md:min-h-[16rem] w-full flex-1 resize-none bg-transparent px-5 py-4 font-mono text-sm leading-relaxed sm:px-6',
+											'min-h-[10rem] md:min-h-[16rem] w-full flex-1 resize-none bg-transparent px-5 py-4 font-mono text-base leading-relaxed sm:px-6 sm:text-sm',
 											'placeholder:font-sans placeholder:text-muted-foreground/60',
 											'focus:outline-none'
 										)}
@@ -596,6 +619,11 @@ export default function Base64EncoderPage() {
 					</div>
 				)}
 			</Card>
+			<p className='mt-3 px-1 text-xs text-muted-foreground'>
+				Текст в UTF-8, файлы до 15 МБ. Преобразования выполняются в браузере.
+				История текста сохраняется на этом устройстве. Её можно удалить кнопкой
+				«Забыть историю».
+			</p>
 
 			{/* История — тихий список под инструментом, а не вторая карточка с
 			    заголовком и таблицей на два столбца */}

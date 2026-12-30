@@ -95,10 +95,16 @@ export function decodeBase64(input: string): DecodeResult {
  * Текст, если байты похожи на текст в UTF-8, иначе null. Управляющие символы
  * кроме табуляции и переносов считаются признаком двоичного файла.
  */
-export function bytesToText(bytes: Uint8Array): string | null {
+export function bytesToText(
+	bytes: Uint8Array,
+	options: { preserveBOM?: boolean } = {}
+): string | null {
 	let text: string
 	try {
-		text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+		text = new TextDecoder('utf-8', {
+			fatal: true,
+			ignoreBOM: options.preserveBOM ?? false
+		}).decode(bytes)
 	} catch {
 		return null
 	}

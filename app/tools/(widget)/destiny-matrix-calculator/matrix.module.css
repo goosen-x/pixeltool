@@ -1,0 +1,212 @@
+.figure {
+	container: matrix / inline-size;
+	color: var(--primary);
+	text-align: center;
+	--enamel: #1c3256;
+	--gold: #f6d499;
+	--core: #a7762d;
+	--family: #476fa0;
+	--diagonal: #287461;
+	--ancestry: #7762a1;
+	--love: #b14f35;
+}
+:global(.dark) .figure {
+	--core: #f1c77d;
+	--family: #92bdf3;
+	--diagonal: #7dd7bd;
+	--ancestry: #c3b1f2;
+	--love: #ffa88f;
+}
+.figure [data-category='core'] {
+	--tone: var(--core);
+}
+.figure [data-category='family'] {
+	--tone: var(--family);
+}
+.figure [data-category='diagonal'] {
+	--tone: var(--diagonal);
+}
+.figure [data-category='familyDiagonal'] {
+	--tone: var(--ancestry);
+}
+.figure [data-category='loveMoney'] {
+	--tone: var(--love);
+}
+.figure svg[role='group'] {
+	width: 100%;
+	max-width: 36rem;
+	height: auto;
+	margin-inline: auto;
+	text-anchor: middle;
+	dominant-baseline: central;
+	font-family: Georgia, 'Times New Roman', serif;
+	font-variant-numeric: lining-nums;
+}
+.figure svg[role='group'] text {
+	pointer-events: none;
+}
+.compact,
+.mobileYears {
+	display: none;
+}
+.figure g[role='button'] {
+	cursor: pointer;
+	outline: none;
+}
+.band,
+.coin {
+	fill: var(--sky-edge);
+	stroke: var(--engraving);
+	stroke-width: 1;
+	transition:
+		fill 0.18s,
+		stroke 0.18s;
+}
+.sectorNumber {
+	fill: var(--primary);
+	font-size: 1.43rem;
+}
+.period {
+	fill: var(--muted-foreground);
+	font:
+		500 0.95rem var(--font-onest, Arial),
+		sans-serif;
+}
+.sector:is([data-selected], :focus-visible) .band {
+	fill: var(--enamel);
+	stroke: var(--stars);
+	stroke-width: 2.4;
+}
+.sector:is([data-selected], :focus-visible) text {
+	fill: var(--gold);
+}
+.sector[role='button']:hover:not([data-selected], :focus-visible) .band {
+	fill: var(--accent);
+}
+.line {
+	stroke: var(--engraving);
+	stroke-width: 1.35;
+	opacity: 0.72;
+}
+.highlight {
+	stroke: var(--primary);
+	stroke-width: 3.8;
+}
+.coin {
+	fill: color-mix(in srgb, var(--tone) 12%, var(--sky-edge));
+	stroke: var(--tone);
+	stroke-width: 1.7;
+}
+.node[data-category='core'] .coin {
+	fill: var(--enamel);
+	stroke: var(--halo);
+}
+.digit {
+	fill: var(--foreground);
+	font-weight: 600;
+}
+.node[data-category='core'] .digit {
+	fill: var(--gold);
+}
+.rim {
+	stroke: var(--tone);
+	fill: none;
+	opacity: 0.65;
+	stroke-width: 1;
+}
+.focusRing {
+	fill: none;
+	stroke: transparent;
+	pointer-events: none;
+	stroke-width: 2;
+}
+.node:is([data-selected], [data-highlight]) .coin {
+	fill: var(--gold);
+	stroke: var(--enamel);
+}
+.node:is([data-selected], [data-highlight]) .digit {
+	fill: var(--enamel);
+}
+.node:is([data-selected], [data-highlight]) .focusRing {
+	stroke: var(--stars);
+}
+.node[role='button']:is(:hover, :focus-visible) .focusRing {
+	stroke: var(--primary);
+	stroke-width: 3;
+}
+.key {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	margin-top: 0.65rem;
+	color: var(--muted-foreground);
+	font-size: 0.79rem;
+}
+.key span {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.38rem;
+}
+.key span::before {
+	content: '';
+	width: 0.56rem;
+	height: 0.56rem;
+	border-radius: 50%;
+	background: var(--tone);
+}
+.key .marker::before {
+	background: var(--stars);
+	clip-path: polygon(0 0, 100% 0, 50% 100%);
+	border-radius: 0;
+	width: 0.72rem;
+	height: 0.72rem;
+}
+.action,
+.mobileYears {
+	margin-top: 1rem;
+}
+.action button {
+	height: auto;
+	min-height: 2.4rem;
+	white-space: normal;
+	border-color: var(--halo);
+	color: var(--primary);
+	background: var(--sky-edge);
+}
+.action button:hover {
+	background: var(--accent);
+}
+@container matrix (width < 25.5rem) {
+	.compact,
+	.mobileYears {
+		display: block;
+	}
+	.large,
+	.key .marker {
+		display: none;
+	}
+	.key {
+		gap: 0.35rem 0.7rem;
+		font-size: 0.75rem;
+	}
+	.key:has(.marker:only-child) {
+		display: none;
+	}
+	.mobileYears select {
+		font-size: 0.86rem;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.coin,
+	.band {
+		transition: none;
+	}
+}
+.figure svg.couple {
+	max-width: 29rem;
+}
+.key:empty {
+	display: none;
+}

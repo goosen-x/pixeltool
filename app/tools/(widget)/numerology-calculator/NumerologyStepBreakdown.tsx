@@ -43,7 +43,7 @@ function StepRow({
 				{parts.map((part, index) => (
 					<span key={part.label} className='flex items-center gap-2'>
 						<span
-							className='animate-step-reveal rounded-md border px-2 py-1 font-mono'
+							className='animate-step-reveal motion-reduce:animate-none motion-reduce:opacity-100 rounded-md border px-2 py-1 font-mono'
 							style={{ animationDelay: `${stepIndex++ * 200}ms` }}
 						>
 							{part.label} → {digitSum(part.value)}
@@ -57,7 +57,7 @@ function StepRow({
 				{path.map((value, index) => (
 					<span key={index} className='flex items-center gap-2'>
 						<span
-							className='animate-step-reveal rounded-md border bg-muted/40 px-2 py-1 font-mono'
+							className='animate-step-reveal motion-reduce:animate-none motion-reduce:opacity-100 rounded-md border bg-muted/40 px-2 py-1 font-mono'
 							style={{ animationDelay: `${stepIndex++ * 200}ms` }}
 						>
 							{value}
@@ -90,7 +90,7 @@ export function NumerologyStepBreakdown({
 		digitSum(day) + digitSum(month) + digitSum(currentYear)
 
 	return (
-		<div className='mx-auto mt-6 max-w-lg space-y-4'>
+		<div className='mt-4 grid gap-4'>
 			<StepRow
 				title={`Число жизненного пути = ${lifePathNumber(day, month, year)}`}
 				parts={[

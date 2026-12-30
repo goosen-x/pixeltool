@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -44,6 +44,26 @@ function bmiCategory(bmi: number): BmiCategory {
 	}
 }
 
+// Это границы ввода, а не нормы веса или роста.
+function validateMeasurement(value: string, min: number, max: number) {
+	const normalized = value.trim().replace(',', '.')
+	if (!normalized) return { value: null, error: '' }
+	if (!/^\d+(?:\.\d+)?$/.test(normalized)) {
+		return {
+			value: null,
+			error: 'Введите число без букв, например 70 или 70,5.'
+		}
+	}
+	const number = Number(normalized)
+	if (!Number.isFinite(number) || number < min || number > max) {
+		return {
+			value: null,
+			error: `Допустимый диапазон ввода: от ${min} до ${max}.`
+		}
+	}
+	return { value: number, error: '' }
+}
+
 export default function BmiCalculatorPage() {
 	const widget = getWidgetById('bmi-calculator')!
 
@@ -51,23 +71,51 @@ export default function BmiCalculatorPage() {
 	const [height, setHeight] = useState('170')
 	const [copied, setCopied] = useState(false)
 
-	const result = useMemo(() => {
-		const w = parseFloat(weight.replace(',', '.'))
-		const hCm = parseFloat(height.replace(',', '.'))
-		if (!w || !hCm || w <= 0 || hCm <= 0) return null
+	const [copyError, setCopyError] = useState('')
+	const weightInput = validateMeasurement(weight, 10, 700)
+	const heightInput = validateMeasurement(height, 50, 275)
+	if (
+		heightInput.error &&
+		Number(height.trim().replace(',', '.')) > 0 &&
+		Number(height.trim().replace(',', '.')) < 3
+	) {
+		heightInput.error = 'Укажите рост в сантиметрах: например 170 вместо 1,70.'
+	}
+	const result =
+		weightInput.value !== null && heightInput.value !== null
+			? (() => {
+					const bmi = weightInput.value / (heightInput.value / 100) ** 2
+					return { bmi, category: bmiCategory(bmi) }
+				})()
+			: null
+	const boundaryNote =
+		result &&
+		bmiCategory(Number(result.bmi.toFixed(1))).label !== result.category.label
+			? `Категория определена до округления: ИМТ меньше ${result.bmi < 18.5 ? '18,5' : result.bmi < 25 ? '25' : '30'}.`
+			: ''
 
-		const hM = hCm / 100
-		const bmi = w / (hM * hM)
-		return { bmi, category: bmiCategory(bmi) }
-	}, [weight, height])
+	const changeMeasurement = (
+		setValue: (value: string) => void,
+		value: string
+	) => {
+		setValue(value)
+		setCopied(false)
+		setCopyError('')
+	}
 
 	const copyResult = async () => {
 		if (!result) return
-		await navigator.clipboard.writeText(
-			`ИМТ: ${result.bmi.toFixed(1)} (${result.category.label})`
-		)
-		setCopied(true)
-		setTimeout(() => setCopied(false), 2000)
+		try {
+			await navigator.clipboard.writeText(
+				`Вес: ${weightInput.value} кг, рост: ${heightInput.value} см. ИМТ: ${result.bmi.toFixed(1).replace('.', ',')} (${result.category.label}).${boundaryNote ? ` ${boundaryNote}` : ''}`
+			)
+			setCopyError('')
+			setCopied(true)
+		} catch {
+			setCopyError(
+				'Не удалось скопировать. Выделите результат и скопируйте вручную.'
+			)
+		}
 	}
 
 	return (
@@ -82,7 +130,10 @@ export default function BmiCalculatorPage() {
 							variant='ghost'
 							onClick={copyResult}
 							disabled={!result}
-							title='Скопировать результат'
+							title={copied ? 'Результат скопирован' : 'Скопировать результат'}
+							aria-label={
+								copied ? 'Результат скопирован' : 'Скопировать результат'
+							}
 							className={toolIconButton}
 						>
 							{copied ? (
@@ -94,7 +145,10 @@ export default function BmiCalculatorPage() {
 					</div>
 				</div>
 
-				<div className='grid gap-4 border-b px-5 py-6 sm:grid-cols-2 sm:px-6'>
+				<p className='px-5 pt-4 text-sm text-muted-foreground sm:px-6'>
+					Введите вес и рост. Результат обновляется сразу.
+				</p>
+				<div className='grid gap-3 border-b px-5 py-4 sm:grid-cols-2 sm:gap-4 sm:px-6 sm:py-6'>
 					<label className='block'>
 						<span className='mb-1.5 block text-sm text-muted-foreground'>
 							Вес, кг
@@ -103,10 +157,26 @@ export default function BmiCalculatorPage() {
 							type='text'
 							inputMode='decimal'
 							value={weight}
-							onChange={event => setWeight(event.target.value)}
+							onChange={event =>
+								changeMeasurement(setWeight, event.target.value)
+							}
+							placeholder='Например, 70,5'
+							aria-invalid={Boolean(weightInput.error)}
+							aria-describedby='bmi-weight-help'
 							aria-label='Вес в килограммах'
-							className='w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+							className='w-full rounded-md border bg-background px-3 py-2 text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 						/>
+						<p
+							id='bmi-weight-help'
+							className={cn(
+								'mt-1.5 text-sm',
+								weightInput.error
+									? 'text-red-600 dark:text-red-400'
+									: 'text-muted-foreground'
+							)}
+						>
+							{weightInput.error || 'Дробные значения: 70,5 или 70.5.'}
+						</p>
 					</label>
 
 					<label className='block'>
@@ -117,36 +187,74 @@ export default function BmiCalculatorPage() {
 							type='text'
 							inputMode='decimal'
 							value={height}
-							onChange={event => setHeight(event.target.value)}
+							onChange={event =>
+								changeMeasurement(setHeight, event.target.value)
+							}
+							placeholder='Например, 170'
+							aria-invalid={Boolean(heightInput.error)}
+							aria-describedby='bmi-height-help'
 							aria-label='Рост в сантиметрах'
-							className='w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+							className='w-full rounded-md border bg-background px-3 py-2 text-base text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 						/>
+						<p
+							id='bmi-height-help'
+							className={cn(
+								'mt-1.5 text-sm',
+								heightInput.error
+									? 'text-red-600 dark:text-red-400'
+									: 'text-muted-foreground'
+							)}
+						>
+							{heightInput.error || 'В сантиметрах: 170 см = 1,70 м.'}
+						</p>
 					</label>
 				</div>
 
-				{result ? (
-					<div className='px-5 py-8 text-center sm:px-6'>
-						<span className='block font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
-							{result.bmi.toFixed(1)}
-						</span>
-						<span
-							className={cn(
-								'mt-2 block text-base font-medium',
-								result.category.colorClass
+				<div role='status' aria-live='polite' aria-atomic='true'>
+					{result ? (
+						<div className='px-5 py-5 text-center sm:px-6 sm:py-8'>
+							<p className='mb-2 text-sm text-muted-foreground'>Ваш ИМТ</p>
+							<span className='block font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
+								{result.bmi.toFixed(1).replace('.', ',')}
+							</span>
+							<span
+								className={cn(
+									'mt-2 block text-base font-medium',
+									result.category.colorClass
+								)}
+							>
+								{result.category.label}
+							</span>
+							{boundaryNote && (
+								<p className='mt-2 text-sm text-muted-foreground'>
+									{boundaryNote}
+								</p>
 							)}
-						>
-							{result.category.label}
-						</span>
-					</div>
-				) : (
-					<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-						Укажите вес и рост
+							<p className='mt-3 text-sm text-muted-foreground'>
+								Норма для взрослых: от 18,5 до 25 (не включая 25).
+							</p>
+						</div>
+					) : (
+						<p className='px-5 py-10 text-center text-sm text-muted-foreground sm:px-6'>
+							{weightInput.error || heightInput.error
+								? 'Проверьте поля выше. Для расчёта нужны корректные вес и рост.'
+								: 'Укажите вес и рост, чтобы увидеть ИМТ и категорию.'}
+						</p>
+					)}
+				</div>
+				{copyError && (
+					<p
+						role='alert'
+						className='px-5 pb-4 text-sm text-red-600 dark:text-red-400'
+					>
+						{copyError}
 					</p>
 				)}
-
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
-						Пороги категорий взяты из стандарта ВОЗ для взрослых, к детям они не применимы
+						Категории ВОЗ для взрослых. ИМТ не учитывает состав тела и не
+						является диагнозом. Для детей, подростков и при беременности нужна
+						другая оценка веса.
 					</span>
 				</div>
 			</Card>

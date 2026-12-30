@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { Toggle } from '@/components/tools/esoteric/ui/toggle'
+import styles from '@/components/tools/esoteric/atlas.module.css'
 import Image from 'next/image'
 import {
 	NAMED_LINES,
@@ -32,12 +34,6 @@ function flattenLine(line: NamedLine): FullPointKey[] {
 		}
 	}
 	return flat
-}
-
-function tabClassName(isActive: boolean): string {
-	return isActive
-		? 'cursor-pointer rounded-full border border-primary bg-primary/5 px-3 py-1.5 text-sm text-primary'
-		: 'cursor-pointer rounded-full border px-3 py-1.5 text-sm text-muted-foreground hover:border-primary/50'
 }
 
 interface PointRowProps {
@@ -160,22 +156,24 @@ export function DestinyMatrixLinesPanel({
 
 			<div className='flex flex-wrap gap-2'>
 				{NAMED_LINES.map(line => (
-					<button
+					<Toggle
+						variant='outline'
 						key={line.key}
-						type='button'
-						onClick={() => onToggle(line.key)}
-						className={tabClassName(highlightedLine === line.key)}
+						onPressedChange={() => onToggle(line.key)}
+						className={styles.toggle}
+						pressed={highlightedLine === line.key}
 					>
 						{line.label}
-					</button>
+					</Toggle>
 				))}
-				<button
-					type='button'
-					onClick={() => onToggle('talent')}
-					className={tabClassName(isTalentActive)}
+				<Toggle
+					variant='outline'
+					onPressedChange={() => onToggle('talent')}
+					className={styles.toggle}
+					pressed={isTalentActive}
 				>
 					Талант
-				</button>
+				</Toggle>
 			</div>
 
 			{activeLine &&

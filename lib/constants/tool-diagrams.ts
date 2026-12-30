@@ -1,5 +1,137 @@
 /** Размеры и описания схем общие для текста страницы и JSON-LD. */
 export const toolDiagrams = {
+	mandalart: {
+		src: '/images/tools/diagrams/mandalart-example.png',
+		alt: 'В Мандаларте восемь направлений вокруг цели переходят в центры восьми блоков по восемь шагов.',
+		width: 1440,
+		height: 672,
+		mobile: {
+			src: '/images/tools/diagrams/mandalart-example-mobile.png',
+			width: 720,
+			height: 1312
+		}
+	},
+	tarot: {
+		src: '/images/tools/diagrams/tarot-example.png',
+		alt: 'В примере расклада Таро Звезда обозначает общие планы, Луна напоминает о тревоге, а Солнце предлагает обсудить планы вместе.',
+		width: 1440,
+		height: 600,
+		mobile: {
+			src: '/images/tools/diagrams/tarot-example-mobile.png',
+			width: 720,
+			height: 980
+		}
+	},
+	'tarot-meanings': {
+		src: '/images/tools/diagrams/tarot-meanings-example.png',
+		alt: 'В колоде Таро 22 старших аркана и 56 младших, по 14 карт в каждой из четырёх мастей.',
+		width: 1440,
+		height: 672,
+		mobile: {
+			src: '/images/tools/diagrams/tarot-meanings-example-mobile.png',
+			width: 720,
+			height: 1312
+		}
+	},
+	'natal-chart': {
+		src: '/images/tools/diagrams/natal-chart-example.png',
+		alt: 'В примере натальной карты угол между Солнцем и Луной составляет 64,4°, на 4,4° больше точного секстиля.',
+		width: 1440,
+		height: 672,
+		mobile: {
+			src: '/images/tools/diagrams/natal-chart-example-mobile.png',
+			width: 720,
+			height: 1312
+		}
+	},
+	'compatibility-matrix': {
+		src: '/images/tools/diagrams/compatibility-matrix-example.png',
+		alt: 'В матрице совместимости сумма центров равна 21, а сумму дней рождения 23 сводят к 5.',
+		width: 1440,
+		height: 632,
+		mobile: {
+			src: '/images/tools/diagrams/compatibility-matrix-example-mobile.png',
+			width: 720,
+			height: 568
+		}
+	},
+	ruler: {
+		src: '/images/tools/diagrams/ruler-example.png',
+		alt: 'При калибровке экранной линейки длинный край банковской карты соответствует 85,6 мм.',
+		width: 1440,
+		height: 840,
+		mobile: {
+			src: '/images/tools/diagrams/ruler-example-mobile.png',
+			width: 720,
+			height: 440
+		}
+	},
+	'camera-test': {
+		src: '/images/tools/diagrams/camera-test-example.png',
+		alt: 'При обрезке кадра с камеры из формата 4∶3 до 16∶9 видимая область уменьшается сверху и снизу.',
+		width: 1440,
+		height: 576,
+		mobile: {
+			src: '/images/tools/diagrams/camera-test-example-mobile.png',
+			width: 720,
+			height: 1152
+		}
+	},
+	'crop-image': {
+		src: '/images/tools/diagrams/crop-image-example.png',
+		alt: 'При обрезке снимка шириной 1200 пикселей с 900 до 630 пикселей в высоту из кадра уходят две полосы по 135 пикселей.',
+		width: 1440,
+		height: 576,
+		mobile: {
+			src: '/images/tools/diagrams/crop-image-example-mobile.png',
+			width: 720,
+			height: 1152
+		}
+	},
+	'microphone-test': {
+		src: '/images/tools/diagrams/microphone-test-example.png',
+		alt: 'У тихой записи низкая амплитуда, у чистой видны пики разной высоты, а при перегрузке вершины срезаны.',
+		width: 1440,
+		height: 684,
+		mobile: {
+			src: '/images/tools/diagrams/microphone-test-example-mobile.png',
+			width: 720,
+			height: 870
+		}
+	},
+	'keyboard-test': {
+		src: '/images/tools/diagrams/keyboard-test-example.png',
+		alt: 'В тесте клавиатуры промежуток между нажатием A и отпусканием Shift показывает, сколько времени клавиши удерживали вместе.',
+		width: 1440,
+		height: 540,
+		mobile: {
+			src: '/images/tools/diagrams/keyboard-test-example-mobile.png',
+			width: 720,
+			height: 436
+		}
+	},
+	'white-screen': {
+		src: '/images/tools/diagrams/white-screen-example.png',
+		alt: 'На белом экране видно, чем равномерная подсветка отличается от затемнения в правом нижнем углу.',
+		width: 1440,
+		height: 540,
+		mobile: {
+			src: '/images/tools/diagrams/white-screen-example-mobile.png',
+			width: 720,
+			height: 1080
+		}
+	},
+	'screen-test': {
+		src: '/images/tools/diagrams/screen-test-example.png',
+		alt: 'При проверке экрана тёмный пиксель заметнее на светлом фоне, светящийся виден на чёрном.',
+		width: 1440,
+		height: 540,
+		mobile: {
+			src: '/images/tools/diagrams/screen-test-example-mobile.png',
+			width: 720,
+			height: 1080
+		}
+	},
 	'atbash-cipher': {
 		src: '/images/tools/diagrams/atbash-letter-mirror-diagram.png',
 		alt: 'Диаграмма зеркальной замены шифра Атбаш: буква А меняется местами с Я, Б с Ю и так далее до середины русского алфавита, где П соответствует самой себе',
