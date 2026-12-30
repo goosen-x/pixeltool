@@ -22,84 +22,14 @@
 	--picked: #faedce;
 	--picked-text: #72490d;
 	--sky-glow: #f9e9c685;
-	--starlight: #99621bb0;
-	--stardust: #ae7f397c;
-	--star-halo: #dfab4938;
-	--star-warm: #be7826ac;
-	--spark: radial-gradient(
-		circle,
-		var(--starlight) 7%,
-		var(--star-halo) 17%,
-		transparent 55%
-	);
-	--ember: radial-gradient(circle, var(--star-warm) 9%, transparent 45%);
-	--ray-x: radial-gradient(ellipse 52% 3%, var(--starlight), transparent);
-	--ray-y: radial-gradient(ellipse 3% 52%, var(--starlight), transparent);
-	--north-star: 6% 3.7rem / 1.1rem 1.1rem no-repeat;
-	--east-star: right calc(var(--gutter) / 2 - 0.475rem) top 23rem / 0.95rem
-		0.95rem no-repeat;
+	--star-color: #99621bb0;
+	--star-accent: #be7826ac;
 	background:
-		var(--ray-x) var(--north-star),
-		var(--ray-y) var(--north-star),
-		var(--spark) var(--north-star),
-		var(--ray-x) var(--east-star),
-		var(--ray-y) var(--east-star),
-		var(--spark) var(--east-star),
-		var(--spark) 93% 2.9rem / 0.87rem 0.87rem no-repeat,
-		var(--spark) 0.12rem 12rem / 0.69rem 0.69rem no-repeat,
-		var(--spark) 4% 26.9rem / 0.87rem 0.87rem no-repeat,
-		var(--ember) 23% 0.95rem / 0.4rem 0.4rem no-repeat,
-		var(--ember) 98% 9.5rem / 0.36rem 0.36rem no-repeat,
-		var(--ember) 3% 15rem / 0.5rem 0.5rem no-repeat,
-		var(--ember) 2% 19.1rem / 0.4rem 0.4rem no-repeat,
-		var(--ember) 97% 30.5rem / 0.36rem 0.36rem no-repeat,
 		radial-gradient(
 			ellipse 65% 34rem at 23% 17rem,
 			var(--sky-glow),
 			transparent
 		),
-		radial-gradient(
-			ellipse 53% 19rem at 73% 18rem,
-			var(--paper),
-			transparent 92%
-		),
-		/* Две полупрозрачные полосы меняют яркость мелких звёзд независимо от шага сеток. */
-		repeating-linear-gradient(
-				133deg,
-				transparent,
-				var(--paper) 3.2rem,
-				transparent 4.7rem,
-				transparent 7.3rem
-			),
-		repeating-linear-gradient(
-			27deg,
-			transparent,
-			transparent 2.4rem,
-			var(--paper) 5.2rem,
-			transparent 8.9rem
-		),
-		radial-gradient(
-				circle at 68% 63%,
-				var(--starlight) 0.018rem,
-				transparent 0.101rem
-			)
-			0 0 / 10.7rem 12.3rem,
-		radial-gradient(
-				circle at 74% 23%,
-				var(--stardust) 0.026rem,
-				transparent 0.09rem
-			)
-			0 0 / 7.9rem 7.2rem,
-		radial-gradient(
-				circle at 12% 42%,
-				var(--stardust) 0.022rem,
-				transparent 0.085rem
-			)
-			0 0 / 5.8rem 8.4rem,
-		radial-gradient(circle at 41% 13%, var(--stardust), transparent 0.081rem) 0
-			0 / 3.7rem 4.85rem,
-		radial-gradient(circle at 83% 89%, var(--stardust), transparent 0.062rem) 0
-			0 / 4.3rem 3.1rem,
 		var(--paper);
 }
 :global(.dark) .atlas,
@@ -127,10 +57,8 @@
 	--popover: #1d273e;
 	--popover-foreground: #fff;
 	--sky-glow: #283c68bf;
-	--starlight: #f1f7ffeb;
-	--stardust: #c4d9ffbf;
-	--star-halo: #8dbaff52;
-	--star-warm: #ffe3bfc9;
+	--star-color: #dceaff;
+	--star-accent: #ffe3bf;
 	color-scheme: dark;
 }
 .atlas {
@@ -167,70 +95,6 @@
 	--primary-foreground: #101729;
 	--muted: #26334c;
 	--destructive: #ffb199;
-}
-/* Два маленьких блика. Место меняется только при нулевой яркости. */
-@media (prefers-reduced-motion: no-preference) {
-	.atlas::before,
-	.atlas::after {
-		content: '';
-		position: absolute;
-		z-index: -1;
-		pointer-events: none;
-		--size: min(1.4rem, var(--gutter));
-		--edge: calc(50cqi + var(--gutter) / 2);
-		width: var(--size);
-		height: var(--size);
-		left: calc(50% - var(--size) / 2);
-		background: var(--ray-x), var(--ray-y), var(--spark);
-		opacity: 0;
-		animation: twinkle 89s ease-in-out 7s infinite;
-	}
-	.atlas::before {
-		top: 0;
-		--first: translate(-39cqi, 0.85rem);
-		--second: translate(var(--edge), 6.7rem);
-		--third: translate(-16cqi, 0.15rem);
-	}
-	.atlas::after {
-		top: min(58%, 20rem);
-		--first: translate(var(--edge), -4.5rem);
-		--second: translate(calc(-1 * var(--edge)), 2.75rem);
-		--third: translate(var(--edge), 7.3rem);
-		animation-duration: 113s;
-		animation-delay: 24s;
-	}
-}
-@keyframes twinkle {
-	16%,
-	47%,
-	86% {
-		animation-timing-function: step-end;
-	}
-	0%,
-	16%,
-	100% {
-		opacity: 0;
-		transform: var(--first);
-	}
-	31%,
-	47% {
-		opacity: 0;
-		transform: var(--second);
-	}
-	68%,
-	86% {
-		opacity: 0;
-		transform: var(--third);
-	}
-	8% {
-		opacity: 0.68;
-	}
-	39% {
-		opacity: 0.5;
-	}
-	77% {
-		opacity: 0.6;
-	}
 }
 .atlas * {
 	border-color: var(--border);

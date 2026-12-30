@@ -1,0 +1,134 @@
+/* The host establishes an isolated stacking context. Only the small lights fade. */
+.field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  color: var(--star-color, var(--foreground));
+}
+
+.field::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* Break up tile rows without animating or filtering the whole field. */
+  mask-image: repeating-linear-gradient(123deg, currentColor, transparent 3.1rem, currentColor 5.7rem, currentColor 8.3rem);
+  --dust: color-mix(in srgb, currentColor 52%, transparent);
+  --dim: color-mix(in srgb, currentColor 32%, transparent);
+  background:
+    radial-gradient(circle at 17% 32%, var(--dust) 0.02rem, transparent 0.085rem) 0 0 / 11.3rem 10.1rem,
+    radial-gradient(circle at 82% 19%, var(--dim), transparent 0.068rem) 0 0 / 6.7rem 7.3rem,
+    radial-gradient(circle at 55% 83%, var(--dust), transparent 0.063rem) 0 0 / 9.7rem 5.3rem,
+    radial-gradient(circle at 31% 73%, var(--dim) 0.014rem, transparent 0.077rem) 0 0 / 13.1rem 11.7rem,
+    radial-gradient(circle at 74% 48%, var(--dust), transparent 0.098rem) 0 0 / 15.7rem 14.3rem,
+    radial-gradient(circle at 29% 14%, var(--dim), transparent 0.062rem) 0 0 / 8.3rem 9.1rem;
+}
+
+.field > span {
+  position: absolute;
+  inline-size: 1rem;
+  block-size: 1rem;
+  margin: -0.5rem;
+  background: radial-gradient(circle, currentColor 0.035rem, var(--aura) 0.102rem, transparent 0.46rem);
+  --aura: color-mix(in srgb, currentColor 21%, transparent);
+  opacity: 0.57;
+  animation: shimmer var(--period) ease-in-out var(--phase) infinite;
+}
+
+.field > span:nth-child(3n) {
+  color: var(--star-accent, var(--primary));
+}
+
+.field > span:nth-child(even) {
+  background: radial-gradient(circle, currentColor 0.018rem, var(--aura) 0.079rem, transparent 0.26rem);
+}
+
+/* Different periods and negative offsets let the sky start mid-cycle. */
+.field > span:nth-child(1) {
+  inset-inline-start: 7%;
+  inset-block-start: min(11%, 4.84rem);
+  --period: 27s;
+  --phase: -4s;
+}
+.field > span:nth-child(2) {
+  inset-inline-start: 22%;
+  inset-block-start: min(4%, 1.76rem);
+  --period: 43s;
+  --phase: -26s;
+}
+.field > span:nth-child(3) {
+  inset-inline-start: 92%;
+  inset-block-start: min(14%, 6.16rem);
+  --period: 32s;
+  --phase: -14s;
+}
+.field > span:nth-child(4) {
+  inset-inline-start: 41%;
+  inset-block-start: min(26%, 11.44rem);
+  --period: 38s;
+  --phase: -8s;
+}
+.field > span:nth-child(5) {
+  inset-inline-start: 3%;
+  inset-block-start: min(47%, 20.68rem);
+  --period: 35s;
+  --phase: -20s;
+}
+.field > span:nth-child(6) {
+  inset-inline-start: 81%;
+  inset-block-start: min(6%, 2.64rem);
+  --period: 29s;
+  --phase: -1s;
+}
+.field > span:nth-child(7) {
+  inset-inline-start: 97%;
+  inset-block-start: min(53%, 23.32rem);
+  --period: 41s;
+  --phase: -10s;
+}
+.field > span:nth-child(8) {
+  inset-inline-start: 17%;
+  inset-block-start: min(67%, 29.48rem);
+  --period: 31s;
+  --phase: -16s;
+}
+.field > span:nth-child(9) {
+  inset-inline-start: 62%;
+  inset-block-start: min(72%, 31.68rem);
+  --period: 37s;
+  --phase: -33s;
+}
+.field > span:nth-child(10) {
+  inset-inline-start: 77%;
+  inset-block-start: min(88%, 38.72rem);
+  --period: 26s;
+  --phase: -9s;
+}
+.field > span:nth-child(11) {
+  inset-inline-start: 6%;
+  inset-block-start: min(93%, 40.92rem);
+  --period: 33s;
+  --phase: -7s;
+}
+.field > span:nth-child(12) {
+  inset-inline-start: 94%;
+  inset-block-start: min(79%, 34.76rem);
+  --period: 39s;
+  --phase: -24s;
+}
+
+@keyframes shimmer {
+  0%, 42%, 100% { opacity: 0.14; }
+  19% { opacity: 0.98; }
+  58% { opacity: 0.32; }
+  69% { opacity: 0.24; }
+  82% { opacity: 0.67; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field > span {
+    animation: none;
+  }
+}
