@@ -1,5 +1,6 @@
 'use client'
 
+import { floorVital } from '@/lib/analytics/floor-timing'
 import { useReportWebVitals } from 'next/web-vitals'
 
 type LayoutShiftSource = {
@@ -66,6 +67,7 @@ export function WebVitals() {
 			console.log(metric)
 			return
 		}
+		floorVital(metric.name, metric.value)
 		if (!navigator.sendBeacon) return
 
 		const body: Record<string, unknown> = {
