@@ -455,10 +455,3 @@
 :global(.dark) .stage > section select:hover {
 	background-color: var(--accent);
 }
-
-/* Keep the site header inside the smallest preview viewport. */
-@media (max-width: 21rem) {
-	body:has(.preview) [data-site-header] > div:first-child {
-		padding-inline: 0.375rem;
-	}
-}

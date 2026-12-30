@@ -38,83 +38,51 @@
 	max-width: 36rem;
 	text-wrap: balance;
 }
-.stage,
-.ready {
+.stage {
 	display: flow-root;
 	position: relative;
-}
-.stage {
 	isolation: isolate;
 	--card-back: #111d37 url(/images/tarot-back.svg) center/cover;
 }
-.ready[inert] {
-	position: absolute;
-	inset: 0;
+.instruction[data-hidden='true'] {
 	visibility: hidden;
-	pointer-events: none;
 }
-.fan {
-	position: relative;
-	isolation: isolate;
-	width: min(100%, 42rem);
-	margin: 0 auto;
-	aspect-ratio: 2.05;
-	background: radial-gradient(
-		ellipse at 50% 64%,
-		color-mix(in srgb, var(--stars) 18%, transparent),
-		transparent 68%
-	);
+.table {
+	display: grid;
+	width: min(96%, 42rem);
+	margin: clamp(2.6rem, 6.6cqi, 3.8rem) auto 0.9rem;
+	--card-width: 21%;
+	--scale: 1.12;
 }
-.fan .back[data-slot='button'] {
-	position: absolute;
-	top: 10%;
-	left: 39.5%;
-	width: 21%;
-	height: auto;
-	aspect-ratio: 2/3;
-	padding: 0;
-	border: none;
-	border-radius: 6%/4%;
-	background: var(--card-back);
-	box-shadow:
-		0 0.625rem 1.6rem #0b162d32,
-		0 0.125rem 0.35rem #060c2144;
-	transform-origin: 50% 226%;
-	transform: rotate(calc(var(--i) * 10deg));
-	cursor: pointer;
+.table[data-single='true'] {
+	--scale: 1.36;
 }
-.fan .back:focus-visible {
-	z-index: 2;
-	outline: 0.125rem solid var(--halo);
-	outline-offset: 0.125rem;
-	transform: rotate(calc(var(--i) * 10deg)) translateY(-8%);
+.table > * {
+	grid-area: 1/1;
+	align-self: start;
+	min-width: 0;
 }
-@media (hover: hover) and (pointer: fine) {
-	.fan .back:hover {
-		z-index: 2;
-		outline: 0.125rem solid var(--halo);
-		outline-offset: 0.125rem;
-		transform: rotate(calc(var(--i) * 10deg)) translateY(-8%);
-	}
-}
+/* Keep the reading buttons in spread order over the three cards, even when
+   the draw wraps from the rightmost card to the leftmost one. */
 .revealed {
-	margin: 1.5rem 0 1rem;
-	flex-wrap: nowrap;
-	align-items: flex-start;
-	gap: clamp(0.4rem, 2cqi, 1.6rem);
 	position: relative;
+	flex-wrap: nowrap;
+	align-items: start;
+	gap: 0;
+	padding-top: 2.99%;
 }
 .revealed .face[data-slot='button'] {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	justify-content: flex-start;
-	align-items: stretch;
-	white-space: normal;
-	width: min(30%, 10.5rem);
+	width: calc(var(--card-width) * 1.36);
 	height: auto;
-	gap: 0.65rem;
-	border: 0;
+	scale: none;
+	white-space: normal;
+	gap: 0.85rem;
 	padding: 0;
+	border: 0;
 	background: none;
 	color: var(--foreground);
 	text-align: center;
@@ -122,49 +90,32 @@
 	font-size: clamp(0.8rem, 2.3cqi, 0.95rem);
 	line-height: 1.25;
 }
-.revealed[data-single='true'] .face[data-slot='button'] {
-	width: min(60%, 12rem);
-}
-.face:first-child {
-	z-index: 2;
-}
-.face:nth-child(2) {
-	z-index: 1;
-}
-.scene {
-	display: block;
-	width: 100%;
-	aspect-ratio: 2/3;
-	perspective: 60rem;
-}
-.turn {
-	display: block;
-	position: relative;
-	width: 100%;
-	height: 100%;
-	transform-style: preserve-3d;
-}
-.turn::before,
-.turn img {
-	position: absolute;
-	inset: 0;
-	backface-visibility: hidden;
-	-webkit-backface-visibility: hidden;
-}
-.turn::before {
-	content: '';
-	background: var(--card-back);
-	border-radius: 6%/4%;
-	transform: rotateY(180deg);
-	box-shadow:
-		0 0.75rem 1.6rem #070e2440,
-		0 0.125rem 0.35rem #060c2144;
-}
 .face .role {
+	position: absolute;
+	bottom: calc(100% + 0.7rem);
 	color: var(--muted-foreground);
 	font-size: 0.86em;
 }
-.face img,
+.face strong {
+	max-width: 96%;
+	overflow-wrap: anywhere;
+}
+.scene {
+	width: calc(100% * var(--scale) / 1.36);
+	aspect-ratio: 2/3;
+	border-radius: 5% / 3.33%;
+}
+.table[data-single='true'] .face {
+	width: calc(var(--card-width) * var(--scale));
+}
+.table[data-single='true'] .scene {
+	width: 100%;
+}
+.face:focus-visible .scene,
+.face:hover .scene {
+	outline: 0.1rem solid var(--halo);
+	outline-offset: 0.21rem;
+}
 .portrait,
 .tile img {
 	width: 100%;
@@ -172,7 +123,7 @@
 	border-radius: 5%/3.33%;
 	box-shadow: 0 0.5rem 1rem #0b11262b;
 }
-.face[aria-pressed='true'] img,
+.face[aria-pressed='true'] .scene,
 .tile[aria-pressed='true'] img {
 	outline: 0.12rem solid var(--ring);
 	outline-offset: 0.21rem;
@@ -225,32 +176,13 @@
 	max-width: 37rem;
 }
 @media (prefers-reduced-motion: no-preference) {
-	.back {
-		transition: transform 0.25s ease;
-		animation: spread 0.5s cubic-bezier(0.16, 0.7, 0.16, 1) var(--delay)
-			backwards;
-	}
-	.turn {
-		animation: turn 0.48s cubic-bezier(0.42, 0, 0.18, 1)
-			calc(var(--delay) + 0.245s) backwards;
-	}
-	.face .role,
-	.face strong {
-		animation: caption 0.23s ease-out calc(var(--delay) + 0.53s) backwards;
-	}
+	.revealed,
 	.stage .result {
-		animation: caption 0.3s ease-out 0.79s backwards;
+		animation: caption 0.26s ease-out 1180ms backwards;
 	}
+	.table[data-single='true'] .revealed,
 	.stage .result[data-single='true'] {
-		animation-delay: 0.55s;
-	}
-	.ready[inert] .instruction,
-	.ready[inert] .commands {
-		animation: retire 0.15s ease-out;
-	}
-	.ready[inert] .back {
-		animation: none;
-		transition: none;
+		animation-delay: 790ms;
 	}
 	.tile img {
 		transition: transform 0.2s ease;
@@ -259,33 +191,10 @@
 		transform: translateY(-0.2rem);
 	}
 }
-@keyframes spread {
-	from {
-		transform: rotate(0) translateY(5%);
-	}
-}
-@keyframes turn {
-	from {
-		transform: rotateY(-180deg);
-	}
-	to {
-		transform: rotateY(0deg);
-	}
-}
 @keyframes caption {
 	from {
 		opacity: 0;
 		transform: translateY(0.35rem);
-	}
-}
-@keyframes retire {
-	from {
-		opacity: 1;
-		visibility: visible;
-	}
-	to {
-		opacity: 0;
-		visibility: hidden;
 	}
 }
 .search {
@@ -349,19 +258,19 @@
 		font-size: 0.83rem;
 		padding: 0.35rem;
 	}
-	.fan {
-		aspect-ratio: 1.66;
+	.table {
+		width: 93%;
+		--card-width: 23%;
+		--scale: 1.08;
 	}
-	.fan .back[data-slot='button'] {
-		width: 23%;
-		left: 38.5%;
-		transform-origin: 50% 206%;
-		top: 14%;
+	.table[data-single='true'] {
+		--scale: 1.74;
 	}
-	.revealed:not([data-single='true']) .face .role {
-		display: grid;
-		place-items: center;
-		min-height: 2.2rem;
+	.revealed {
+		padding-top: 7.05%;
+	}
+	.face .role {
+		font-size: 0.77rem;
 	}
 	.search,
 	.description {
@@ -377,6 +286,11 @@
 	.gallery {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 1rem 0.75rem;
+	}
+}
+@container atlas (width < 25rem) {
+	.table[data-single='true'] {
+		--scale: 2.1;
 	}
 }
 @container atlas (width < 19rem) {

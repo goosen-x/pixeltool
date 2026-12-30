@@ -1,12 +1,6 @@
 'use client'
-import {
-	useState,
-	useEffect,
-	useRef,
-	useCallback,
-	type CSSProperties
-} from 'react'
-import Image from 'next/image'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { TarotFan } from '@/app/tools/(widget)/tarot/TarotFan'
 import { RotateCcw } from 'lucide-react'
 import { MAJOR_ARCANA_DECK } from '@/lib/constants/tarot-deck'
 import { ToggleGroup, ToggleGroupItem } from '@/components/gooseui/toggle-group'
@@ -124,58 +118,18 @@ export function HoverPicker({ initial }: { initial?: string }) {
 						{description}
 					</p>
 					<div className={tarot.stage}>
-						<div
+						<TarotFan
 							ref={fan}
-							className={tarot.fan + ' ' + s.fan}
-							role='group'
-							aria-label='Выберите карту для расклада'
-							data-motion={id}
-							data-dealt={dealt || undefined}
-							inert={dealt}
-							style={
-								{ '--pin': picked === null ? 10 : picked - 3 } as CSSProperties
+							className={s.fan}
+							motion={id}
+							picked={picked}
+							onPick={setPicked}
+							cards={
+								picked === null
+									? []
+									: [0, 1, 2].map(n => hand[(picked + n) % hand.length])
 							}
-						>
-							{hand.map((card, i) => {
-								const order =
-									picked === null
-										? -1
-										: (i - picked + hand.length) % hand.length
-								const place = order >= 0 && order < 3 ? order : undefined
-								return (
-									<Button
-										key={card.slug}
-										type='button'
-										className={s.slot}
-										variant='ghost'
-										style={
-											{
-												'--i': i - 3,
-												'--direction': Math.sign(i - (picked ?? i))
-											} as CSSProperties
-										}
-										data-place={place}
-										aria-label={'Вытянуть карту ' + (i + 1) + ' из 7'}
-										onClick={() => setPicked(i)}
-									>
-										<span aria-hidden className={s.rest}>
-											<span className={s.back}>
-												<span className={tarot.turn + ' ' + s.flip}>
-													<Image
-														unoptimized
-														loading='eager'
-														src={card.image}
-														width={600}
-														height={900}
-														alt=''
-													/>
-												</span>
-											</span>
-										</span>
-									</Button>
-								)
-							})}
-						</div>
+						/>
 						{picked !== null && (
 							<ol
 								className={s.names}
