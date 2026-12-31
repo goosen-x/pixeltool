@@ -96,8 +96,14 @@ const FIRST_NAME_EXCEPTIONS: Record<string, Endings> = {
 	любовь: ['любови', 'любови', 'любовь', 'любовью', 'любови']
 }
 
+// В распространённом произношении этих имён ударение на -я.
+// Дательный и предложный на -е (Грамота.ру, ответ №243973).
+// Правило относится к личным именам, а не ко всем словам на -ия.
+const STRESSED_YA_NAMES = new Set(['алия', 'альфия', 'зульфия'])
+
 /** Мужские имена на -а/-я. */
 const MALE_A_NAMES = new Set([
+	'муса',
 	'никита',
 	'илья',
 	'фома',
@@ -171,6 +177,9 @@ function declineFirstNamePart(word: string, gender: Gender): Forms {
 	const exception = FIRST_NAME_EXCEPTIONS[word]
 	if (exception) return [word, ...exception] as Forms
 	if (!isCyrillicWord(word) || word.length < 2) return same(word)
+	if (STRESSED_YA_NAMES.has(word)) {
+		return apply(word, 1, ['и', 'е', 'ю', 'ей', 'е'])
+	}
 
 	const tail = last(word)
 	if (tail === 'а') return firstDeclensionA(word)

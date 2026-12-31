@@ -98,3 +98,14 @@ describe('склонение ФИО: ввод и копирование', () => 
 		expect(write).toHaveBeenLastCalledWith('Ивану')
 	})
 })
+
+it('показывает и копирует исправленную форму имени Алия', async () => {
+	userEvent.setup()
+	const write = vi
+		.spyOn(navigator.clipboard, 'writeText')
+		.mockResolvedValue(undefined)
+	render(<NameDeclensionPage />)
+	fireEvent.change(screen.getByLabelText('Имя'), { target: { value: 'Алия' } })
+	fireEvent.click(screen.getByRole('button', { name: /Дательный.*Алие/ }))
+	await waitFor(() => expect(write).toHaveBeenLastCalledWith('Алие'))
+})

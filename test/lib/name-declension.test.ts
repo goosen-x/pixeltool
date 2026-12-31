@@ -347,3 +347,36 @@ describe('французские имена на мягкий знак', () => {
 		expect(formatName(declineFullName(name), 2, 'fio')).toBe('Мишель Сергеевне')
 	})
 })
+
+describe('имена с особыми окончаниями', () => {
+	// Грамота.ру, ответ №243973: к Алие, к Зульфие (ударное -я).
+	it.each(['Алия', 'Альфия', 'Зульфия'])(
+		'%s: дательный и предложный на -е, родительный на -и',
+		name => {
+			const stem = name.slice(0, -1)
+			expect(declineFirstName(name, 'female')).toEqual([
+				name,
+				stem + 'и',
+				stem + 'е',
+				stem + 'ю',
+				stem + 'ей',
+				stem + 'е'
+			])
+		}
+	)
+
+	it('сохраняет регистр и склоняет части двойного имени отдельно', () => {
+		expect(declineFirstName('АЛИЯ', 'female')[2]).toBe('АЛИЕ')
+		expect(declineFirstName('Алия-Мария', 'female')[2]).toBe('Алие-Марии')
+	})
+
+	it('имя Муса определяет мужской пол без отчества', () => {
+		const name = { last: 'Джалиль', first: 'Муса', middle: '' }
+		expect(detectGender(name)).toBe('male')
+		expect(formatName(declineFullName(name), 2, 'fio')).toBe('Джалилю Мусе')
+		// Явный выбор пользователя по-прежнему имеет приоритет.
+		expect(formatName(declineFullName(name, 'female'), 2, 'fio')).toBe(
+			'Джалиль Мусе'
+		)
+	})
+})
