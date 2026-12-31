@@ -1,17 +1,17 @@
 'use client'
 
-/**
- * Поле ввода трудовых калькуляторов. Вынесено общим, потому что все пять
- * страниц кластера состоят из одинаковых числовых полей с подписью и
- * пояснением, и держать пять копий одной разметки — верный способ развести
- * их по виду при первой правке.
- */
+import { useId } from 'react'
+import { Input } from '@/components/gooseui/input'
+import { Label } from '@/components/gooseui/label'
+
 interface LaborFieldProps {
 	label: string
 	value: string
 	onChange: (value: string) => void
 	hint?: string
 	suffix?: string
+	mode?: 'decimal' | 'numeric' | 'date'
+	invalid?: boolean
 }
 
 export function LaborField({
@@ -19,26 +19,40 @@ export function LaborField({
 	value,
 	onChange,
 	hint,
-	suffix
+	suffix,
+	mode = 'decimal',
+	invalid
 }: LaborFieldProps) {
+	const id = useId()
 	return (
-		<label className='block'>
-			<span className='mb-1.5 block text-sm text-muted-foreground'>
+		<div className='min-w-0'>
+			<Label
+				htmlFor={id}
+				className='mb-2 block cursor-pointer leading-5 text-foreground'
+			>
 				{label}
-				{suffix && <span>, {suffix}</span>}
-			</span>
-			<input
-				type='text'
-				inputMode='decimal'
+				{suffix && `,\u00a0${suffix}`}
+			</Label>
+			<Input
+				id={id}
+				type={mode === 'date' ? 'date' : 'text'}
+				inputMode={mode === 'date' ? undefined : mode}
+				autoComplete='off'
 				value={value}
 				onChange={event => onChange(event.target.value)}
-				aria-label={label}
-				className='w-full rounded-md border bg-background px-3 py-2 font-mono text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+				aria-invalid={invalid}
+				aria-describedby={hint ? id + '-hint' : undefined}
+				className='h-11 cursor-pointer rounded-xl bg-background text-foreground tabular-nums [&::-webkit-calendar-picker-indicator]:cursor-pointer'
 			/>
 			{hint && (
-				<span className='mt-1 block text-xs text-muted-foreground'>{hint}</span>
+				<p
+					id={id + '-hint'}
+					className='mt-1.5 text-xs leading-relaxed text-muted-foreground'
+				>
+					{hint}
+				</p>
 			)}
-		</label>
+		</div>
 	)
 }
 
