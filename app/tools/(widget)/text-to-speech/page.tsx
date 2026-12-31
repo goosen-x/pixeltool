@@ -30,6 +30,8 @@ import { getWidgetById } from '@/lib/constants/widgets'
 import { TextToSpeechSeo } from './TextToSpeechSeo'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
+const TEXT_MAX_LENGTH = 5000
+
 /** Короткие фразы, на которых слышно разницу между голосами. */
 const EXAMPLE_PHRASES = [
 	{
@@ -85,6 +87,7 @@ export default function TextToSpeechPage() {
 	const [supported, setSupported] = useState(true)
 	const [voicesChecked, setVoicesChecked] = useState(false)
 	const [error, setError] = useState<string | null>(null)
+	const [pasteError, setPasteError] = useState<string | null>(null)
 	const [copyStatus, setCopyStatus] = useState<string | null>(null)
 	// Какой фрагмент из скольких сейчас читается.
 	const [progress, setProgress] = useState<{
@@ -345,6 +348,7 @@ export default function TextToSpeechPage() {
 			if (supported) stop()
 			setText(value)
 			setError(null)
+			setPasteError(null)
 			setCopyStatus(null)
 		},
 		[stop, supported]
@@ -453,7 +457,7 @@ export default function TextToSpeechPage() {
 					>
 						{progress && progress.total > 1
 							? `фрагмент ${progress.index + 1} из ${progress.total}`
-							: `${text.length} / 5000`}
+							: `${text.length} / ${TEXT_MAX_LENGTH}`}
 					</span>
 
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
@@ -512,11 +516,60 @@ export default function TextToSpeechPage() {
 					ref={textareaRef}
 					value={text}
 					onChange={e => replaceText(e.target.value)}
+					onPaste={event => {
+						const field = event.currentTarget
+						const pasted = event.clipboardData
+							.getData('text')
+							.replace(/\r\n?/g, '\n')
+						const length =
+							field.value.length -
+							(field.selectionEnd - field.selectionStart) +
+							pasted.length
+						if (length > TEXT_MAX_LENGTH) {
+							event.preventDefault()
+							setPasteError(
+								`После вставки получится ${length} знаков. Лимит ${TEXT_MAX_LENGTH}. Вставьте текст частями. Текст в поле оставлен без изменений.`
+							)
+						} else {
+							setPasteError(null)
+						}
+					}}
 					placeholder='Вставьте текст и нажмите «Слушать». Или выберите пример внизу.'
-					maxLength={5000}
+					maxLength={TEXT_MAX_LENGTH}
 					aria-label='Текст для озвучивания'
+					aria-describedby={pasteError ? 'tts-paste-error' : undefined}
 					className='min-h-[10rem] resize-none rounded-none border-0 px-5 py-6 text-base leading-relaxed focus-visible:ring-0 sm:px-6'
 				/>
+
+				{pasteError && (
+					<p
+						id='tts-paste-error'
+						role='status'
+						className='border-t bg-amber-500/10 px-5 py-3 text-sm text-amber-700 sm:px-6 dark:text-amber-300'
+					>
+						{pasteError}
+					</p>
+				)}
+
+				{supported && volume[0] === 0 && (
+					<div
+						role='status'
+						className='flex flex-wrap items-center gap-2 border-t bg-amber-500/10 px-5 py-3 text-sm text-amber-700 sm:px-6 dark:text-amber-300'
+					>
+						<p>Громкость 0%. Чтение будет без звука.</p>
+						<Button
+							size='sm'
+							variant='outline'
+							onClick={() => {
+								stop()
+								setVolume([1])
+							}}
+							className='cursor-pointer'
+						>
+							Включить звук
+						</Button>
+					</div>
+				)}
 
 				{(!supported || noVoices || error || mismatchHint) && (
 					<div

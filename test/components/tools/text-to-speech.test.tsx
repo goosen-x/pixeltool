@@ -66,6 +66,60 @@ function startReading() {
 }
 
 describe('читалка текста', () => {
+	it('отклоняет слишком длинную вставку без обрезки и потери текущего текста', () => {
+		render(<TextToSpeechPage />)
+		const field = screen.getByRole('textbox') as HTMLTextAreaElement
+		fireEvent.change(field, { target: { value: 'Привет!' } })
+		field.setSelectionRange(7, 7)
+		const accepted = fireEvent.paste(field, {
+			clipboardData: { getData: () => 'а'.repeat(5000) }
+		})
+		expect(accepted).toBe(false)
+		expect(field).toHaveValue('Привет!')
+		expect(screen.getByRole('status')).toHaveTextContent(
+			'После вставки получится 5007 знаков. Лимит 5000.'
+		)
+		expect(field).toHaveAccessibleDescription(/5007/)
+		fireEvent.click(screen.getByRole('button', { name: 'Сказка', exact: true }))
+		expect(screen.queryByText(/После вставки/)).not.toBeInTheDocument()
+	})
+
+	it('учитывает выделение и разрешает замену текста ровно на 5000 знаков', () => {
+		render(<TextToSpeechPage />)
+		const field = screen.getByRole('textbox') as HTMLTextAreaElement
+		fireEvent.change(field, { target: { value: 'Старый текст' } })
+		field.select()
+		expect(
+			fireEvent.paste(field, {
+				clipboardData: { getData: () => 'а'.repeat(5000) }
+			})
+		).toBe(true)
+		expect(screen.queryByText(/После вставки/)).not.toBeInTheDocument()
+	})
+
+	it('считает переносы строк из буфера так же, как текстовое поле', () => {
+		render(<TextToSpeechPage />)
+		expect(
+			fireEvent.paste(screen.getByRole('textbox'), {
+				clipboardData: { getData: () => 'а\r\n'.repeat(2500) }
+			})
+		).toBe(true)
+		expect(screen.queryByText(/После вставки/)).not.toBeInTheDocument()
+	})
+
+	it('предупреждает о сохранённой нулевой громкости и позволяет включить звук', () => {
+		localStorage.setItem('tts-settings', JSON.stringify({ volume: 0 }))
+		render(<TextToSpeechPage />)
+		expect(screen.getByRole('status')).toHaveTextContent(
+			'Громкость 0%. Чтение будет без звука.'
+		)
+		fireEvent.click(screen.getByRole('button', { name: 'Включить звук' }))
+		expect(screen.queryByText(/Чтение будет без звука/)).not.toBeInTheDocument()
+		startReading()
+		expect(spoken[0].volume).toBe(1)
+		expect(JSON.parse(localStorage.getItem('tts-settings')!).volume).toBe(1)
+	})
+
 	it.each(['Очистить', 'Сказка', 'ввод'])(
 		'останавливает старую очередь при замене текста: %s',
 		action => {
