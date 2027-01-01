@@ -13,5 +13,8 @@
 	"aliases": {
 		"components": "@/components",
 		"utils": "@/lib/utils"
+	},
+	"registries": {
+		"@gooseui": "https://gooseui.pro/r/{name}.json"
 	}
 }

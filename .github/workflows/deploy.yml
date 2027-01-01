@@ -27,6 +27,11 @@ env:
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
+  gooseui:
+    permissions:
+      contents: read
+    uses: gooselabs-x/gooseui/.github/workflows/site-check.yml@fe7bc037fac251a34fbd31778b69ab615d1b2dd2 # cli-v0.3.0
+
   # Идёт одновременно со сборкой, выкладка ждёт оба задания
   check:
     name: ${{ matrix.name }}
@@ -159,7 +164,7 @@ jobs:
   deploy:
     name: Выкладка
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
-    needs: [check, build]
+    needs: [check, build, gooseui]
     runs-on: ubuntu-latest
     # Сервер может 10 минут ждать соседнюю выкладку и ещё 5 качать образ
     timeout-minutes: 30
