@@ -1,0 +1,90 @@
+.period {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.875rem;
+	border: 0.0625rem solid var(--color-border);
+	border-radius: max(0rem, calc(var(--edge) - var(--inset)));
+	background: var(--color-muted);
+}
+.dates {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.75rem;
+}
+.period .dates {
+	grid-column: 1 / -1;
+}
+.action[data-slot='button'] {
+	color: var(--color-foreground);
+	border-radius: 0.75rem;
+	cursor: pointer;
+}
+.action[data-slot='button']:hover {
+	background: var(--color-secondary);
+}
+.action[data-slot='button']:focus-visible {
+	outline: 0.125rem solid var(--color-foreground);
+	outline-offset: 0.125rem;
+}
+.add[data-slot='button'] {
+	background: var(--color-background);
+	border-color: var(--color-border);
+	min-height: 2.75rem;
+}
+.swap[data-slot='button'] {
+	justify-self: center;
+	border-radius: 50%;
+	border-color: var(--color-border);
+	width: 2.75rem;
+	height: 2.75rem;
+}
+.swap svg {
+	transform: rotate(90deg);
+}
+@container (width >= 26rem) {
+	.period .dates {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.interval {
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		align-items: end;
+	}
+	.swap svg {
+		transform: none;
+	}
+}
+@container (width >= 39rem) {
+	.period {
+		grid-template-columns: minmax(9rem, 0.75fr) minmax(0, 2fr) 2.25rem;
+	}
+	.period .dates {
+		grid-area: 1 / 2;
+	}
+}
+.dates [data-slot='input'] {
+	border-color: color-mix(in srgb, var(--color-foreground) 38%, transparent);
+	background: var(--color-background);
+}
+.dates [data-slot='input'][aria-invalid='true'] {
+	border-color: var(--color-destructive);
+}
+.dates [data-slot='input']:focus-visible {
+	outline: 0.125rem solid var(--color-foreground);
+	outline-offset: 0.125rem;
+}
+.dates input::-webkit-calendar-picker-indicator {
+	margin-inline-start: auto;
+}
+.today[data-slot='button'] {
+	color: color-mix(in srgb, var(--color-primary) 75%, var(--color-foreground));
+	text-decoration: underline;
+	text-underline-offset: 0.2rem;
+}
+@container (width >= 30rem) {
+	.summary {
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+	}
+}
