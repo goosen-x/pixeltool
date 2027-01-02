@@ -1,18 +1,20 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Check, Copy } from 'lucide-react'
-import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { Card } from '@/components/gooseui/card'
+import { CopyButton } from '@/components/gooseui/copy-button'
+import { LaborField } from '@/components/tools/LaborField'
+import { toolBar, toolFooterBar } from '@/lib/ui/tool-pill'
 import { cn } from '@/lib/utils'
-import { toolBar, toolFooterBar, toolIconButton } from '@/lib/ui/tool-pill'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
 import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { RoiCalculatorSeo } from './RoiCalculatorSeo'
 
 function toNumber(value: string): number | null {
-	const parsed = parseFloat(value.replace(/\s/g, '').replace(',', '.'))
+	const normalized = value.replace(/\s/g, '').replace(',', '.')
+	if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) return null
+	const parsed = Number(normalized)
 	return Number.isFinite(parsed) ? parsed : null
 }
 
@@ -20,141 +22,121 @@ function formatNumber(value: number, digits = 2): string {
 	return value.toLocaleString('ru-RU', { maximumFractionDigits: digits })
 }
 
-const inputClass =
-	'w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-
 export default function RoiCalculatorPage() {
 	const widget = getWidgetById('roi-calculator')!
 
 	const [investment, setInvestment] = useState('100000')
 	const [returned, setReturned] = useState('130000')
 	const [months, setMonths] = useState('')
-	const [copied, setCopied] = useState(false)
 
 	const result = useMemo(() => {
 		const inv = toNumber(investment)
 		const ret = toNumber(returned)
-		if (inv === null || ret === null || inv === 0) return null
+		if (inv === null || ret === null || inv <= 0) return null
 
 		const profit = ret - inv
 		const roi = (profit / inv) * 100
 
 		const m = toNumber(months)
 		let annualRoi: number | null = null
-		if (m !== null && m > 0) {
+		if (m !== null && m > 0 && ret >= 0) {
 			annualRoi = ((1 + roi / 100) ** (12 / m) - 1) * 100
 		}
 
-		return { profit, roi, annualRoi }
+		return {
+			profit,
+			roi,
+			months: m !== null && m > 0 ? m : null,
+			annualRoi: Number.isFinite(annualRoi) ? annualRoi : null
+		}
 	}, [investment, returned, months])
 
+	const period = result?.months
+		? 'за ' + formatNumber(result.months) + ' мес.'
+		: 'за весь период'
 	const summary = result
-		? `ROI ${formatNumber(result.roi)}%, прибыль ${formatNumber(result.profit)}` +
+		? `ROI ${period}: ${formatNumber(result.roi)}%, чистый результат ${formatNumber(result.profit)} ₽` +
 			(result.annualRoi !== null
 				? `, годовой ROI ${formatNumber(result.annualRoi)}%`
 				: '')
 		: ''
 
-	const copy = async () => {
-		if (!summary) return
-		await navigator.clipboard.writeText(summary)
-		setCopied(true)
-		setTimeout(() => setCopied(false), 2000)
-	}
-
 	return (
 		<WidgetSEOWrapper widget={widget}>
-			<Card className='overflow-hidden p-0'>
+			<Card className='gap-0 overflow-hidden p-0'>
 				<div className={toolBar}>
 					<span className='text-sm text-muted-foreground'>
 						Вложения и возврат
 					</span>
 					<div className='flex items-center gap-0.5 sm:ml-auto'>
-						<Button
-							size='icon'
-							variant='ghost'
-							onClick={copy}
+						<CopyButton
+							value={summary}
 							disabled={!summary}
-							title='Скопировать результат'
-							className={toolIconButton}
-						>
-							{copied ? (
-								<Check className='h-4 w-4 text-green-600 dark:text-green-400' />
-							) : (
-								<Copy className='h-4 w-4' />
-							)}
-						</Button>
+							labels={{ copy: 'Скопировать результат', copied: 'Скопировано' }}
+						/>
 					</div>
 				</div>
 
 				<div className='grid gap-4 border-b px-5 py-6 sm:grid-cols-3 sm:px-6'>
-					<label className='block'>
-						<span className='mb-1.5 block text-sm text-muted-foreground'>
-							Сумма вложений
-						</span>
-						<input
-							type='text'
-							inputMode='decimal'
-							value={investment}
-							onChange={e => setInvestment(e.target.value)}
-							aria-label='Сумма вложений'
-							className={inputClass}
-						/>
-					</label>
-					<label className='block'>
-						<span className='mb-1.5 block text-sm text-muted-foreground'>
-							Возврат (доход)
-						</span>
-						<input
-							type='text'
-							inputMode='decimal'
-							value={returned}
-							onChange={e => setReturned(e.target.value)}
-							aria-label='Возврат'
-							className={inputClass}
-						/>
-					</label>
-					<label className='block'>
-						<span className='mb-1.5 block text-sm text-muted-foreground'>
-							Срок, мес. (необязательно)
-						</span>
-						<input
-							type='text'
-							inputMode='decimal'
-							value={months}
-							onChange={e => setMonths(e.target.value)}
-							aria-label='Срок в месяцах'
-							className={inputClass}
-						/>
-					</label>
+					<LaborField
+						label='Сумма вложений'
+						value={investment}
+						onChange={setInvestment}
+						suffix='₽'
+					/>
+					<LaborField
+						label='Возврат (доход)'
+						value={returned}
+						onChange={setReturned}
+						suffix='₽'
+					/>
+					<LaborField
+						label='Срок (необязательно)'
+						value={months}
+						onChange={setMonths}
+						suffix='мес.'
+					/>
 				</div>
 
-				{result ? (
-					<div className='px-5 py-8 text-center sm:px-6'>
-						<span
-							className={cn(
-								'block font-mono text-5xl font-bold tracking-tight sm:text-6xl',
-								result.roi >= 0
-									? 'text-green-600 dark:text-green-400'
-									: 'text-red-600 dark:text-red-400'
+				<div role='status' aria-atomic='true'>
+					{result ? (
+						<div className='break-words px-5 py-8 text-center sm:px-6'>
+							<p className='mb-2 text-sm font-medium'>ROI {period}</p>
+							<span
+								className={cn(
+									'block font-mono text-5xl font-bold tracking-tight sm:text-6xl',
+									result.roi >= 0
+										? 'text-green-600 dark:text-green-400'
+										: 'text-red-600 dark:text-red-400'
+								)}
+							>
+								{result.roi >= 0 ? '+' : '−'}
+								{formatNumber(Math.abs(result.roi))}%
+							</span>
+							<span className='mt-2 block text-sm text-muted-foreground'>
+								{result.profit < 0 ? 'Чистый убыток' : 'Чистая прибыль'}{' '}
+								{formatNumber(Math.abs(result.profit))} ₽
+								{result.annualRoi !== null && (
+									<> · В пересчёте на год {formatNumber(result.annualRoi)}%</>
+								)}
+							</span>
+							{months.trim() && result.months === null && (
+								<p className='mt-2 text-sm text-muted-foreground'>
+									Для пересчёта на год введите срок больше нуля.
+								</p>
 							)}
-						>
-							{result.roi >= 0 ? '+' : '−'}
-							{formatNumber(Math.abs(result.roi))}%
-						</span>
-						<span className='mt-2 block text-sm text-muted-foreground'>
-							Чистая прибыль {formatNumber(result.profit)}
-							{result.annualRoi !== null && (
-								<> · Годовой ROI {formatNumber(result.annualRoi)}%</>
+							{result.months !== null && result.annualRoi === null && (
+								<p className='mt-2 text-sm text-muted-foreground'>
+									Годовую доходность для этих значений рассчитать нельзя.
+								</p>
 							)}
-						</span>
-					</div>
-				) : (
-					<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-						Заполните сумму вложений и возврат
-					</p>
-				)}
-
+						</div>
+					) : (
+						<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
+							Укажите положительную сумму вложений и сумму возврата
+						</p>
+					)}
+				</div>
 				<div className={toolFooterBar}>
 					<span className='text-sm text-muted-foreground'>
 						ROI считается от суммы вложений; годовой ROI приводит доходность к

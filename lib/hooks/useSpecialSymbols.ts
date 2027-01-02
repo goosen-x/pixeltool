@@ -67,22 +67,21 @@ export function useSpecialSymbols({
 	// Filter symbols by search term and category
 	const getFilteredSymbols = useCallback(
 		(searchTerm: string, selectedCategory: string | 'all' | 'recent') => {
-			if (selectedCategory === 'recent') {
-				return searchTerm
-					? recentSymbols.filter(symbol =>
-							symbol.includes(searchTerm.toLowerCase())
-						)
-					: recentSymbols
-			}
+			const query = searchTerm.toLocaleLowerCase('ru-RU')
+			const matches = (symbol: string) =>
+				symbol.toLocaleLowerCase('ru-RU').includes(query)
+			if (selectedCategory === 'recent') return recentSymbols.filter(matches)
 
-			const allSymbols =
+			const categories =
 				selectedCategory === 'all'
-					? Object.values(symbolCategories).flatMap(cat => cat.symbols)
-					: symbolCategories[selectedCategory]?.symbols || []
+					? Object.values(symbolCategories)
+					: [symbolCategories[selectedCategory]].filter(Boolean)
 
-			return searchTerm
-				? allSymbols.filter(symbol => symbol.includes(searchTerm.toLowerCase()))
-				: allSymbols
+			return categories.flatMap(category =>
+				category.name.toLocaleLowerCase('ru-RU').includes(query)
+					? category.symbols
+					: category.symbols.filter(matches)
+			)
 		},
 		[recentSymbols]
 	)
