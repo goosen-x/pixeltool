@@ -1,3 +1,4 @@
+import { recordPlacementSuccess } from './ad-observation'
 import { dev, IS_PREVIEW } from '@/lib/config/env'
 import { readStorage, writeStorage } from '@/lib/utils/safe-storage'
 import { YANDEX_METRIKA_ID } from './metrika-id'
@@ -117,6 +118,7 @@ export function taskCompleted(
 ) {
 	if (completed.has(task)) return
 	completed.add(task)
+	recordPlacementSuccess()
 	measure(
 		{
 			[task]: group ? (rendered ? 'after_render' : 'before_render') : 'success'

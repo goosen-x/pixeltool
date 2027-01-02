@@ -102,6 +102,7 @@ jobs:
           DATABASE_URL: postgresql://user:pass@localhost/db
           # От этих значений зависят адреса в canonical и sitemap, Метрика и реклама (lib/config/env.ts).
           # Они вшиваются в код при сборке, переменные на сервере их не меняют
+          NEXT_PUBLIC_FLOOR_SIZE_B: ${{ vars.NEXT_PUBLIC_FLOOR_SIZE_B }}
           NEXT_PUBLIC_DEPLOY_ENV: ${{ env.DEPLOY_ENV }}
           NEXT_PUBLIC_SITE_URL: ${{ env.SITE_URL }}
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { pageNumber, slice } from '@/lib/analytics/ad-slices'
 import { dev } from '@/lib/config/env'
 import { ADS_DISABLED, AD_RENDER_TIMEOUT_MS } from '@/lib/config/ads'
 import { loadYandexAds } from './loadYandexAds'
@@ -66,6 +67,7 @@ export function useYandexAd(blockId: string, containerId: string): boolean {
 			)
 				return
 			queued = true
+			const statId = slice(pageNumber(window.location.pathname), 'banner')
 			loadYandexAds()
 			window.yaContextCb = window.yaContextCb || []
 			window.yaContextCb.push(() => {
@@ -80,6 +82,7 @@ export function useYandexAd(blockId: string, containerId: string): boolean {
 				timer = setTimeout(() => observer.disconnect(), AD_RENDER_TIMEOUT_MS)
 				window.Ya?.Context?.AdvManager?.render({
 					blockId,
+					statId,
 					renderTo: containerId
 				})
 			})
