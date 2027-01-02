@@ -1,17 +1,14 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { ArrowLeftRight, Check, Copy } from 'lucide-react'
-import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { DatePicker } from '@/components/ui/date-picker'
-import { cn } from '@/lib/utils'
-import {
-	toolBar,
-	toolFooterBar,
-	toolIconButton,
-	toolPill
-} from '@/lib/ui/tool-pill'
+import { ArrowLeftRight } from 'lucide-react'
+import { Button } from '@/components/gooseui/button'
+import { Card } from '@/components/gooseui/card'
+import { CopyButton } from '@/components/gooseui/copy-button'
+import { Input } from '@/components/gooseui/input'
+import { Label } from '@/components/gooseui/label'
+import layout from '@/components/tools/benefit.module.css'
+import styles from '@/components/tools/date-calculator.module.css'
 import {
 	daysBetween,
 	yearsMonthsDaysBetween,
@@ -39,9 +36,9 @@ function parseIso(value: string): Date | null {
 export default function DateDifferenceCalculatorPage() {
 	const widget = getWidgetById('date-difference-calculator')!
 
-	const [date1, setDate1] = useState(todayIso())
-	const [date2, setDate2] = useState(todayIso())
-	const [copied, setCopied] = useState(false)
+	const [date1, setDate1] = useState(todayIso)
+	const [date2, setDate2] = useState(todayIso)
+	const [copyFailed, setCopyFailed] = useState(false)
 
 	const result = useMemo(() => {
 		const a = parseIso(date1)
@@ -55,156 +52,130 @@ export default function DateDifferenceCalculatorPage() {
 		}
 	}, [date1, date2])
 
-	const setBothToday = () => {
-		const today = todayIso()
-		setDate1(today)
-		setDate2(today)
-	}
+	const summary =
+		result &&
+		`${result.days.toLocaleString('ru-RU')} ${pluralizeRu(result.days, ['день', 'дня', 'дней'])}`
+	const breakdown =
+		result &&
+		[
+			result.ymd.years &&
+				`${result.ymd.years} ${pluralizeRu(result.ymd.years, ['год', 'года', 'лет'])}`,
+			result.ymd.months &&
+				`${result.ymd.months} ${pluralizeRu(result.ymd.months, ['месяц', 'месяца', 'месяцев'])}`,
+			result.ymd.days &&
+				`${result.ymd.days} ${pluralizeRu(result.ymd.days, ['день', 'дня', 'дней'])}`
+		]
+			.filter(Boolean)
+			.join(' ')
+	const showBreakdown = breakdown && breakdown !== summary
+	const copyText = result?.days
+		? `${summary}${showBreakdown ? ` (${breakdown})` : ''}. Рабочих дней: ${result.businessDays}.`
+		: '0 дней'
 
-	const swapDates = () => {
+	function swapDates() {
 		setDate1(date2)
 		setDate2(date1)
+		setCopyFailed(false)
 	}
 
-	const summaryText = result
-		? `${result.days} ${pluralizeRu(result.days, ['день', 'дня', 'дней'])} (${result.ymd.years} ${pluralizeRu(result.ymd.years, ['год', 'года', 'лет'])}, ${result.ymd.months} ${pluralizeRu(result.ymd.months, ['месяц', 'месяца', 'месяцев'])}, ${result.ymd.days} ${pluralizeRu(result.ymd.days, ['день', 'дня', 'дней'])}), из них ${result.businessDays} рабочих`
-		: ''
-
-	const copySummary = async () => {
-		if (!summaryText) return
-		await navigator.clipboard.writeText(summaryText)
-		setCopied(true)
-		setTimeout(() => setCopied(false), 2000)
+	function dateField(
+		id: string,
+		label: string,
+		value: string,
+		setDate: (date: string) => void
+	) {
+		function change(date: string) {
+			setDate(date)
+			setCopyFailed(false)
+		}
+		return (
+			<div className='min-w-0'>
+				<div className='mb-1 flex items-center justify-between'>
+					<Label htmlFor={id} className='cursor-pointer text-base'>
+						{label}
+					</Label>
+					<Button
+						type='button'
+						variant='ghost'
+						size='sm'
+						className={`${styles.action} ${styles.today}`}
+						aria-label={`Сегодня — ${label.toLowerCase()}`}
+						onClick={() => change(todayIso())}
+					>
+						Сегодня
+					</Button>
+				</div>
+				<Input
+					id={id}
+					type='date'
+					value={value}
+					onChange={event => change(event.target.value)}
+					aria-invalid={!value}
+					aria-describedby={!value ? 'date-error' : undefined}
+					className='h-11 cursor-pointer rounded-xl bg-background tabular-nums [&::-webkit-calendar-picker-indicator]:cursor-pointer'
+				/>
+			</div>
+		)
 	}
 
 	return (
 		<WidgetSEOWrapper widget={widget}>
-			<Card className='overflow-hidden p-0'>
-				<div className={toolBar}>
-					<button
-						type='button'
-						onClick={setBothToday}
-						className={toolPill(false)}
-					>
-						Сегодня
-					</button>
-
-					<div className='flex items-center gap-0.5 sm:ml-auto'>
-						<Button
-							size='icon'
-							variant='ghost'
-							onClick={copySummary}
-							disabled={!summaryText}
-							title='Скопировать результат'
-							className={toolIconButton}
-						>
-							{copied ? (
-								<Check className='h-4 w-4 text-green-600 dark:text-green-400' />
-							) : (
-								<Copy className='h-4 w-4' />
-							)}
-						</Button>
-					</div>
-				</div>
-
-				{/* Ввод дат: два поля и переключатель местами между ними. */}
-				<div className='grid items-end gap-4 border-b px-5 py-6 sm:grid-cols-[1fr_auto_1fr] sm:px-6'>
-					<label className='block'>
-						<span className='mb-1.5 block text-sm text-muted-foreground'>
-							Дата 1
-						</span>
-						<DatePicker
-							value={date1}
-							onChange={setDate1}
-							ariaLabel='Первая дата'
-							className='w-full cursor-pointer rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-						/>
-					</label>
-
+			<Card className={layout.card}>
+				<div className={`${styles.dates} ${styles.interval} p-1`}>
+					{dateField('date-start', 'Начало', date1, setDate1)}
 					<Button
-						size='icon'
+						type='button'
 						variant='ghost'
+						size='icon'
+						className={`${styles.action} ${styles.swap}`}
 						onClick={swapDates}
-						title='Поменять местами'
-						className={cn(toolIconButton, 'mx-auto')}
+						aria-label='Поменять даты местами'
+						title='Поменять даты местами'
 					>
-						<ArrowLeftRight className='h-4 w-4' />
+						<ArrowLeftRight aria-hidden='true' />
 					</Button>
-
-					<label className='block'>
-						<span className='mb-1.5 block text-sm text-muted-foreground'>
-							Дата 2
-						</span>
-						<DatePicker
-							value={date2}
-							onChange={setDate2}
-							ariaLabel='Вторая дата'
-							className='w-full cursor-pointer rounded-md border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-						/>
-					</label>
+					{dateField('date-end', 'Конец', date2, setDate2)}
 				</div>
-
-				{/* Результат */}
 				{result ? (
-					<div className='px-5 py-8 text-center sm:px-6'>
-						<span className='block font-mono text-5xl font-bold tracking-tight text-foreground sm:text-6xl'>
-							{result.days}
-						</span>
-						<span className='mt-1 block text-sm text-muted-foreground'>
-							{pluralizeRu(result.days, ['день', 'дня', 'дней'])}
-						</span>
-
-						<div className='mx-auto mt-6 grid max-w-md grid-cols-2 gap-3 text-sm sm:grid-cols-4'>
-							<div className='rounded-xl border p-3'>
-								<span className='block font-mono text-lg font-semibold text-foreground'>
-									{result.ymd.years}
-								</span>
-								<span className='text-xs text-muted-foreground'>
-									{pluralizeRu(result.ymd.years, ['год', 'года', 'лет'])}
-								</span>
-							</div>
-							<div className='rounded-xl border p-3'>
-								<span className='block font-mono text-lg font-semibold text-foreground'>
-									{result.ymd.months}
-								</span>
-								<span className='text-xs text-muted-foreground'>
-									{pluralizeRu(result.ymd.months, [
-										'месяц',
-										'месяца',
-										'месяцев'
-									])}
-								</span>
-							</div>
-							<div className='rounded-xl border p-3'>
-								<span className='block font-mono text-lg font-semibold text-foreground'>
-									{result.ymd.days}
-								</span>
-								<span className='text-xs text-muted-foreground'>
-									{pluralizeRu(result.ymd.days, ['день', 'дня', 'дней'])}
-								</span>
-							</div>
-							<div className='rounded-xl border p-3'>
-								<span className='block font-mono text-lg font-semibold text-foreground'>
-									{result.businessDays}
-								</span>
-								<span className='text-xs text-muted-foreground'>рабочих</span>
-							</div>
+					<div className={`${layout.result} ${styles.summary}`}>
+						<div role='status' aria-atomic='true'>
+							<p className='font-medium'>Между датами</p>
+							<p className={layout.amount}>{summary}</p>
+							{showBreakdown && <p className='mt-2 text-sm'>{breakdown}</p>}
+							{result.days > 0 && (
+								<p className='mt-3 border-t border-white/30 pt-3'>
+									Рабочих дней (пн–пт){' '}
+									<strong className='ml-1'>
+										{result.businessDays.toLocaleString('ru-RU')}
+									</strong>
+								</p>
+							)}
 						</div>
+						<CopyButton
+							key={copyText}
+							value={copyText}
+							variant='label'
+							labels={{ copy: 'Скопировать', copied: 'Скопировано' }}
+							onCopyError={() => setCopyFailed(true)}
+							onCopy={() => setCopyFailed(false)}
+							className='h-10 cursor-pointer justify-self-start rounded-xl bg-white text-slate-950 hover:bg-slate-100 hover:text-slate-950 focus-visible:ring-white'
+						/>
+						{copyFailed && (
+							<p role='alert' className='col-span-full text-sm'>
+								Не удалось скопировать. Выделите результат и скопируйте вручную.
+							</p>
+						)}
 					</div>
 				) : (
-					<p className='px-5 py-16 text-center text-sm text-muted-foreground sm:px-6'>
-						Укажите обе даты
+					<p
+						id='date-error'
+						role='alert'
+						className='rounded-xl bg-rose-50 p-4 text-sm text-rose-800 dark:bg-rose-950 dark:text-rose-100'
+					>
+						Укажите обе даты для расчёта.
 					</p>
 				)}
-
-				<div className={toolFooterBar}>
-					<span className='text-sm text-muted-foreground'>
-						Первая группа чисел показывает точную календарную разбивку (годы,
-						месяцы, дни), в «рабочих» входят дни с понедельника по пятницу
-					</span>
-				</div>
 			</Card>
-
 			<ToolScreenshot slug='date-difference-calculator' />
 			<DateDifferenceCalculatorSeo />
 		</WidgetSEOWrapper>

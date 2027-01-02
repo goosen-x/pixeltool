@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { Card } from '@/components/ui/card'
+import { Input } from '@/components/gooseui/input'
+import { Label } from '@/components/gooseui/label'
 import { Button } from '@/components/ui/button'
 import { Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -14,6 +16,7 @@ import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 
 export default function SpecialSymbolsPickerPage() {
 	const widget = getWidgetById('special-symbols-picker')!
+	const [query, setQuery] = useState('')
 	const [selectedCategory, setSelectedCategory] = useState<
 		string | 'all' | 'recent'
 	>('all')
@@ -28,7 +31,7 @@ export default function SpecialSymbolsPickerPage() {
 		symbolCategories
 	} = useSpecialSymbols()
 
-	const filteredSymbols = getFilteredSymbols('', selectedCategory)
+	const filteredSymbols = getFilteredSymbols(query.trim(), selectedCategory)
 
 	const categories: { id: string; name: string; icon: string }[] = [
 		{ id: 'all', name: 'Все', icon: '★' },
@@ -45,6 +48,22 @@ export default function SpecialSymbolsPickerPage() {
 	return (
 		<WidgetSEOWrapper widget={widget}>
 			<Card className='overflow-hidden p-0'>
+				<div className='grid gap-2 border-b px-5 py-4 sm:px-6'>
+					<Label htmlFor='symbol-search' className='cursor-pointer'>
+						Поиск символов для ника
+					</Label>
+					<Input
+						id='symbol-search'
+						type='search'
+						value={query}
+						onChange={event => {
+							setQuery(event.target.value)
+							setSelectedCategory('all')
+						}}
+						placeholder='Например, ★ или стрелки'
+						className='cursor-pointer'
+					/>
+				</div>
 				{/* Верхняя полоса: категории таблетками вместо сетки из восьми
 				    кнопок-плиток с тенями — плитки весили больше самих символов. */}
 				<div className={toolBar}>
@@ -67,7 +86,7 @@ export default function SpecialSymbolsPickerPage() {
 					</div>
 
 					<div className='flex items-center gap-3 sm:ml-auto'>
-						<span className='text-sm text-muted-foreground'>
+						<span role='status' className='text-sm text-muted-foreground'>
 							{filteredSymbols.length} шт.
 						</span>
 						{selectedCategory === 'recent' && recentSymbols.length > 0 && (
@@ -86,7 +105,9 @@ export default function SpecialSymbolsPickerPage() {
 
 				{filteredSymbols.length === 0 ? (
 					<p className='py-16 text-center text-sm text-muted-foreground'>
-						В этой категории пока пусто
+						{query.trim()
+							? 'Символы не найдены. Попробуйте другой запрос.'
+							: 'В этой категории пока пусто'}
 					</p>
 				) : (
 					// Клик ловится делегированием на сетке: символов больше тысячи,
