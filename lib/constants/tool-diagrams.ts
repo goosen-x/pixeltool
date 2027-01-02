@@ -1,5 +1,66 @@
 /** Размеры и описания схем общие для текста страницы и JSON-LD. */
 export const toolDiagrams = {
+	'expiry-date-calculator': {
+		src: '/images/tools/diagrams/expiry-date-calculator-example.png',
+		width: 600,
+		height: 288,
+		alt: 'Календарный месяц от 31 января заканчивается 28 февраля в 2026 году и 29 февраля в 2028 году.'
+	},
+	'special-symbols-picker': {
+		src: '/images/tools/diagrams/special-symbols-picker-example.png',
+		width: 600,
+		height: 288,
+		alt: 'Две звезды Unicode стоят рядом: закрашенная ★ с кодом U+2605 и контурная ☆ с кодом U+2606.'
+	},
+	'emoji-list': {
+		src: '/images/tools/diagrams/emoji-list-example.png',
+		width: 600,
+		height: 288,
+		alt: 'Эмодзи сердца состоит из знака U+2764 и селектора оформления U+FE0F.'
+	},
+	'invisible-character': {
+		src: '/images/tools/diagrams/invisible-character-example.png',
+		width: 600,
+		height: 288,
+		alt: 'Между А и Б знак U+2800 оставляет видимый зазор, а знак U+200B занимает нулевую ширину.'
+	},
+	'image-size-checker': {
+		src: '/images/tools/diagrams/image-size-checker-example.png',
+		width: 600,
+		height: 288,
+		alt: 'В прямоугольник фотографии 4000 на 3000 помещаются четыре прямоугольника 2000 на 1500 пикселей.'
+	},
+	'tv-size': {
+		src: '/images/tools/diagrams/tv-size-example.png',
+		width: 600,
+		height: 288,
+		alt: 'Диагональ экрана 55 дюймов соединяет противоположные углы. Ширина экрана 122 см, высота 68,5 см.'
+	},
+	'destiny-matrix-calculator': {
+		src: '/images/tools/diagrams/destiny-matrix-calculator-example.png',
+		width: 600,
+		height: 288,
+		alt: 'В матрице судьбы день рождения 27 приводится к числу 9 сложением цифр 2 и 7.'
+	},
+	'breakeven-calculator': {
+		src: '/images/tools/diagrams/breakeven-calculator-example.png',
+		width: 600,
+		height: 288,
+		alt: 'Линии выручки и общих затрат кофейни пересекаются при продаже 2000 чашек и выручке 500 000 рублей.'
+	},
+	'pricing-calculator': {
+		src: '/images/tools/diagrams/pricing-calculator-example.png',
+		width: 600,
+		height: 288,
+		alt: 'Цена 1200 рублей разбита на себестоимость 900 рублей и вклад 300 рублей. Вклад занимает четверть полосы цены.'
+	},
+	'roi-calculator': {
+		src: '/images/tools/diagrams/roi-calculator-example.png',
+		width: 600,
+		height: 288,
+		alt: 'Из 130 000 рублей поступлений 100 000 покрывают вложения и 30 000 составляют прибыль. ROI за весь срок равен 30 процентам.'
+	},
+
 	'zodiac-sign': {
 		src: '/images/tools/diagrams/zodiac-vodoley.png',
 		width: 1080,
@@ -240,6 +301,11 @@ export const toolDiagrams = {
 		height: 448
 	},
 	'average-grade-calculator': {
+		mobile: {
+			src: '/images/tools/diagrams/average-grade-calculator-example-mobile.png',
+			width: 600,
+			height: 288
+		},
 		src: '/images/tools/diagrams/average-grade-calculator-weighted-rounding.png',
 		alt: 'Схема калькулятора среднего балла: четыре пятёрки, четвёрка и тройка за контрольную с весом 3 дают обычное среднее 4,5 (пятёрка), а средневзвешенный балл 4,13 (четвёрка); шкала показывает пороги округления 2,5, 3,5 и 4,5',
 		width: 2333,
@@ -264,6 +330,11 @@ export const toolDiagrams = {
 		height: 1111
 	},
 	'nickname-generator': {
+		mobile: {
+			src: '/images/tools/diagrams/nickname-generator-example-mobile.png',
+			width: 600,
+			height: 288
+		},
 		src: '/images/tools/diagrams/nickname-generator-how-nick-is-built.png',
 		alt: 'Схема генератора ников: прилагательное Silent, существительное Wolf и цифры 77 склеиваются в ник Silent_Wolf_77, русские ники согласуются по роду, затем ник проверяется на правила Telegram',
 		width: 2500,

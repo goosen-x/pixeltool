@@ -15,8 +15,8 @@ export default tseslint.config(
 			'test/**/*.js',
 			'.claude/**',
 			'.agents/**',
-			'.codex/**',
-		],
+			'.codex/**'
+		]
 	},
 	...tseslint.configs.recommended,
 	{
@@ -25,7 +25,7 @@ export default tseslint.config(
 			'@next/next': pluginNext,
 			react: pluginReact,
 			'react-hooks': pluginReactHooks,
-			'jsx-a11y': pluginJsxA11y,
+			'jsx-a11y': pluginJsxA11y
 		},
 		rules: {
 			// Next.js rules
@@ -43,33 +43,45 @@ export default tseslint.config(
 			// Code quality
 			'no-console': ['warn', { allow: ['warn', 'error'] }],
 			'no-debugger': 'error',
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: 'next/font/google',
+							message:
+								'Храните шрифты в проекте и подключайте через next/font/local.'
+						}
+					]
+				}
+			],
 			'prefer-const': 'error',
 			'no-var': 'error',
 
 			// TypeScript - relax some rules
 			'@typescript-eslint/no-unused-vars': 'warn',
 			'@typescript-eslint/no-explicit-any': 'warn',
-			'@typescript-eslint/no-empty-object-type': 'off',
+			'@typescript-eslint/no-empty-object-type': 'off'
 		},
 		settings: {
 			react: {
-				version: 'detect',
-			},
-		},
+				version: 'detect'
+			}
+		}
 	},
 	{
 		files: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
 		rules: {
 			'no-console': 'off',
 			'@next/next/no-html-link-for-pages': 'off',
-			'@typescript-eslint/ban-ts-comment': 'off',
-		},
+			'@typescript-eslint/ban-ts-comment': 'off'
+		}
 	},
 	{
 		files: ['scripts/**/*.ts'],
 		rules: {
 			'no-console': 'off',
-			'@typescript-eslint/no-require-imports': 'off',
-		},
+			'@typescript-eslint/no-require-imports': 'off'
+		}
 	}
 )

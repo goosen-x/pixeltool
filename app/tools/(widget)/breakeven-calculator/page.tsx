@@ -8,7 +8,6 @@ import { toolBar, toolFooterBar } from '@/lib/ui/tool-pill'
 import { Progress } from '@/components/gooseui/progress'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
-import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { BreakevenCalculatorSeo } from './BreakevenCalculatorSeo'
 
 function toNumber(value: string): number | null {
@@ -137,7 +136,6 @@ export default function BreakevenCalculatorPage() {
 				</div>
 			</Card>
 
-			<ToolScreenshot slug='breakeven-calculator' />
 			<BreakevenCalculatorSeo />
 		</WidgetSEOWrapper>
 	)

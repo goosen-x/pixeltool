@@ -1,3 +1,4 @@
+import { ToolDiagram, ToolGuide } from '@/components/tools/ToolGuide'
 import Link from 'next/link'
 import Image from 'next/image'
 import { toolDiagrams } from '@/lib/constants/tool-diagrams'
@@ -7,7 +8,7 @@ const linkClass = 'cursor-pointer font-medium text-primary hover:underline'
 export function NicknameGeneratorSeo() {
 	const diagram = toolDiagrams['nickname-generator']
 	return (
-		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
+		<ToolGuide>
 			<section>
 				<h2 className='text-2xl font-bold tracking-tight'>
 					Как придумать ник с генератором
@@ -38,6 +39,18 @@ export function NicknameGeneratorSeo() {
 						занят ли он.
 					</li>
 				</ol>
+			</section>
+			<section data-guide-context='example'>
+				<h2>Из чего складывается ник</h2>
+				<ToolDiagram slug='nickname-generator'>
+					Silent, Wolf и 77 превращаются в Silent_Wolf_77. Перед сохранением
+					сравните ник с правилами поля, в которое его вставите.
+				</ToolDiagram>
+				<p>
+					Разделитель помогает читать две части ника. Если в игре разрешены
+					только буквы и цифры, сравните SilentWolf77 с Silent_Wolf_77 и заранее
+					проверьте, помещается ли выбранная версия целиком.
+				</p>
 			</section>
 
 			<section>
@@ -182,6 +195,6 @@ export function NicknameGeneratorSeo() {
 					.
 				</p>
 			</section>
-		</div>
+		</ToolGuide>
 	)
 }

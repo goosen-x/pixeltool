@@ -9,7 +9,6 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/gooseui/toggle-group'
 import { Progress } from '@/components/gooseui/progress'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
-import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { PricingCalculatorSeo } from './PricingCalculatorSeo'
 
 type Mode = 'markup' | 'margin'
@@ -145,7 +144,6 @@ export default function PricingCalculatorPage() {
 				</div>
 			</Card>
 
-			<ToolScreenshot slug='pricing-calculator' />
 			<PricingCalculatorSeo />
 		</WidgetSEOWrapper>
 	)

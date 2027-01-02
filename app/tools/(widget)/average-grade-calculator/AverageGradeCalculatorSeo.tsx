@@ -1,3 +1,4 @@
+import { ToolDiagram, ToolGuide } from '@/components/tools/ToolGuide'
 import Link from 'next/link'
 import Image from 'next/image'
 import { toolDiagrams } from '@/lib/constants/tool-diagrams'
@@ -15,8 +16,8 @@ const linkClass = 'cursor-pointer font-medium text-primary hover:underline'
 export function AverageGradeCalculatorSeo() {
 	const diagram = toolDiagrams['average-grade-calculator']
 	return (
-		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
-			<section>
+		<ToolGuide>
+			<section data-guide-context='example'>
 				<h2 className='text-2xl font-bold tracking-tight'>
 					Как посчитать средний балл оценок
 				</h2>
@@ -48,6 +49,10 @@ export function AverageGradeCalculatorSeo() {
 						превращается в четвёрку
 					</p>
 				</div>
+				<ToolDiagram slug='average-grade-calculator'>
+					Четыре пятёрки, четвёрка и тройка дают 4,5. Если у тройки вес 3,
+					средний балл снижается до 4,125.
+				</ToolDiagram>
 			</section>
 
 			<section>
@@ -231,6 +236,6 @@ export function AverageGradeCalculatorSeo() {
 					.
 				</p>
 			</section>
-		</div>
+		</ToolGuide>
 	)
 }

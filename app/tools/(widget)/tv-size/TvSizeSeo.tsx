@@ -1,3 +1,4 @@
+import { ToolDiagram, ToolGuide } from '@/components/tools/ToolGuide'
 import Image from 'next/image'
 import Link from 'next/link'
 import { TV_PAGE_DIAGONALS, tvPageSlug } from '@/lib/constants/tv-size-slugs'
@@ -75,7 +76,7 @@ export function TvSizeSeo({ diagonal, onPickDiagonal }: TvSizeSeoProps) {
 	const exactImage = distanceDiagonal === diagonal
 
 	return (
-		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
+		<ToolGuide>
 			<section>
 				<h2 className='text-2xl font-bold tracking-tight'>
 					Таблица диагоналей телевизоров в сантиметрах
@@ -139,6 +140,34 @@ export function TvSizeSeo({ diagonal, onPickDiagonal }: TvSizeSeoProps) {
 					</table>
 				</div>
 			</section>
+			<section data-guide-context='example'>
+				<h2>Поместится ли экран в нишу</h2>
+				<ToolDiagram slug='tv-size'>
+					Экран 55″ при пропорции 16:9 имеет размеры примерно 122 × 68,5 см. Для
+					установки оставьте место под корпус и подставку.
+				</ToolDiagram>
+				<p>
+					Если известны обе стороны экрана, сначала сравните их отношение. Для
+					этого подойдёт{' '}
+					<Link
+						href='/tools/proportion-calculator'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						калькулятор пропорций
+					</Link>
+					.
+				</p>
+				<p>
+					Для габаритов корпуса в другой системе единиц пригодится{' '}
+					<Link
+						href='/tools/unit-converter'
+						className='cursor-pointer font-medium text-primary hover:underline'
+					>
+						перевод других размеров из дюймов в сантиметры
+					</Link>
+					.
+				</p>
+			</section>
 
 			<section>
 				<h2 className='text-2xl font-bold tracking-tight'>
@@ -174,25 +203,24 @@ export function TvSizeSeo({ diagonal, onPickDiagonal }: TvSizeSeoProps) {
 					телевизора 55 дюймов это 121,8 и 68,5 см. Для любой диагонали до 100
 					дюймов множители ошибаются меньше чем на миллиметр.
 				</p>
-			</section>
-
-			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Как измерить диагональ телевизора
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
-					Рулеткой от нижнего левого угла экрана до верхнего правого. Мерьте по
-					самой картинке, без рамки: в характеристиках диагональ указывают для
-					видимой части. Сантиметры переводятся в дюймы делением на 2,54. Если
-					вышло 102 см, это 40,2 дюйма, то есть телевизор 40 дюймов.
-				</p>
-				<p className='mt-3 text-muted-foreground'>
-					Когда по диагонали рулетка не ложится, например телевизор висит на
-					стене или стоит в нише, хватит одной ширины экрана. Для 16:9 диагональ
-					в дюймах равна ширине в сантиметрах × 0,4517: экран шириной 121,8 см
-					это 55 дюймов. Для другой пропорции измерьте ширину и высоту и
-					посчитайте диагональ по теореме Пифагора.
-				</p>
+				<div>
+					<h3 className='text-lg font-semibold tracking-tight'>
+						Как измерить диагональ телевизора
+					</h3>
+					<p className='mt-3 text-muted-foreground'>
+						Рулеткой от нижнего левого угла экрана до верхнего правого. Мерьте
+						по самой картинке, без рамки: в характеристиках диагональ указывают
+						для видимой части. Сантиметры переводятся в дюймы делением на 2,54.
+						Если вышло 102 см, это 40,2 дюйма, то есть телевизор 40 дюймов.
+					</p>
+					<p className='mt-3 text-muted-foreground'>
+						Когда по диагонали рулетка не ложится, например телевизор висит на
+						стене или стоит в нише, хватит одной ширины экрана. Для 16:9
+						диагональ в дюймах равна ширине в сантиметрах × 0,4517: экран
+						шириной 121,8 см это 55 дюймов. Для другой пропорции измерьте ширину
+						и высоту и посчитайте диагональ по теореме Пифагора.
+					</p>
+				</div>
 			</section>
 
 			<section>
@@ -245,21 +273,20 @@ export function TvSizeSeo({ diagonal, onPickDiagonal }: TvSizeSeoProps) {
 						</Link>
 					))}
 				</div>
-			</section>
-
-			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Одинаковая диагональ, разная площадь
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
-					Из этого следует неочевидное: два экрана с одной диагональю могут
-					сильно отличаться по площади. Ультраширокий 34-дюймовый монитор шире
-					обычного 34-дюймового, но заметно ниже, и картинки на нём помещается
-					меньше по вертикали. Чем ближе соотношение сторон к квадрату, тем
-					больше площадь при той же диагонали. Квадратный экран выигрывает у
-					всех, поэтому старые 4:3 телевизоры при равной диагонали выглядели
-					крупнее нынешних.
-				</p>
+				<div>
+					<h3 className='text-lg font-semibold tracking-tight'>
+						Одинаковая диагональ, разная площадь
+					</h3>
+					<p className='mt-3 text-muted-foreground'>
+						Из этого следует неочевидное: два экрана с одной диагональю могут
+						сильно отличаться по площади. Ультраширокий 34-дюймовый монитор шире
+						обычного 34-дюймового, но заметно ниже, и картинки на нём помещается
+						меньше по вертикали. Чем ближе соотношение сторон к квадрату, тем
+						больше площадь при той же диагонали. Квадратный экран выигрывает у
+						всех, поэтому старые 4:3 телевизоры при равной диагонали выглядели
+						крупнее нынешних.
+					</p>
+				</div>
 			</section>
 
 			<section>
@@ -304,81 +331,79 @@ export function TvSizeSeo({ diagonal, onPickDiagonal }: TvSizeSeoProps) {
 					смотрят. Для кино садятся ближе, чтобы экран занимал больше поля
 					зрения, для фонового телевизора дальше.
 				</p>
-			</section>
-
-			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Какой размер телевизора выбрать по расстоянию
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
-					Чаще вопрос стоит наоборот. Диван уже на месте, и надо понять, какой
-					экран под него брать. В таблице то же правило, только вывернутое: от
-					расстояния к диагонали. Своё расстояние введите в поле «Расстояние от
-					экрана до глаз» в калькуляторе.
-				</p>
-				<p className='mt-3 text-muted-foreground'>
-					С трёх метров и дальше по этому правилу для 4K получается экран
-					крупнее 78 дюймов. Брать из-за этого Full HD не стоит, почти все
-					модели от 50 дюймов и так выпускают в 4K. Если 85 дюймов не по карману
-					или не встают в комнату, смотрите колонку Full HD. Экран из неё с
-					такого расстояния мелким не покажется.
-				</p>
-				<div className='mt-6 overflow-x-auto'>
-					<table className='w-full border-collapse text-sm'>
-						<caption className='sr-only'>
-							Диагональ телевизора по расстоянию до дивана для 4K и Full HD
-						</caption>
-						<thead>
-							<tr className='border-b text-left text-muted-foreground'>
-								<th scope='col' className='py-2 pr-4 font-medium'>
-									Расстояние
-								</th>
-								<th scope='col' className='py-2 pr-4 font-medium'>
-									4K
-								</th>
-								<th scope='col' className='py-2 font-medium'>
-									Full HD
-								</th>
-							</tr>
-						</thead>
-						<tbody className='tabular-nums'>
-							{TABLE_DISTANCES_M.map(m => (
-								<tr key={m} className='border-b align-top last:border-0'>
-									<th
-										scope='row'
-										className='py-2 pr-4 text-left font-mono font-normal'
-									>
-										{decimal(m)} м
+				<div>
+					<h3 className='text-lg font-semibold tracking-tight'>
+						Какой размер телевизора выбрать по расстоянию
+					</h3>
+					<p className='mt-3 text-muted-foreground'>
+						Чаще вопрос стоит наоборот. Диван уже на месте, и надо понять, какой
+						экран под него брать. В таблице то же правило, только вывернутое: от
+						расстояния к диагонали. Своё расстояние введите в поле «Расстояние
+						от экрана до глаз» в калькуляторе.
+					</p>
+					<p className='mt-3 text-muted-foreground'>
+						С трёх метров и дальше по этому правилу для 4K получается экран
+						крупнее 78 дюймов. Брать из-за этого Full HD не стоит, почти все
+						модели от 50 дюймов и так выпускают в 4K. Если 85 дюймов не по
+						карману или не встают в комнату, смотрите колонку Full HD. Экран из
+						неё с такого расстояния мелким не покажется.
+					</p>
+					<div className='mt-6 overflow-x-auto'>
+						<table className='w-full border-collapse text-sm'>
+							<caption className='sr-only'>
+								Диагональ телевизора по расстоянию до дивана для 4K и Full HD
+							</caption>
+							<thead>
+								<tr className='border-b text-left text-muted-foreground'>
+									<th scope='col' className='py-2 pr-4 font-medium'>
+										Расстояние
 									</th>
-									<td className='py-2 pr-4'>
-										<DistanceCell distanceM={m} is4k />
-									</td>
-									<td className='py-2'>
-										<DistanceCell distanceM={m} is4k={false} />
-									</td>
+									<th scope='col' className='py-2 pr-4 font-medium'>
+										4K
+									</th>
+									<th scope='col' className='py-2 font-medium'>
+										Full HD
+									</th>
 								</tr>
-							))}
-						</tbody>
-					</table>
+							</thead>
+							<tbody className='tabular-nums'>
+								{TABLE_DISTANCES_M.map(m => (
+									<tr key={m} className='border-b align-top last:border-0'>
+										<th
+											scope='row'
+											className='py-2 pr-4 text-left font-mono font-normal'
+										>
+											{decimal(m)} м
+										</th>
+										<td className='py-2 pr-4'>
+											<DistanceCell distanceM={m} is4k />
+										</td>
+										<td className='py-2'>
+											<DistanceCell distanceM={m} is4k={false} />
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				</div>
+				<div>
+					<h3 className='text-lg font-semibold tracking-tight'>
+						Размеры экрана, а не коробки
+					</h3>
+					<p className='mt-3 text-muted-foreground'>
+						Все числа здесь описывают саму матрицу. Корпус больше на рамку: у
+						современных моделей это от половины до двух сантиметров с каждой
+						стороны, у бюджетных бывает больше. Если телевизор встаёт в нишу
+						впритык, закладывайте запас и обязательно проверяйте паспортные
+						габариты конкретной модели, а не расчётные: рамки у производителей
+						разные. Поле «Ширина ниши» вычитает 4 см на рамку и подбирает
+						диагональ по ширине. Зазоры для вентиляции нужно учесть отдельно по
+						инструкции производителя. Для тумбы проверьте ширину и глубину
+						подставки или расстояние между ножками.
+					</p>
 				</div>
 			</section>
-
-			<section>
-				<h2 className='text-2xl font-bold tracking-tight'>
-					Размеры экрана, а не коробки
-				</h2>
-				<p className='mt-3 text-muted-foreground'>
-					Все числа здесь описывают саму матрицу. Корпус больше на рамку: у
-					современных моделей это от половины до двух сантиметров с каждой
-					стороны, у бюджетных бывает больше. Если телевизор встаёт в нишу
-					впритык, закладывайте запас и обязательно проверяйте паспортные
-					габариты конкретной модели, а не расчётные: рамки у производителей
-					разные. Поле «Ширина ниши» вычитает 4 см на рамку и подбирает
-					диагональ по ширине. Зазоры для вентиляции нужно учесть отдельно по
-					инструкции производителя. Для тумбы проверьте ширину и глубину
-					подставки или расстояние между ножками.
-				</p>
-			</section>
-		</div>
+		</ToolGuide>
 	)
 }

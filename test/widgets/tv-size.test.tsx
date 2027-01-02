@@ -23,10 +23,21 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+function tvSizeImages() {
+	return screen
+		.getAllByRole('img')
+		.filter(image =>
+			image.getAttribute('src')?.startsWith('/images/tools/tv-size/')
+		)
+}
+
 describe('размеры телевизора с иллюстрациями', () => {
 	it('показывает восемь картинок размеров и расстояние для выбранной диагонали', () => {
 		render(<TvSizePage />)
-		expect(screen.getAllByRole('img')).toHaveLength(9)
+		expect(tvSizeImages()).toHaveLength(9)
+		expect(
+			screen.getByAltText(/Диагональ экрана 55 дюймов соединяет/)
+		).toBeInTheDocument()
 		expect(
 			screen.getByAltText(
 				'Телевизор 55 дюймов: смотреть с 1,4–2,1 м для 4K и 2,1–3,5 м для Full HD'
@@ -68,7 +79,7 @@ describe('размеры телевизора с иллюстрациями', ()
 			screen.getByRole('textbox', { name: 'Диагональ в дюймах' }),
 			{ target: { value: '24' } }
 		)
-		expect(screen.getAllByRole('img')).toHaveLength(8)
+		expect(tvSizeImages()).toHaveLength(8)
 	})
 
 	it('не принимает текст после диагонали за корректное число', () => {
@@ -82,7 +93,7 @@ describe('размеры телевизора с иллюстрациями', ()
 				'Диагональ должна быть числом больше нуля, например 55 или 49,5'
 			)
 		).toBeInTheDocument()
-		expect(screen.getAllByRole('img')).toHaveLength(8)
+		expect(tvSizeImages()).toHaveLength(8)
 	})
 
 	it('по расстоянию 2,5 метра предлагает диагонали и позволяет выбрать 75 дюймов', () => {
