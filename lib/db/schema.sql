@@ -163,3 +163,12 @@ CREATE TABLE IF NOT EXISTS share_clicks (
 	created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS share_clicks_target_idx ON share_clicks (kind, target_id, created_at);
+
+-- Дневные итоги по срезам РСЯ. Без идентификаторов посетителей и адресов страниц.
+CREATE TABLE IF NOT EXISTS placement_daily (
+	day DATE NOT NULL,
+	slice_id INTEGER NOT NULL,
+	event TEXT NOT NULL,
+	n BIGINT NOT NULL,
+	PRIMARY KEY (day, slice_id, event)
+);

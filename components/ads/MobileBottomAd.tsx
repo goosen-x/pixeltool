@@ -1,6 +1,9 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { usePathname } from 'next/navigation'
+import { floorPlan, pageNumber, slice } from '@/lib/analytics/ad-slices'
+import { internalView, observeLanding } from '@/lib/analytics/ad-observation'
 import {
 	floorRendered,
 	floorSlice,
@@ -9,8 +12,6 @@ import {
 import { dev } from '@/lib/config/env'
 import { ADS_DISABLED } from '@/lib/config/ads'
 import { loadYandexAds } from './loadYandexAds'
-
-const BLOCK_ID = 'R-A-19531689-2'
 
 /**
  * Floor Ad РСЯ — липкий блок внизу экрана на мобильном, вместо баннера тула
@@ -33,27 +34,56 @@ const BLOCK_ID = 'R-A-19531689-2'
  * для навигации.
  */
 export function MobileBottomAd() {
+	const pathname = usePathname()
+	const previous = useRef<string | null>(null)
+	const stopLanding = useRef<(() => void) | undefined>(undefined)
+	useEffect(() => {
+		if (dev || ADS_DISABLED || !pathname || previous.current === pathname)
+			return
+		if (previous.current !== null) {
+			stopLanding.current?.()
+			stopLanding.current = undefined
+			internalView(pathname)
+		}
+		previous.current = pathname
+	}, [pathname])
+
 	useEffect(() => {
 		if (ADS_DISABLED || dev) return
 
 		const stop = observeFloor()
-		const statId = floorSlice()
+		const timingSlice = floorSlice()
+		const mobile = window.innerWidth < 1024
+		const path = window.location.pathname
+		const page = pageNumber(path)
+		// Без второго блока собираем исходные показатели и не делим аудиторию.
+		const plan = floorPlan(
+			page,
+			mobile && !timingSlice,
+			process.env.NEXT_PUBLIC_FLOOR_SIZE_B
+		)
+		if (!timingSlice)
+			stopLanding.current = observeLanding(
+				mobile ? plan.statId : slice(page, 'banner'),
+				path
+			)
 		let disposed = false
 		loadYandexAds()
 		window.yaContextCb = window.yaContextCb || []
 		window.yaContextCb.push(() => {
 			if (disposed) return
 			window.Ya?.Context?.AdvManager?.render({
-				blockId: BLOCK_ID,
+				blockId: plan.blockId,
 				type: 'floorAd',
 				platform: 'touch',
-				...(statId ? { statId } : {}),
+				statId: timingSlice ?? plan.statId,
 				onRender: floorRendered
 			})
 		})
 		return () => {
 			disposed = true
 			stop?.()
+			stopLanding.current?.()
 		}
 	}, [])
 

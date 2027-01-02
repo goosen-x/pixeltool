@@ -7,11 +7,15 @@ import { chooseGroup, taskCompleted } from '@/lib/analytics/floor-timing'
 vi.mock('@/lib/config/env', () => ({ dev: false, IS_PREVIEW: false }))
 vi.mock('@/components/ads/loadYandexAds', () => ({ loadYandexAds: vi.fn() }))
 
+vi.mock('next/navigation', () => ({ usePathname: () => location.pathname }))
 const show = vi.fn()
 let width = 0
 let resize: () => void
 beforeEach(() => {
 	width = 0
+	vi.stubEnv('NEXT_PUBLIC_FLOOR_SIZE_B', '')
+	vi.stubGlobal('fetch', vi.fn().mockResolvedValue({}))
+	vi.stubGlobal('location', { pathname: '/tools/ab-test-calculator' })
 	vi.stubGlobal(
 		'ResizeObserver',
 		class {
@@ -31,6 +35,8 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup()
 	vi.unstubAllGlobals()
+	vi.unstubAllEnvs()
+	localStorage.clear()
 	vi.restoreAllMocks()
 	vi.clearAllMocks()
 	delete window.Ya
@@ -53,6 +59,7 @@ it('не запрашивает скрытый баннер, при раскры
 	window.yaContextCb!.shift()!()
 	resize()
 	expect(show).toHaveBeenCalledTimes(1)
+	expect(show.mock.calls[0][0].statId).toBe(1000040)
 	expect(window.yaContextCb).toHaveLength(0)
 })
 it('не рисует рекламу после ухода со страницы', () => {
@@ -84,14 +91,16 @@ it('при запрете записи в хранилище не смешива
 	})
 	expect(chooseGroup(true)).toBe('baseline')
 })
-it('учитывает первое действие отдельно от отрисовки и успеха, не меняет срез до старта теста', () => {
+it('учитывает первое действие отдельно от отрисовки и успеха, передаёт базовый срез страницы', () => {
 	vi.stubGlobal('innerWidth', 390)
 	const ym = vi.fn()
 	window.ym = ym
 	render(<MobileBottomAd />)
 	window.yaContextCb!.shift()!()
 	const options = show.mock.calls[0][0]
-	expect(options.statId).toBeUndefined()
+	expect(options.statId).toBe(1000041)
+	expect(options.blockId).toBe('R-A-19531689-2')
+	expect(show).toHaveBeenCalledTimes(1)
 	window.dispatchEvent(new Event('pointerdown'))
 	options.onRender()
 	options.onRender()
@@ -104,5 +113,33 @@ it('учитывает первое действие отдельно от от�
 		{ first_action: 'before_render' },
 		{ render_ms: expect.any(String) },
 		{ symbol: 'after_render' }
+	])
+})
+
+it('в группе B показывает один Floor Ad и не переучитывает его при переходе', () => {
+	vi.stubGlobal('innerWidth', 390)
+	vi.stubEnv('NEXT_PUBLIC_FLOOR_SIZE_B', 'R-A-19531689-4')
+	localStorage.setItem('pixeltool:floor-size:v1', 'size-b')
+	window.ym = vi.fn()
+	const { rerender } = render(<MobileBottomAd />)
+	window.yaContextCb!.shift()!()
+	expect(show).toHaveBeenCalledWith(
+		expect.objectContaining({
+			blockId: 'R-A-19531689-4',
+			statId: 1000043,
+			type: 'floorAd'
+		})
+	)
+	vi.stubGlobal('location', { pathname: '/tools/age-calculator' })
+	rerender(<MobileBottomAd />)
+	expect(window.yaContextCb).toHaveLength(0)
+	expect(show).toHaveBeenCalledTimes(1)
+	expect(
+		vi
+			.mocked(fetch)
+			.mock.calls.map(([, init]) => JSON.parse(String(init?.body)))
+	).toEqual([
+		{ id: 1000043, event: 'start' },
+		{ id: 1000051, event: 'internal' }
 	])
 })
