@@ -8,7 +8,6 @@ import { toolBar, toolFooterBar } from '@/lib/ui/tool-pill'
 import { cn } from '@/lib/utils'
 import { WidgetSEOWrapper } from '@/components/seo/WidgetSEOWrapper'
 import { getWidgetById } from '@/lib/constants/widgets'
-import { ToolScreenshot } from '@/components/tools/ToolScreenshot'
 import { RoiCalculatorSeo } from './RoiCalculatorSeo'
 
 function toNumber(value: string): number | null {
@@ -145,7 +144,6 @@ export default function RoiCalculatorPage() {
 				</div>
 			</Card>
 
-			<ToolScreenshot slug='roi-calculator' />
 			<RoiCalculatorSeo />
 		</WidgetSEOWrapper>
 	)

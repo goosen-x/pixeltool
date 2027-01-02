@@ -1,3 +1,4 @@
+import { ToolDiagram, ToolGuide } from '@/components/tools/ToolGuide'
 import Link from 'next/link'
 
 /**
@@ -10,7 +11,7 @@ import Link from 'next/link'
  */
 export function ImageSizeCheckerSeo() {
 	return (
-		<div className='mx-auto mt-16 max-w-3xl space-y-12'>
+		<ToolGuide>
 			<section>
 				<h2 className='text-2xl font-bold tracking-tight'>
 					Три числа в карточке: размеры, соотношение сторон и вес
@@ -85,6 +86,24 @@ export function ImageSizeCheckerSeo() {
 					</Link>
 					, там же сразу все нужные размеры и код для вставки в head.
 				</p>
+			</section>
+			<section data-guide-context='example'>
+				<h2>Сколько пикселей останется после уменьшения</h2>
+				<ToolDiagram slug='image-size-checker'>
+					При уменьшении фотографии 4000 × 3000 до 2000 × 1500 сохраняется
+					пропорция 4:3, а число пикселей падает с 12 до 3 млн.
+				</ToolDiagram>
+				<ol>
+					<li>Запишите исходные ширину и высоту после загрузки.</li>
+					<li>
+						Введите одну целевую сторону и сохраните пропорции, если растягивать
+						фото не нужно.
+					</li>
+					<li>
+						Откройте скачанный файл и отдельно сверьте его размер в пикселях и
+						вес.
+					</li>
+				</ol>
 			</section>
 
 			<section>
@@ -192,6 +211,6 @@ export function ImageSizeCheckerSeo() {
 					таблицу в CSV, упрётесь разве что в скорость своего компьютера.
 				</p>
 			</section>
-		</div>
+		</ToolGuide>
 	)
 }

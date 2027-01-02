@@ -71,7 +71,9 @@ export function toolImageSchema(slug: string, baseUrl: string) {
 			url,
 			width: diagram.width,
 			height: diagram.height,
-			encodingFormat: 'image/png',
+			encodingFormat: diagram.src.endsWith('.svg')
+				? 'image/svg+xml'
+				: 'image/png',
 			name: diagram.alt,
 			description: diagram.alt,
 			representativeOfPage: true

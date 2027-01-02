@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import "@goose-labs/core/base.css";
+@import '@goose-labs/core/base.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -388,7 +388,7 @@ code.inline-code {
 
 @theme {
 	--font-sans:
-		var(--font-sans), Inter, ui-sans-serif, system-ui, sans-serif,
+		var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif,
 		'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
 	/* Ссылаться надо на --font-onest (её задаёт next/font на <html>), а НЕ на
